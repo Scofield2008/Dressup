@@ -1,40 +1,77 @@
-// Original chibi character drawn in SVG. It wears cartoon versions of your real
-// clothes, coloured with each item's main colour.
+// Dres Up character — original chibi design.
+// • idle life: breathing, head sway, blinking, looking around, arm swing
+// • walking + reactions: jump / spin / dance / wave (via `action`)
+// • clothes use your REAL photos, clipped into the garment shape
+import { useId } from 'react';
 import { DEFAULT_AVATAR } from '../lib/constants.js';
 
-function shade(hex, amt) {
-  const n = parseInt(hex.slice(1), 16);
+export function shade(hex, amt) {
+  const n = parseInt((hex || '#cccccc').slice(1), 16);
   const f = (v) => Math.max(0, Math.min(255, Math.round(v + 255 * amt)));
   const r = f(n >> 16), g = f((n >> 8) & 255), b = f(n & 255);
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
-const LINE = '#3a2a2a';
-const sw = { stroke: LINE, strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' };
+const INK = '#35263a';
+const sw = { stroke: INK, strokeWidth: 2.4, strokeLinejoin: 'round', strokeLinecap: 'round' };
+
+/* A garment part: base colour + your photo stretched over `box`, clipped to `d`. */
+function Fabric({ uid, name, d, item, box, color }) {
+  const id = `${uid}-${name}`;
+  const fill = color || item?.color || '#ffffff';
+  return (
+    <g>
+      <clipPath id={id}><path d={d} /></clipPath>
+      <g clipPath={`url(#${id})`}>
+        <path d={d} fill={fill} />
+        {item?.url && (
+          <image href={item.url} x={box.x} y={box.y} width={box.w} height={box.h} preserveAspectRatio="none" />
+        )}
+        <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={`url(#${uid}-fold)`} />
+      </g>
+      <path d={d} fill="none" {...sw} />
+    </g>
+  );
+}
+
+/* ─────────────── hair ─────────────── */
+const FRINGE = 'M40 100 C34 40 70 24 100 24 C132 24 166 40 160 100 C154 76 142 62 126 57 C116 70 96 74 80 67 C64 70 50 82 40 100 Z';
 
 function HairBack({ style, c }) {
-  const d = shade(c, -0.08);
+  const d = shade(c, -0.07);
   switch (style) {
     case 'long':
-      return <path d="M44 86 Q44 30 100 30 Q156 30 156 86 L160 182 Q130 194 100 190 Q70 194 40 182 Z" fill={d} {...sw} />;
+      return <path d="M38 94 C34 26 166 26 162 94 L170 204 Q140 216 100 212 Q60 216 30 204 Z" fill={d} {...sw} />;
     case 'afro':
-      return <circle cx="100" cy="74" r="74" fill={d} {...sw} />;
+      return (
+        <g fill={d} {...sw}>
+          <circle cx="100" cy="80" r="78" />
+        </g>
+      );
     case 'bun':
-      return <circle cx="100" cy="26" r="21" fill={d} {...sw} />;
+      return <circle cx="100" cy="22" r="22" fill={d} {...sw} />;
+    case 'puffs':
+      return (
+        <g fill={d} {...sw}>
+          <circle cx="46" cy="34" r="25" />
+          <circle cx="154" cy="34" r="25" />
+        </g>
+      );
     case 'locs':
       return (
-        <g>
-          {[48, 60, 72, 128, 140, 152].map((x, i) => (
-            <rect key={x} x={x - 6} y={70} width={12} height={92 + (i % 3) * 12} rx={6} fill={d} {...sw} />
+        <g {...sw}>
+          {[40, 54, 68, 132, 146, 160].map((x, i) => (
+            <g key={x}>
+              <rect x={x - 7} y={74} width={14} height={104 + (i % 3) * 14} rx={7} fill={d} />
+              <path d={`M${x - 7} ${120 + (i % 2) * 10} h14`} stroke="#e9c46a" strokeWidth="3" />
+            </g>
           ))}
         </g>
       );
     case 'braids':
       return (
-        <g>
-          {[44, 156].map((x) =>
-            [96, 114, 132, 150, 168].map((y) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx={9} ry={10} fill={d} {...sw} />)
-          )}
+        <g fill={d} {...sw}>
+          {[38, 162].map((x) => [104, 122, 140, 158, 176, 194].map((y) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx={9} ry={10} />))}
         </g>
       );
     default:
@@ -43,163 +80,210 @@ function HairBack({ style, c }) {
 }
 
 function HairFront({ style, c }) {
-  const hi = shade(c, 0.12);
-  const cap = 'M44 92 Q40 30 100 28 Q160 30 156 92 Q150 62 128 56 Q112 70 84 64 Q60 64 44 92 Z';
+  const hi = 'rgba(255,255,255,.42)';
   switch (style) {
     case 'buzz':
-      return <path d="M48 80 Q50 34 100 33 Q150 34 152 80 Q130 52 100 52 Q70 52 48 80 Z" fill={c} opacity="0.92" {...sw} />;
+      return (
+        <g>
+          <path d="M44 86 C46 36 154 36 156 86 C140 58 60 58 44 86 Z" fill={c} opacity="0.9" {...sw} />
+          <path d="M64 50 Q100 38 136 50" stroke={hi} strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+      );
     case 'afro':
-      return <path d="M46 82 Q46 40 100 36 Q154 40 154 82 Q140 58 100 58 Q60 58 46 82 Z" fill={c} {...sw} />;
+      return <path d="M44 86 C44 46 70 40 100 40 C130 40 156 46 156 86 C144 64 120 60 100 60 C80 60 56 64 44 86 Z" fill={c} {...sw} />;
     case 'curly':
       return (
         <g fill={c} {...sw}>
-          {[[52, 70], [64, 50], [82, 38], [100, 34], [118, 38], [136, 50], [148, 70]].map(([x, y]) => (
-            <circle key={x} cx={x} cy={y} r={16} />
-          ))}
-          <path d="M44 90 Q48 60 100 56 Q152 60 156 90 Q140 66 100 66 Q60 66 44 90 Z" stroke="none" />
+          {[[44, 84], [50, 60], [66, 42], [86, 32], [108, 30], [130, 38], [148, 56], [156, 82]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={17} />)}
+          <path d="M40 98 C44 64 70 56 100 56 C130 56 156 64 160 98 C146 74 124 68 100 68 C76 68 54 74 40 98 Z" stroke="none" />
+          <path d="M76 34 Q96 26 116 30" stroke={hi} strokeWidth="4" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'bun':
+    case 'puffs':
+      return (
+        <g>
+          <path d="M42 98 C36 8 164 8 158 98 C150 66 126 58 100 58 C74 58 50 66 42 98 Z" fill={c} {...sw} />
+          <path d="M100 32 L100 58" {...sw} />
+          <path d="M66 46 Q82 36 96 36" stroke={hi} strokeWidth="4" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'braids':
+      return (
+        <g>
+          <path d="M42 98 C36 8 164 8 158 98 C150 66 126 56 100 54 C74 56 50 66 42 98 Z" fill={c} {...sw} />
+          <path d="M100 32 L100 54" {...sw} />
+          <path d="M60 52 Q74 40 92 38" stroke={hi} strokeWidth="4" fill="none" strokeLinecap="round" />
         </g>
       );
     case 'long':
       return (
         <g>
-          <path d={cap} fill={c} {...sw} />
-          <path d="M44 92 L42 150 Q50 120 54 96 Z M156 92 L158 150 Q150 120 146 96 Z" fill={c} {...sw} />
+          <path d="M40 100 L34 168 Q44 132 52 104 Z M160 100 L166 168 Q156 132 148 104 Z" fill={c} {...sw} />
+          <path d={FRINGE} fill={c} {...sw} />
+          <path d="M66 40 Q90 28 118 33" stroke={hi} strokeWidth="5" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'locs':
+      return (
+        <g>
+          <path d={FRINGE} fill={c} {...sw} />
+          {[34, 153].map((x) => (
+            <g key={x}>
+              <rect x={x} y="88" width="13" height="70" rx="6.5" fill={c} {...sw} />
+              {[100, 112, 124, 136, 148].map((y) => <path key={y} d={`M${x + 2} ${y} h9`} stroke="rgba(0,0,0,.28)" strokeWidth="1.6" />)}
+              <path d={`M${x} 128 h13`} stroke="#e9c46a" strokeWidth="3" />
+            </g>
+          ))}
+          <path d="M66 40 Q90 28 118 33" stroke={hi} strokeWidth="5" fill="none" strokeLinecap="round" />
         </g>
       );
     default:
       return (
         <g>
-          <path d={cap} fill={c} {...sw} />
-          <path d="M70 40 Q90 34 108 38" stroke={hi} strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d={FRINGE} fill={c} {...sw} />
+          <path d="M66 40 Q90 28 118 33" stroke={hi} strokeWidth="5" fill="none" strokeLinecap="round" />
         </g>
       );
   }
 }
 
-function Top({ item }) {
-  const c = item?.color || '#fbfbf8';
-  const d = shade(c, -0.12);
-  const shape = item?.shape || 'tee';
-  const long = shape === 'longsleeve';
-  return (
-    <g>
-      {shape !== 'tank' && (
-        <>
-          <rect x="53" y="146" width="20" height={long ? 66 : 32} rx="9" fill={d} {...sw} />
-          <rect x="127" y="146" width="20" height={long ? 66 : 32} rx="9" fill={d} {...sw} />
-        </>
-      )}
-      <path d={shape === 'tank'
-        ? 'M74 146 L86 146 Q100 158 114 146 L126 146 Q130 180 128 214 L72 214 Q70 180 74 146 Z'
-        : 'M70 146 Q100 138 130 146 Q133 180 130 214 L70 214 Q67 180 70 146 Z'} fill={c} {...sw} />
-      <path d="M88 146 Q100 156 112 146" fill="none" {...sw} />
-    </g>
-  );
-}
-
-function Bottom({ item }) {
-  const c = item?.color || '#5a7bb5';
-  const d = shade(c, -0.1);
-  const shape = item?.shape || 'jeans';
-  if (shape === 'skirt') return <path d="M74 202 L126 202 L136 250 Q100 258 64 250 Z" fill={c} {...sw} />;
-  const end = shape === 'shorts' ? 240 : 286;
-  const flare = shape === 'flares' ? 7 : 0;
-  return (
-    <g fill={c} {...sw}>
-      <path d={`M75 202 L125 202 L124 ${end} L${103 - flare / 2} ${end} L100 226 L${97 + flare / 2} ${end} L76 ${end} Z`} />
-      {flare > 0 && (
-        <>
-          <path d={`M76 262 L${76 - flare} ${end} L99 ${end} L98 262 Z`} />
-          <path d={`M102 262 L101 ${end} L${124 + flare} ${end} L124 262 Z`} />
-        </>
-      )}
-      <path d="M100 206 L100 226" stroke={d} fill="none" />
-    </g>
-  );
-}
-
-function Dress({ item }) {
-  const c = item.color;
-  return (
-    <g>
-      <rect x="55" y="146" width="18" height="26" rx="8" fill={shade(c, -0.12)} {...sw} />
-      <rect x="127" y="146" width="18" height="26" rx="8" fill={shade(c, -0.12)} {...sw} />
-      <path d="M72 146 Q100 138 128 146 L130 200 L144 256 Q100 266 56 256 L70 200 Z" fill={c} {...sw} />
-      <path d="M72 200 Q100 208 128 200" fill="none" stroke={shade(c, -0.2)} strokeWidth="2" />
-    </g>
-  );
-}
-
-function Outer({ item }) {
-  const c = item.color;
-  const d = shade(c, -0.12);
-  if (item.shape === 'hoodie') {
+/* ─────────────── face ─────────────── */
+function Eyes({ style, mood }) {
+  const dark = '#2a1d2e';
+  if (mood === 'love') {
+    const h = (x) => `M${x} 108 C${x - 12} 98 ${x - 9} 88 ${x} 95 C${x + 9} 88 ${x + 12} 98 ${x} 108 Z`;
+    return <g className="c-pop"><path d={h(78)} fill="#ff4f86" /><path d={h(122)} fill="#ff4f86" /></g>;
+  }
+  if (mood === 'wow') {
+    const s = (x) => `M${x} 89 L${x + 3} ${99} L${x + 12} 102 L${x + 3} 105 L${x} 115 L${x - 3} 105 L${x - 12} 102 L${x - 3} 99 Z`;
+    return <g className="c-pop"><path d={s(78)} fill="#ffcc33" stroke={dark} strokeWidth="1.6" /><path d={s(122)} fill="#ffcc33" stroke={dark} strokeWidth="1.6" /></g>;
+  }
+  if (mood === 'happy') {
+    return (
+      <g fill="none" stroke={dark} strokeWidth="3.4" strokeLinecap="round">
+        <path d="M70 104 Q78 94 86 104" />
+        <path d="M114 104 Q122 94 130 104" />
+      </g>
+    );
+  }
+  if (mood === 'wink') {
     return (
       <g>
-        <rect x="51" y="144" width="22" height="70" rx="10" fill={d} {...sw} />
-        <rect x="127" y="144" width="22" height="70" rx="10" fill={d} {...sw} />
-        <path d="M68 145 Q100 136 132 145 Q136 182 132 218 L68 218 Q64 182 68 145 Z" fill={c} {...sw} />
-        <path d="M82 190 L118 190 L114 208 L86 208 Z" fill={d} {...sw} />
-        <path d="M94 150 L92 172 M106 150 L108 172" {...sw} />
+        <ellipse cx="78" cy="102" rx="6.5" ry="9" fill={dark} />
+        <circle cx="80.5" cy="98" r="2.4" fill="#fff" />
+        <path d="M114 104 Q122 96 130 104" fill="none" stroke={dark} strokeWidth="3.4" strokeLinecap="round" />
       </g>
     );
   }
+  const eye = (x) => {
+    switch (style) {
+      case 'dot':
+        return <circle cx={x} cy="103" r="4.6" fill={dark} />;
+      case 'sleepy':
+        return (
+          <g>
+            <ellipse cx={x} cy="104" rx="7" ry="6" fill={dark} />
+            <path d={`M${x - 9} 100 Q${x} 96 ${x + 9} 100`} stroke={dark} strokeWidth="3" fill="none" strokeLinecap="round" />
+          </g>
+        );
+      case 'lashes':
+        return (
+          <g>
+            <ellipse cx={x} cy="102" rx="7.5" ry="10" fill={dark} />
+            <circle cx={x + 2.5} cy="98" r="2.8" fill="#fff" />
+            <circle cx={x - 2.5} cy="106" r="1.3" fill="#fff" opacity=".8" />
+            <path d={`M${x - 8} 94 l-5 -4 M${x + 8} 94 l5 -4 M${x} 91 l0 -5`} stroke={dark} strokeWidth="2.4" strokeLinecap="round" />
+          </g>
+        );
+      default:
+        return (
+          <g>
+            <ellipse cx={x} cy="102" rx="7" ry="9.5" fill={dark} />
+            <circle cx={x + 2.4} cy="98" r="2.7" fill="#fff" />
+            <circle cx={x - 2.2} cy="106" r="1.3" fill="#fff" opacity=".8" />
+          </g>
+        );
+    }
+  };
   return (
-    <g>
-      <rect x="51" y="144" width="22" height="70" rx="10" fill={d} {...sw} />
-      <rect x="127" y="144" width="22" height="70" rx="10" fill={d} {...sw} />
-      <path d="M68 145 Q82 140 92 144 L94 220 L68 220 Q64 182 68 145 Z" fill={c} {...sw} />
-      <path d="M132 145 Q118 140 108 144 L106 220 L132 220 Q136 182 132 145 Z" fill={c} {...sw} />
-      <path d="M92 144 L84 166 L94 172 M108 144 L116 166 L106 172" fill={d} {...sw} />
+    <g className="c-eyes">
+      <g className="c-look">{eye(78)}{eye(122)}</g>
     </g>
   );
 }
 
-function Shoes({ item }) {
-  const c = item?.color || '#3d3d44';
+function Mouth({ mood }) {
+  switch (mood) {
+    case 'wow':
+    case 'love':
+      return (
+        <g>
+          <path d="M88 122 Q100 140 112 122 Z" fill="#7a2a3e" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M94 130 Q100 136 106 130" fill="#ff8fa6" />
+        </g>
+      );
+    case 'meh':
+      return <path d="M92 127 L108 125" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />;
+    case 'o':
+      return <ellipse cx="100" cy="127" rx="5" ry="6" fill="#7a2a3e" stroke={INK} strokeWidth="2" />;
+    case 'happy':
+    case 'wink':
+      return <path d="M88 122 Q100 138 112 122 Q100 128 88 122 Z" fill="#7a2a3e" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />;
+    default:
+      return <path d="M91 123 Q100 131 109 123" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />;
+  }
+}
+
+/* ─────────────── clothes ─────────────── */
+const TORSO = 'M74 150 Q100 141 126 150 L129 208 L71 208 Z';
+const TANK = 'M78 150 L88 150 Q100 160 112 150 L122 150 L127 208 L73 208 Z';
+const sleeve = (x, long) => `M${x} 150 h18 v${long ? 56 : 26} a9 9 0 0 1 -18 0 Z`;
+
+function topBox(item) {
+  return item?.shape === 'tank' ? { x: 70, y: 144, w: 60, h: 66 } : { x: 56, y: 144, w: 88, h: item?.shape === 'longsleeve' ? 72 : 66 };
+}
+function bottomBox(item) {
+  const sh = item?.shape;
+  if (sh === 'shorts') return { x: 74, y: 192, w: 52, h: 48 };
+  if (sh === 'skirt') return { x: 66, y: 192, w: 68, h: 60 };
+  if (sh === 'flares') return { x: 68, y: 192, w: 64, h: 92 };
+  return { x: 76, y: 192, w: 48, h: 92 };
+}
+const legEnd = (item) => (item?.shape === 'shorts' ? 238 : 280);
+function legPant(side, item) {
+  const end = legEnd(item);
+  const fl = item?.shape === 'flares' ? 7 : 0;
+  return side === 'l'
+    ? `M77 200 L100 200 L99 ${end - 18} L${100 + fl * 0.2} ${end} L${77 - fl} ${end} L77 ${end - 18} Z`
+    : `M100 200 L123 200 L123 ${end - 18} L${123 + fl} ${end} L${100 - fl * 0.2} ${end} L101 ${end - 18} Z`;
+}
+
+function Shoe({ side, item }) {
+  const c = item?.color || '#4a4458';
   const shape = item?.shape || 'sneakers';
+  const x = side === 'l' ? 89 : 111;
+  const flip = side === 'l' ? `translate(${2 * x},0) scale(-1,1)` : undefined;
+  let body;
   if (shape === 'boots') {
-    return (
-      <g fill={c} {...sw}>
-        <path d="M76 264 L98 264 L98 296 L72 296 Q70 286 76 280 Z" />
-        <path d="M102 264 L124 264 L124 280 Q130 286 128 296 L102 296 Z" />
-      </g>
+    body = <path d={`M${x - 10} 258 h20 v24 q11 1 12 10 h-32 z`} fill={c} />;
+  } else if (shape === 'heels') {
+    body = (
+      <>
+        <path d={`M${x - 10} 280 Q${x + 10} 278 ${x + 16} 292 L${x - 6} 292 Z`} fill={c} />
+        <path d={`M${x - 9} 286 L${x - 9} 294`} />
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <path d={`M${x - 11} 277 h19 q13 2 14 13 h-33 z`} fill={c} />
+        <path d={`M${x - 11} 288 h33`} stroke="#fff" strokeWidth="2.8" />
+        <path d={`M${x - 2} 280 l5 0`} stroke="#fff" strokeWidth="1.8" />
+      </>
     );
   }
-  if (shape === 'heels') {
-    return (
-      <g fill={c} {...sw}>
-        <path d="M80 286 Q72 296 70 298 L98 296 L98 288 Z" />
-        <path d="M120 286 Q128 296 130 298 L102 296 L102 288 Z" />
-      </g>
-    );
-  }
-  return (
-    <g {...sw}>
-      <path d="M76 284 L98 284 L98 298 L68 298 Q66 288 76 284 Z" fill={c} />
-      <path d="M102 284 L124 284 Q134 288 132 298 L102 298 Z" fill={c} />
-      <path d="M68 296 L98 296 M102 296 L132 296" stroke="#fff" strokeWidth="2.5" />
-    </g>
-  );
-}
-
-function Bag({ item }) {
-  const c = item.color;
-  if (item.shape === 'tote') {
-    return (
-      <g {...sw}>
-        <path d="M140 212 Q150 186 160 212" fill="none" strokeWidth="3" />
-        <rect x="132" y="210" width="38" height="40" rx="5" fill={c} />
-      </g>
-    );
-  }
-  return (
-    <g {...sw}>
-      <path d="M80 146 L148 206" fill="none" strokeWidth="3" stroke={shade(c, -0.3)} />
-      <rect x="134" y="200" width="32" height="26" rx="9" fill={c} />
-      <path d="M134 210 L166 210" stroke={shade(c, -0.18)} />
-    </g>
-  );
+  return <g transform={flip} {...sw}>{body}</g>;
 }
 
 function Accessory({ item }) {
@@ -208,34 +292,50 @@ function Accessory({ item }) {
     case 'beanie':
       return (
         <g {...sw}>
-          <path d="M42 76 Q44 18 100 18 Q156 18 158 76 Z" fill={c} />
-          <rect x="40" y="66" width="120" height="16" rx="7" fill={shade(c, -0.12)} />
+          <path d="M38 84 C36 14 164 14 162 84 Z" fill={c} />
+          <rect x="34" y="72" width="132" height="18" rx="8" fill={shade(c, -0.12)} />
+          <circle cx="100" cy="16" r="10" fill={shade(c, 0.1)} />
         </g>
       );
     case 'glasses':
       return (
-        <g {...sw} fill="rgba(40,30,40,.25)">
-          <circle cx="80" cy="96" r="13" stroke={c} strokeWidth="4" />
-          <circle cx="120" cy="96" r="13" stroke={c} strokeWidth="4" />
-          <path d="M93 96 L107 96" stroke={c} strokeWidth="4" />
+        <g {...sw} fill="rgba(60,40,80,.18)">
+          <rect x="62" y="90" width="32" height="24" rx="10" stroke={c} strokeWidth="4" />
+          <rect x="106" y="90" width="32" height="24" rx="10" stroke={c} strokeWidth="4" />
+          <path d="M94 100 L106 100" stroke={c} strokeWidth="4" />
         </g>
       );
     case 'chain':
-      return <path d="M82 148 Q100 178 118 148" fill="none" stroke={c} strokeWidth="4" strokeDasharray="3 3" />;
+      return null;
     default:
       return (
         <g {...sw}>
-          <path d="M44 74 Q46 24 100 24 Q154 24 156 74 Z" fill={c} />
-          <path d="M120 70 Q150 64 176 76 Q150 82 120 78 Z" fill={shade(c, -0.15)} />
+          <path d="M38 80 C38 18 162 18 162 80 Z" fill={c} />
+          <path d="M120 74 Q156 66 184 82 Q156 90 120 84 Z" fill={shade(c, -0.15)} />
+          <circle cx="100" cy="22" r="5" fill={shade(c, -0.2)} />
         </g>
       );
   }
 }
 
-export default function Chibi({ avatar = DEFAULT_AVATAR, wearing = [], size = 200, mood = 'happy', animate = true }) {
+/* ─────────────── character ─────────────── */
+export default function Chibi({
+  avatar = DEFAULT_AVATAR,
+  wearing = [],
+  size = 200,
+  mood = 'idle',
+  action = null, // 'jump' | 'spin' | 'dance' | 'wave' | null
+  actionKey = 0,
+  walking = false,
+  still = false,
+  className = '',
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const skin = avatar.skin || DEFAULT_AVATAR.skin;
+  const skinD = shade(skin, -0.09);
   const hairColor = avatar.hairColor || DEFAULT_AVATAR.hairColor;
   const hair = avatar.hair || DEFAULT_AVATAR.hair;
+  const eyes = avatar.eyes || 'round';
   const by = (cat) => wearing.find((i) => i && i.category === cat);
   const top = by('tops');
   const bottom = by('bottoms');
@@ -245,61 +345,136 @@ export default function Chibi({ avatar = DEFAULT_AVATAR, wearing = [], size = 20
   const bag = by('bags');
   const acc = by('accessories');
   const hat = acc && (acc.shape === 'cap' || acc.shape === 'beanie');
-  const skinD = shade(skin, -0.08);
+  const defaultTop = !top && !dress ? { color: '#fbfbf8', shape: 'tee' } : null;
+  const defaultBottom = !bottom && !dress ? { color: '#5a7bb5', shape: 'jeans' } : null;
+  const T = top || defaultTop;
+  const Bt = bottom || defaultBottom;
+  const long = T?.shape === 'longsleeve';
+  const cls = ['chibi', still ? 'still' : '', walking ? 'walking' : '', className].join(' ');
+
+  const arm = (side) => {
+    const x = side === 'l' ? 57 : 125;
+    const hx = side === 'l' ? 66 : 134;
+    return (
+      <g className={`c-arm-${side}`}>
+        <rect x={x} y="150" width="18" height="60" rx="9" fill={skin} {...sw} />
+        {!dress && T && T.shape !== 'tank' && (
+          <Fabric uid={uid} name={`sl${side}`} d={sleeve(x, long)} item={top} box={topBox(T)} color={T.color} />
+        )}
+        {dress && <Fabric uid={uid} name={`dsl${side}`} d={sleeve(x, false)} item={dress} box={{ x: 56, y: 144, w: 88, h: 114 }} />}
+        {outer && <Fabric uid={uid} name={`osl${side}`} d={`M${x - 2} 148 h22 v60 a11 11 0 0 1 -22 0 Z`} item={outer} box={{ x: 52, y: 144, w: 96, h: 80 }} />}
+        <circle cx={hx} cy="214" r="8.5" fill={skin} {...sw} />
+        {side === 'r' && bag && (
+          bag.url ? (
+            <g className="c-bag">
+              <path d="M134 208 L140 222" {...sw} fill="none" />
+              <image href={bag.url} x="122" y="214" width="44" height="44" preserveAspectRatio="xMidYMid meet" filter={`url(#${uid}-drop)`} />
+            </g>
+          ) : (
+            <g {...sw}>
+              <path d="M128 214 Q138 196 148 214" fill="none" />
+              <rect x="124" y="212" width="32" height="28" rx="8" fill={bag.color} />
+            </g>
+          )
+        )}
+      </g>
+    );
+  };
+
+  const leg = (side) => {
+    const x = side === 'l' ? 81 : 102;
+    return (
+      <g className={`c-leg-${side}`}>
+        <rect x={x} y="198" width="17" height="86" rx="7" fill={skin} {...sw} />
+        {!dress && Bt && Bt.shape !== 'skirt' && (
+          <Fabric uid={uid} name={`leg${side}`} d={legPant(side, Bt)} item={bottom} box={bottomBox(Bt)} color={Bt.color} />
+        )}
+        <Shoe side={side} item={shoes} />
+      </g>
+    );
+  };
 
   return (
-    <svg
-      viewBox="0 0 200 320"
-      width={size}
-      height={size * 1.6}
-      className={animate ? 'chibi bob' : 'chibi'}
-      role="img"
-      aria-label={`${avatar.name || 'Character'}`}
-    >
-      <ellipse cx="100" cy="304" rx="52" ry="9" fill="rgba(60,30,40,.14)" />
-      {!hat && <HairBack style={hair} c={hairColor} />}
-      {hat && hair === 'long' && <HairBack style="long" c={hairColor} />}
+    <svg viewBox="-6 -8 212 312" width={size} height={size * 1.47} className={cls} role="img" aria-label={avatar.name || 'Character'}>
+      <defs>
+        <radialGradient id={`${uid}-face`} cx="42%" cy="36%" r="70%">
+          <stop offset="0" stopColor={shade(skin, 0.06)} />
+          <stop offset="0.7" stopColor={skin} />
+          <stop offset="1" stopColor={skinD} />
+        </radialGradient>
+        <linearGradient id={`${uid}-fold`} x1="0" x2="1">
+          <stop offset="0" stopColor="#000" stopOpacity="0.14" />
+          <stop offset="0.35" stopColor="#fff" stopOpacity="0.1" />
+          <stop offset="0.7" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.16" />
+        </linearGradient>
+        <filter id={`${uid}-drop`} x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="2" stdDeviation="1.5" floodColor="#35263a" floodOpacity="0.35" />
+        </filter>
+      </defs>
 
-      {/* arms + legs */}
-      <rect x="55" y="148" width="16" height="66" rx="8" fill={skin} {...sw} />
-      <rect x="129" y="148" width="16" height="66" rx="8" fill={skin} {...sw} />
-      <circle cx="63" cy="219" r="8" fill={skin} {...sw} />
-      <circle cx="137" cy="219" r="8" fill={skin} {...sw} />
-      <rect x="80" y="206" width="17" height="84" rx="7" fill={skin} {...sw} />
-      <rect x="103" y="206" width="17" height="84" rx="7" fill={skin} {...sw} />
+      <ellipse className="c-shadow" cx="100" cy="294" rx="48" ry="7" fill="rgba(40,20,60,.18)" />
 
-      {/* clothes */}
-      {dress ? <Dress item={dress} /> : (<><Bottom item={bottom} /><Top item={top} /></>)}
-      <Shoes item={shoes} />
-      {outer && <Outer item={outer} />}
-      {acc?.shape === 'chain' && <Accessory item={acc} />}
-      {bag && <Bag item={bag} />}
+      <g className="c-root" key={actionKey} data-action={action || undefined}>
+        <g className="c-bob">
+          <g className="c-head-back">{!hat && <HairBack style={hair} c={hairColor} />}{hat && hair === 'long' && <HairBack style="long" c={hairColor} />}</g>
 
-      {/* head */}
-      <rect x="91" y="132" width="18" height="16" fill={skinD} {...sw} />
-      <circle cx="100" cy="88" r="54" fill={skin} {...sw} />
-      <ellipse cx="46" cy="94" rx="7" ry="10" fill={skin} {...sw} />
-      <ellipse cx="154" cy="94" rx="7" ry="10" fill={skin} {...sw} />
-      <circle cx="100" cy="88" r="52" fill={skin} />
+          {leg('l')}
+          {leg('r')}
 
-      {/* face */}
-      <ellipse cx="80" cy="96" rx="5.5" ry="8" fill="#2a1d1d" />
-      <ellipse cx="120" cy="96" rx="5.5" ry="8" fill="#2a1d1d" />
-      <circle cx="82" cy="92" r="2" fill="#fff" />
-      <circle cx="122" cy="92" r="2" fill="#fff" />
-      <path d="M71 80 L88 79 M112 79 L129 80" stroke={shade(hairColor, 0.05)} strokeWidth="3.5" strokeLinecap="round" />
-      <ellipse cx="68" cy="112" rx="8" ry="4.5" fill="#f28da5" opacity="0.45" />
-      <ellipse cx="132" cy="112" rx="8" ry="4.5" fill="#f28da5" opacity="0.45" />
-      {mood === 'wow' ? (
-        <ellipse cx="100" cy="118" rx="6" ry="7" fill="#7a2a36" />
-      ) : mood === 'meh' ? (
-        <path d="M92 119 L108 117" stroke={LINE} strokeWidth="2.6" strokeLinecap="round" />
-      ) : (
-        <path d="M90 114 Q100 124 110 114" fill="none" stroke={LINE} strokeWidth="2.6" strokeLinecap="round" />
-      )}
+          <g className="c-body">
+            <path d={TORSO} fill={skin} {...sw} />
+            {dress ? (
+              <Fabric uid={uid} name="dress" d="M73 148 Q100 140 127 148 L130 202 L146 258 Q100 270 54 258 L70 202 Z" item={dress} box={{ x: 52, y: 144, w: 96, h: 120 }} />
+            ) : (
+              <>
+                {Bt?.shape === 'skirt' && <Fabric uid={uid} name="skirt" d="M74 198 L126 198 L138 250 Q100 258 62 250 Z" item={bottom} box={bottomBox(Bt)} />}
+                {Bt && Bt.shape !== 'skirt' && <Fabric uid={uid} name="hip" d="M75 196 L125 196 L124 214 L76 214 Z" item={bottom} box={bottomBox(Bt)} color={Bt.color} />}
+                {T && <Fabric uid={uid} name="top" d={T.shape === 'tank' ? TANK : TORSO} item={top} box={topBox(T)} color={T.color} />}
+                {T && T.shape !== 'tank' && <path d="M88 147 Q100 157 112 147" fill="none" {...sw} />}
+              </>
+            )}
+            {acc?.shape === 'chain' && (
+              <g fill="none" stroke={acc.color} strokeWidth="3.2" strokeLinecap="round">
+                <path d="M84 150 Q100 180 116 150" strokeDasharray="1 4.5" />
+                <circle cx="100" cy="171" r="4" fill={acc.color} />
+              </g>
+            )}
+            {outer && (
+              <>
+                <Fabric uid={uid} name="outL" d={outer.shape === 'hoodie' ? 'M70 148 Q100 138 130 148 L132 220 L68 220 Z' : 'M70 148 Q84 142 94 146 L96 220 L68 220 Z'} item={outer} box={{ x: 52, y: 144, w: 96, h: 80 }} />
+                {outer.shape !== 'hoodie' && <Fabric uid={uid} name="outR" d="M130 148 Q116 142 106 146 L104 220 L132 220 Z" item={outer} box={{ x: 52, y: 144, w: 96, h: 80 }} />}
+                {outer.shape === 'hoodie' && <path d="M93 152 L91 176 M107 152 L109 176" {...sw} />}
+              </>
+            )}
+          </g>
 
-      {!hat && <HairFront style={hair} c={hairColor} />}
-      {acc && acc.shape !== 'chain' && <Accessory item={acc} />}
+          {arm('l')}
+          {arm('r')}
+
+          <g className="c-head">
+            <rect x="91" y="134" width="18" height="18" fill={skinD} {...sw} />
+            <ellipse cx="40" cy="104" rx="9" ry="12" fill={skin} {...sw} />
+            <ellipse cx="160" cy="104" rx="9" ry="12" fill={skin} {...sw} />
+            <ellipse cx="100" cy="92" rx="61" ry="57" fill={`url(#${uid}-face)`} {...sw} />
+            <ellipse cx="66" cy="120" rx="10" ry="5.5" fill="#ff7fa0" opacity={mood === 'love' || mood === 'happy' ? 0.7 : 0.38} className="c-blush" />
+            <ellipse cx="134" cy="120" rx="10" ry="5.5" fill="#ff7fa0" opacity={mood === 'love' || mood === 'happy' ? 0.7 : 0.38} className="c-blush" />
+            {avatar.freckles && (
+              <g fill={shade(skin, -0.28)}>
+                {[[62, 112], [70, 115], [66, 108], [134, 112], [130, 115], [138, 108]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.4" />)}
+              </g>
+            )}
+            <path d="M68 84 Q78 80 88 84 M112 84 Q122 80 132 84" stroke={shade(hairColor, 0.04)} strokeWidth="3.6" fill="none" strokeLinecap="round" className="c-brows" />
+            <Eyes style={eyes} mood={mood} />
+            <Mouth mood={mood} />
+            {!hat && <HairFront style={hair} c={hairColor} />}
+            {acc && acc.shape !== 'chain' && <Accessory item={acc} />}
+            {avatar.earrings && !hat && (
+              <g {...sw} strokeWidth="1.6"><circle cx="38" cy="122" r="4.5" fill="#ffd34d" /><circle cx="162" cy="122" r="4.5" fill="#ffd34d" /></g>
+            )}
+          </g>
+        </g>
+      </g>
     </svg>
   );
 }

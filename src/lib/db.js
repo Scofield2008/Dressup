@@ -67,6 +67,12 @@ const local = {
     await run('items', 'readwrite', (s) => s.put(rec));
     return localItem(rec);
   },
+  async updateItem(item, patch) {
+    const rec = await run('items', 'readonly', (s) => s.get(item.id));
+    const next = { ...rec, ...patch };
+    await run('items', 'readwrite', (s) => s.put(next));
+    return localItem(next);
+  },
   async deleteItem(item) {
     await run('items', 'readwrite', (s) => s.delete(item.id));
     urlCache.delete(item.id);
@@ -75,8 +81,8 @@ const local = {
     const all = (await run('outfits', 'readonly', (s) => s.getAll())) || [];
     return all.sort((a, b) => b.createdAt - a.createdAt);
   },
-  async saveOutfit({ name, itemIds }) {
-    const rec = { id: uuid(), name, itemIds, userId: 'local', createdAt: Date.now() };
+  async saveOutfit({ name, itemIds, layout }) {
+    const rec = { id: uuid(), name, itemIds, layout: layout || {}, userId: 'local', createdAt: Date.now() };
     await run('outfits', 'readwrite', (s) => s.put(rec));
     return rec;
   },
@@ -115,6 +121,7 @@ const fromOutfitRow = (r) => ({
   userId: r.user_id,
   name: r.name,
   itemIds: r.item_ids || [],
+  layout: r.layout || {},
   createdAt: new Date(r.created_at).getTime(),
 });
 const fromProfileRow = (r) => (r ? { id: r.id, username: r.username, avatar: r.avatar || {} } : null);
@@ -180,6 +187,17 @@ const cloud = {
     );
     return fromItemRow(row);
   },
+  async updateItem(item, { category, shape, color, colorName, tags }) {
+    const row = check(
+      await supabase
+        .from('items')
+        .update({ category, shape, color, color_name: colorName, tags })
+        .eq('id', item.id)
+        .select()
+        .single()
+    );
+    return fromItemRow(row);
+  },
   async deleteItem(item) {
     check(await supabase.from('items').delete().eq('id', item.id));
     if (item.imagePath) await supabase.storage.from(BUCKET).remove([item.imagePath]);
@@ -191,10 +209,10 @@ const cloud = {
     );
     return rows.map(fromOutfitRow);
   },
-  async saveOutfit({ name, itemIds }) {
+  async saveOutfit({ name, itemIds, layout }) {
     const uid = await myId();
     const row = check(
-      await supabase.from('outfits').insert({ user_id: uid, name, item_ids: itemIds }).select().single()
+      await supabase.from('outfits').insert({ user_id: uid, name, item_ids: itemIds, layout: layout || {} }).select().single()
     );
     return fromOutfitRow(row);
   },

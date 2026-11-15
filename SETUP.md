@@ -1,5 +1,20 @@
 # Dres Up — setup guide (no coding needed)
 
+## Install the Android app (fastest way to try it)
+
+1. Send `DresUp.apk` to your Android phone (Google Drive, WhatsApp to yourself, USB…).
+2. Tap it. Android will ask to allow installs from that app (Chrome / Files / Drive):
+   tap **Settings → Allow from this source**, go back, tap **Install**.
+3. If Play Protect warns "unknown developer", tap **More details → Install anyway**.
+   (That's normal for apps that aren't on the Play Store.)
+4. Open **Dres Up**. The Setup Wizard makes your character.
+
+The first time you snap a piece, the app downloads its cut-out model (~40 MB),
+so do that on Wi-Fi. After that it's fast and works offline.
+
+Until Supabase is connected, everything stays on your phone only.
+After you connect Supabase, the app needs to be rebuilt with your keys (ask Claude).
+
 The app works **straight away in "phone-only" mode** (everything saved on each phone).
 Follow Part A to connect Supabase so you and your friends share one database
 and can see each other's closets. Part B puts it online.
@@ -68,4 +83,5 @@ It now opens full-screen with its own icon, like a real app.
 npm install
 npm run dev      # local test server
 npm run build    # makes the dist/ folder to upload
+npx cap sync android && cd android && ./gradlew assembleDebug   # Android APK (needs Android SDK + Java 21)
 ```

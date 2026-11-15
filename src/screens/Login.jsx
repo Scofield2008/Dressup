@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import Chibi from '../components/Chibi.jsx';
+import Icon from '../components/Icon.jsx';
+import { Window } from '../components/Win.jsx';
 import { db } from '../lib/db.js';
-import { DEFAULT_AVATAR } from '../lib/constants.js';
 
 export default function Login() {
   const [mode, setMode] = useState('signin');
@@ -24,24 +24,27 @@ export default function Login() {
   }
 
   return (
-    <div className="login">
-      <h1 className="logo">Dres Up</h1>
-      <div className="room small">
-        <Chibi avatar={{ ...DEFAULT_AVATAR, hair: 'afro' }} size={100} />
-      </div>
-      <form className="panel" onSubmit={submit}>
-        <div className="segmented">
-          <button type="button" className={mode === 'signin' ? 'on' : ''} onClick={() => setMode('signin')}>Log in</button>
-          <button type="button" className={mode === 'signup' ? 'on' : ''} onClick={() => setMode('signup')}>Sign up</button>
-        </div>
-        {mode === 'signup' && (
-          <input className="input" placeholder="Username" value={form.username} onChange={set('username')} required maxLength={20} />
-        )}
-        <input className="input" type="email" placeholder="Email" value={form.email} onChange={set('email')} required autoComplete="email" />
-        <input className="input" type="password" placeholder="Password (6+ characters)" value={form.password} onChange={set('password')} required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />
-        {error && <p className="error">{error}</p>}
-        <button className="btn primary wide" disabled={busy}>{busy ? '…' : mode === 'signup' ? 'Create account' : 'Log in'}</button>
-      </form>
+    <div className="login-wrap">
+      <Window title={mode === 'signup' ? 'Create an account' : 'Log On to Dres Up'} icon="me" className="login-win">
+        <form onSubmit={submit} style={{ display: 'grid', gap: 10 }}>
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <Icon name="sparkle" size={44} />
+            <p style={{ fontWeight: 700 }}>{mode === 'signup' ? 'Make an account so your closet syncs and your friends can see your fits.' : 'Type your email and password to log on.'}</p>
+          </div>
+          {mode === 'signup' && (
+            <label className="label">Username<input className="field" value={form.username} onChange={set('username')} required maxLength={20} /></label>
+          )}
+          <label className="label">Email<input className="field" type="email" value={form.email} onChange={set('email')} required autoComplete="email" /></label>
+          <label className="label">Password<input className="field" type="password" value={form.password} onChange={set('password')} required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></label>
+          {error && <p className="error">{error}</p>}
+          <div className="row">
+            <button type="button" className="b grow" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(''); }}>
+              {mode === 'signup' ? 'I have an account' : 'New? Sign up'}
+            </button>
+            <button className="b go default grow" disabled={busy}>{busy ? '…' : 'OK'}</button>
+          </div>
+        </form>
+      </Window>
     </div>
   );
 }

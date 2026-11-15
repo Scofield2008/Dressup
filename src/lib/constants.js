@@ -1,28 +1,32 @@
 export const CATEGORIES = [
-  { id: 'tops', label: 'Tops', emoji: '👕', shapes: ['tee', 'longsleeve', 'tank'] },
-  { id: 'bottoms', label: 'Bottoms', emoji: '👖', shapes: ['jeans', 'flares', 'shorts', 'skirt'] },
-  { id: 'dresses', label: 'Dresses', emoji: '👗', shapes: ['dress'] },
-  { id: 'outerwear', label: 'Outerwear', emoji: '🧥', shapes: ['jacket', 'hoodie'] },
-  { id: 'shoes', label: 'Shoes', emoji: '👟', shapes: ['sneakers', 'boots', 'heels'] },
-  { id: 'bags', label: 'Bags', emoji: '👜', shapes: ['shoulder', 'tote'] },
-  { id: 'accessories', label: 'Extras', emoji: '🧢', shapes: ['cap', 'beanie', 'glasses', 'chain'] },
+  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank'] },
+  { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'shorts', 'skirt'] },
+  { id: 'dresses', label: 'Dresses', shapes: ['dress'] },
+  { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie'] },
+  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'boots', 'heels'] },
+  { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote'] },
+  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'glasses', 'chain'] },
 ];
 
 export const catById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
-export const VIBES = ['casual', 'street', 'formal', 'sporty', 'going out', 'cozy', 'vintage', 'afro drip'];
+export const VIBES = ['casual', 'street', 'formal', 'sporty', 'going out', 'cozy', 'vintage', 'afro drip', 'y2k', 'soft'];
 
 export const SKINS = ['#ffe3cc', '#f6cba6', '#e2ab82', '#c98a62', '#a06a43', '#7a4a2c', '#53311c'];
-export const HAIR_COLORS = ['#1b1b1f', '#3b2418', '#6b4226', '#c99a5b', '#f1d27a', '#f49ac1', '#7cb6f2', '#d64545', '#eeeeee'];
-export const HAIRS = ['short', 'long', 'afro', 'locs', 'braids', 'buzz', 'bun', 'curly'];
+export const HAIR_COLORS = ['#1b1b1f', '#3b2418', '#6b4226', '#c99a5b', '#f1d27a', '#f49ac1', '#8a6cf0', '#7cb6f2', '#d64545', '#eeeeee'];
+export const HAIRS = ['short', 'curly', 'long', 'afro', 'locs', 'braids', 'buzz', 'bun', 'puffs'];
+export const EYES = ['round', 'lashes', 'dot', 'sleepy'];
 
-export const DEFAULT_AVATAR = { name: 'Me', skin: SKINS[3], hair: 'short', hairColor: HAIR_COLORS[0] };
+export const DEFAULT_AVATAR = { name: 'Me', skin: SKINS[3], hair: 'short', hairColor: HAIR_COLORS[0], eyes: 'round' };
 
-// Things your character says (Tomodachi-style chatter).
+// Things your character says.
 export const LINES = {
-  empty: ["I've got nothing to wear…", 'Snap some clothes for me!', 'My closet is echoing 🥲'],
-  few: ['Cute! Add a bit more?', 'Ooh, I like where this is going.', "We're getting there!"],
-  full: ['This fit is CLEAN.', "I'd wear this to the function.", 'Satisfaction maxed!', 'Okay, main character energy.', "Don't let me leave without a photo."],
-  hello: ['Hey! What are we wearing today?', 'Wanna play dress up?', "I'm bored… style me?", 'Thank you for visiting!'],
+  empty: ["I've got nothing to wear…", 'Snap some clothes for me!', 'My closet is echoing 🥲', 'Feed me fits pls'],
+  few: ['Cute! Add a bit more?', 'Ooh, I like where this is going.', "We're getting there!", 'Shoes next? 👀'],
+  full: ['This fit is CLEAN.', "I'd wear this to the function.", 'Satisfaction maxed!', 'Okay, main character energy.', "Don't let me leave without a photo.", 'Somebody call the paparazzi.'],
+  hello: ['Hey! What are we wearing today?', 'Wanna play dress up?', "I'm bored… style me?", 'Tap me again, I dare you.', 'Desktop life is lonely ngl', '♪ humming ♪'],
+  poke: ['Hehe that tickles!', 'Hiii!', 'Watch this!', 'Yes? 👀', 'I was napping…', 'Again! Again!'],
 };
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+export const ACTIONS = ['jump', 'spin', 'dance', 'wave'];
