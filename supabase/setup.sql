@@ -30,8 +30,10 @@ create table if not exists public.outfits (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name text,
   item_ids uuid[] not null default '{}',
+  layout jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+alter table public.outfits add column if not exists layout jsonb not null default '{}'::jsonb;
 create index if not exists outfits_user_idx on public.outfits (user_id, created_at desc);
 
 -- 4) Security rules
