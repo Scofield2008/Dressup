@@ -10,7 +10,7 @@
 4. Open **Dres Up**. The Setup Wizard makes your character.
 
 The first time you snap a piece, the app downloads its cut-out model (~40 MB),
-so do that on Wi-Fi. After that it's fast and works offline.
+so do that on Wi-Fi. After that it should be much quicker.
 
 Until Supabase is connected, everything stays on your phone only.
 After you connect Supabase, the app needs to be rebuilt with your keys (ask Claude).
