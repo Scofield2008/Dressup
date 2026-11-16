@@ -2,10 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { Group, Options, Swatches, Tabs } from '../components/Win.jsx';
-import { EYES, HAIRS, HAIR_COLORS, SKINS } from '../lib/constants.js';
+import { BROWS, BUILDS, EYES, HAIR_COLORS, JAWS, SKINS } from '../lib/constants.js';
+import { HAIR_STYLES, HEADWEAR, PARTS, SIDES, normHair, usesBeads, usesSides } from '../components/Hair.jsx';
+import { FACIAL_HAIR } from '../components/Chibi.jsx';
 import { db, isCloud } from '../lib/db.js';
 
+export const PRESETS = {
+  masc: { build: 'broad', jaw: 'square', brows: 'thick', hair: 'waves', sides: 'low fade', lineup: true, facialHair: 'stubble', eyes: 'round', earrings: false },
+  femme: { build: 'slim', jaw: 'soft', brows: 'thin', hair: 'knotless', sides: 'none', facialHair: 'none', eyes: 'lashes', edges: true, earrings: true },
+  neutral: { build: 'regular', jaw: 'round', brows: 'regular', hair: 'twists', sides: 'mid fade', facialHair: 'none', eyes: 'round' },
+};
+
 export function LookEditor({ draft, set, compact = false }) {
+  const hairOpts = HAIR_STYLES.map((h) => ({ value: h.id, label: h.label }));
+  const hair = normHair(draft.hair);
   return (
     <>
       {!compact && (
@@ -14,18 +24,52 @@ export function LookEditor({ draft, set, compact = false }) {
           <input className="field" value={draft.name || ''} maxLength={20} onChange={(e) => set('name')(e.target.value)} />
         </label>
       )}
+      <Group label="Quick start">
+        <div className="row">
+          {Object.keys(PRESETS).map((k) => (
+            <button key={k} className="b sm grow" style={{ textTransform: 'capitalize' }} onClick={() => set('__preset')(PRESETS[k])}>{k}</button>
+          ))}
+        </div>
+      </Group>
+      <Group label="Body">
+        <Options options={BUILDS} value={draft.build || 'regular'} onChange={set('build')} />
+        <Options options={JAWS.map((j) => ({ value: j, label: `${j} face` }))} value={draft.jaw || 'round'} onChange={set('jaw')} />
+      </Group>
       <Group label="Skin">
         <Swatches colors={SKINS} value={draft.skin} onChange={set('skin')} label="skin tone" />
       </Group>
-      <Group label="Eyes">
+      <Group label="Eyes & brows">
         <Options options={EYES} value={draft.eyes || 'round'} onChange={set('eyes')} />
+        <Options options={BROWS.map((b) => ({ value: b, label: `${b} brows` }))} value={draft.brows || 'regular'} onChange={set('brows')} />
       </Group>
-      <Group label="Hair">
-        <Options options={HAIRS} value={draft.hair} onChange={set('hair')} />
+      <Group label="Facial hair">
+        <Options options={FACIAL_HAIR} value={draft.facialHair || 'none'} onChange={set('facialHair')} />
+      </Group>
+      <Group label="Hairstyle">
+        <Options options={hairOpts} value={hair} onChange={set('hair')} />
+      </Group>
+      {usesSides(hair) && (
+        <Group label="Sides">
+          <Options options={SIDES} value={draft.sides || 'none'} onChange={set('sides')} />
+        </Group>
+      )}
+      <Group label="Hair details">
+        <Options options={PARTS.map((p) => ({ value: p, label: p === 'none' ? 'no part' : p === 'design' ? 'shaved design' : `${p} part` }))} value={draft.part || 'none'} onChange={set('part')} />
+        {usesSides(hair) && <label className="check"><input type="checkbox" checked={!!draft.lineup} onChange={(e) => set('lineup')(e.target.checked)} /> Line-up (crisp edge)</label>}
+        <label className="check"><input type="checkbox" checked={!!draft.edges} onChange={(e) => set('edges')(e.target.checked)} /> Laid edges / baby hair</label>
+        {usesBeads(hair) && <label className="check"><input type="checkbox" checked={!!draft.beads} onChange={(e) => set('beads')(e.target.checked)} /> Gold beads & cuffs</label>}
+      </Group>
+      <Group label="Hair colour">
         <div className="row">
           <Swatches colors={HAIR_COLORS} value={draft.hairColor} onChange={set('hairColor')} label="hair colour" />
           <input type="color" className="sw" value={draft.hairColor} onChange={(e) => set('hairColor')(e.target.value)} aria-label="Custom hair colour" />
         </div>
+      </Group>
+      <Group label="Headwear">
+        <Options options={HEADWEAR} value={draft.headwear || 'none'} onChange={set('headwear')} />
+        {draft.headwear && draft.headwear !== 'none' && (
+          <Swatches colors={['#1b1b1f', '#ffffff', '#8a6cf0', '#ff8fbf', '#d23a3a', '#3f6fd8', '#2fa77a', '#e0a526']} value={draft.headwearColor} onChange={set('headwearColor')} label="headwear colour" />
+        )}
       </Group>
       <Group label="Extras">
         <label className="check"><input type="checkbox" checked={!!draft.freckles} onChange={(e) => set('freckles')(e.target.checked)} /> Freckles</label>
@@ -41,7 +85,9 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
   const [act, setAct] = useState({ a: 'wave', k: 1 });
   const [mood, setMood] = useState('idle');
   const dirty = JSON.stringify(draft) !== JSON.stringify(profile.avatar);
-  const set = (k) => (v) => setDraft((d) => ({ ...d, [k]: v }));
+  const set = (k) => (v) => setDraft((d) => (k === '__preset' ? { ...d, ...v } : { ...d, [k]: v }));
+  const [bio, setBio] = useState(profile.bio || '');
+  const [moodText, setMoodText] = useState(profile.mood || '');
 
   useEffect(() => setDraft(profile.avatar), [profile.avatar]);
   useEffect(() => setStatus(dirty ? 'Unsaved changes' : 'Ready'), [dirty, setStatus]);
@@ -102,6 +148,17 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
         {tab === 'account' && (
           isCloud ? (
             <>
+              <div className="stat"><span>Username</span><span className="v" style={{ textTransform: "none" }}>@{profile.username}</span></div>
+              <label className="label" style={{ display: 'grid', gap: 4 }}>Mood
+                <input className="field" maxLength={40} placeholder="e.g. thrifting all weekend" value={moodText} onChange={(e) => setMoodText(e.target.value)} />
+              </label>
+              <label className="label" style={{ display: 'grid', gap: 4 }}>About me
+                <textarea className="field" rows={3} maxLength={160} value={bio} onChange={(e) => setBio(e.target.value)} />
+              </label>
+              <button className="b go" disabled={bio === (profile.bio || '') && moodText === (profile.mood || '')} onClick={async () => {
+                await onSaveProfile({ ...profile, bio, mood: moodText });
+                notify('Profile updated ✦');
+              }}><Icon name="save" size={18} /> Save profile</button>
               <p className="muted">Logged in as {user.email}</p>
               <button className="b" onClick={() => db.signOut()}><Icon name="logout" size={18} /> Log off</button>
             </>

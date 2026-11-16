@@ -4,6 +4,7 @@
 // • clothes use your REAL photos, clipped into the garment shape
 import { useId } from 'react';
 import { DEFAULT_AVATAR } from '../lib/constants.js';
+import { HairBack, HairFront, normHair } from './Hair.jsx';
 
 export function shade(hex, amt) {
   const n = parseInt((hex || '#cccccc').slice(1), 16);
@@ -32,120 +33,6 @@ function Fabric({ uid, name, d, item, box, color }) {
       <path d={d} fill="none" {...sw} />
     </g>
   );
-}
-
-/* ─────────────── hair ─────────────── */
-const FRINGE = 'M40 100 C34 40 70 24 100 24 C132 24 166 40 160 100 C154 76 142 62 126 57 C116 70 96 74 80 67 C64 70 50 82 40 100 Z';
-
-function HairBack({ style, c }) {
-  const d = shade(c, -0.07);
-  switch (style) {
-    case 'long':
-      return <path d="M38 94 C34 26 166 26 162 94 L170 204 Q140 216 100 212 Q60 216 30 204 Z" fill={d} {...sw} />;
-    case 'afro':
-      return (
-        <g fill={d} {...sw}>
-          <circle cx="100" cy="80" r="78" />
-        </g>
-      );
-    case 'bun':
-      return <circle cx="100" cy="22" r="22" fill={d} {...sw} />;
-    case 'puffs':
-      return (
-        <g fill={d} {...sw}>
-          <circle cx="46" cy="34" r="25" />
-          <circle cx="154" cy="34" r="25" />
-        </g>
-      );
-    case 'locs':
-      return (
-        <g {...sw}>
-          {[40, 54, 68, 132, 146, 160].map((x, i) => (
-            <g key={x}>
-              <rect x={x - 7} y={74} width={14} height={104 + (i % 3) * 14} rx={7} fill={d} />
-              <path d={`M${x - 7} ${120 + (i % 2) * 10} h14`} stroke="#e9c46a" strokeWidth="3" />
-            </g>
-          ))}
-        </g>
-      );
-    case 'braids':
-      return (
-        <g fill={d} {...sw}>
-          {[38, 162].map((x) => [104, 122, 140, 158, 176, 194].map((y) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx={9} ry={10} />))}
-        </g>
-      );
-    default:
-      return null;
-  }
-}
-
-function HairFront({ style, c }) {
-  const hi = 'rgba(255,255,255,.42)';
-  switch (style) {
-    case 'buzz':
-      return (
-        <g>
-          <path d="M44 86 C46 36 154 36 156 86 C140 58 60 58 44 86 Z" fill={c} opacity="0.9" {...sw} />
-          <path d="M64 50 Q100 38 136 50" stroke={hi} strokeWidth="3" fill="none" strokeLinecap="round" />
-        </g>
-      );
-    case 'afro':
-      return <path d="M44 86 C44 46 70 40 100 40 C130 40 156 46 156 86 C144 64 120 60 100 60 C80 60 56 64 44 86 Z" fill={c} {...sw} />;
-    case 'curly':
-      return (
-        <g fill={c} {...sw}>
-          {[[44, 84], [50, 60], [66, 42], [86, 32], [108, 30], [130, 38], [148, 56], [156, 82]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={17} />)}
-          <path d="M40 98 C44 64 70 56 100 56 C130 56 156 64 160 98 C146 74 124 68 100 68 C76 68 54 74 40 98 Z" stroke="none" />
-          <path d="M76 34 Q96 26 116 30" stroke={hi} strokeWidth="4" fill="none" strokeLinecap="round" />
-        </g>
-      );
-    case 'bun':
-    case 'puffs':
-      return (
-        <g>
-          <path d="M42 98 C36 8 164 8 158 98 C150 66 126 58 100 58 C74 58 50 66 42 98 Z" fill={c} {...sw} />
-          <path d="M100 32 L100 58" {...sw} />
-          <path d="M66 46 Q82 36 96 36" stroke={hi} strokeWidth="4" fill="none" strokeLinecap="round" />
-        </g>
-      );
-    case 'braids':
-      return (
-        <g>
-          <path d="M42 98 C36 8 164 8 158 98 C150 66 126 56 100 54 C74 56 50 66 42 98 Z" fill={c} {...sw} />
-          <path d="M100 32 L100 54" {...sw} />
-          <path d="M60 52 Q74 40 92 38" stroke={hi} strokeWidth="4" fill="none" strokeLinecap="round" />
-        </g>
-      );
-    case 'long':
-      return (
-        <g>
-          <path d="M40 100 L34 168 Q44 132 52 104 Z M160 100 L166 168 Q156 132 148 104 Z" fill={c} {...sw} />
-          <path d={FRINGE} fill={c} {...sw} />
-          <path d="M66 40 Q90 28 118 33" stroke={hi} strokeWidth="5" fill="none" strokeLinecap="round" />
-        </g>
-      );
-    case 'locs':
-      return (
-        <g>
-          <path d={FRINGE} fill={c} {...sw} />
-          {[34, 153].map((x) => (
-            <g key={x}>
-              <rect x={x} y="88" width="13" height="70" rx="6.5" fill={c} {...sw} />
-              {[100, 112, 124, 136, 148].map((y) => <path key={y} d={`M${x + 2} ${y} h9`} stroke="rgba(0,0,0,.28)" strokeWidth="1.6" />)}
-              <path d={`M${x} 128 h13`} stroke="#e9c46a" strokeWidth="3" />
-            </g>
-          ))}
-          <path d="M66 40 Q90 28 118 33" stroke={hi} strokeWidth="5" fill="none" strokeLinecap="round" />
-        </g>
-      );
-    default:
-      return (
-        <g>
-          <path d={FRINGE} fill={c} {...sw} />
-          <path d="M66 40 Q90 28 118 33" stroke={hi} strokeWidth="5" fill="none" strokeLinecap="round" />
-        </g>
-      );
-  }
 }
 
 /* ─────────────── face ─────────────── */
@@ -318,6 +205,39 @@ function Accessory({ item }) {
   }
 }
 
+/* ─────────────── facial hair ─────────────── */
+export const FACIAL_HAIR = ['none', 'stubble', 'mustache', 'goatee', 'chin strap', 'beard'];
+
+function FacialHair({ kind, c, jaw }) {
+  if (!kind || kind === 'none' || kind === 'mustache') return null;
+  const chinY = jaw === 'square' ? 150 : jaw === 'soft' ? 152 : 149;
+  if (kind === 'stubble') {
+    const dots = [];
+    for (let x = 52; x <= 148; x += 6) for (let y = 112; y <= 146; y += 6) {
+      const dx = (x - 100) / 50, dy = (y - 92) / (chinY - 92);
+      if (dx * dx + dy * dy < 1 && y > 108 + Math.abs(x - 100) * 0.05 && !(Math.abs(x - 100) < 16 && y > 116 && y < 136)) dots.push(<circle key={`${x}${y}`} cx={x} cy={y} r="1.1" />);
+    }
+    return <g fill={c} opacity=".55">{dots}</g>;
+  }
+  if (kind === 'chin strap') {
+    return <path d={`M42 100 Q46 ${chinY - 4} 100 ${chinY + 2} Q154 ${chinY - 4} 158 100`} fill="none" stroke={c} strokeWidth="6.5" strokeLinecap="round" />;
+  }
+  if (kind === 'goatee') {
+    return <path d={`M91 135 Q100 132 109 135 L106 ${chinY - 2} Q100 ${chinY + 3} 94 ${chinY - 2} Z`} fill={c} stroke="#35263a" strokeWidth="1.6" strokeLinejoin="round" />;
+  }
+  return (
+    <path
+      d={`M41 98 Q42 ${chinY - 6} 100 ${chinY + 6} Q158 ${chinY - 6} 159 98 Q154 128 130 136 Q116 130 100 132 Q84 130 70 136 Q46 128 41 98 Z`}
+      fill={c} stroke="#35263a" strokeWidth="2" strokeLinejoin="round"
+    />
+  );
+}
+
+function Mustache({ kind, c }) {
+  if (!['mustache', 'goatee', 'beard'].includes(kind)) return null;
+  return <path d="M83 121 Q91 112 100 116 Q109 112 117 121 Q109 118 100 120 Q91 118 83 121 Z" fill={c} stroke="#35263a" strokeWidth="1.4" strokeLinejoin="round" />;
+}
+
 /* ─────────────── character ─────────────── */
 export default function Chibi({
   avatar = DEFAULT_AVATAR,
@@ -329,12 +249,18 @@ export default function Chibi({
   walking = false,
   still = false,
   className = '',
+  crop = null, // 'head' = profile-picture crop
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const skin = avatar.skin || DEFAULT_AVATAR.skin;
   const skinD = shade(skin, -0.09);
   const hairColor = avatar.hairColor || DEFAULT_AVATAR.hairColor;
-  const hair = avatar.hair || DEFAULT_AVATAR.hair;
+  const hair = normHair(avatar.hair || DEFAULT_AVATAR.hair);
+  const A = { ...avatar, hair, hairColor };
+  const BUILD = { slim: 0.88, regular: 1, broad: 1.14, chubby: 1.22 };
+  const sx = BUILD[avatar.build] || 1;
+  const buildT = sx === 1 ? undefined : `translate(100 0) scale(${sx} 1) translate(-100 0)`;
+  const browW = { thin: 2.4, regular: 3.6, thick: 5.6 }[avatar.brows] || 3.6;
   const eyes = avatar.eyes || 'round';
   const by = (cat) => wearing.find((i) => i && i.category === cat);
   const top = by('tops');
@@ -395,7 +321,7 @@ export default function Chibi({
   };
 
   return (
-    <svg viewBox="-6 -8 212 312" width={size} height={size * 1.47} className={cls} role="img" aria-label={avatar.name || 'Character'}>
+    <svg viewBox={crop === 'head' ? '18 -14 164 164' : '-6 -8 212 312'} width={size} height={crop === 'head' ? size : size * 1.47} className={cls} role="img" aria-label={avatar.name || 'Character'}>
       <defs>
         <radialGradient id={`${uid}-face`} cx="42%" cy="36%" r="70%">
           <stop offset="0" stopColor={shade(skin, 0.06)} />
@@ -417,8 +343,11 @@ export default function Chibi({
 
       <g className="c-root" key={actionKey} data-action={action || undefined}>
         <g className="c-bob">
-          <g className="c-head-back">{!hat && <HairBack style={hair} c={hairColor} />}{hat && hair === 'long' && <HairBack style="long" c={hairColor} />}</g>
+          <g className="c-head-back">
+            {!(hat && ['afro', 'afro-puff', 'bun', 'space-buns', 'loc-bun', 'high-top', 'flat-top', 'frohawk'].includes(hair)) && !(hat && avatar.headwear === 'bonnet') && <HairBack a={A} uid={uid} />}
+          </g>
 
+          <g transform={buildT}>
           {leg('l')}
           {leg('r')}
 
@@ -451,12 +380,19 @@ export default function Chibi({
 
           {arm('l')}
           {arm('r')}
+          </g>
 
           <g className="c-head">
             <rect x="91" y="134" width="18" height="18" fill={skinD} {...sw} />
             <ellipse cx="40" cy="104" rx="9" ry="12" fill={skin} {...sw} />
             <ellipse cx="160" cy="104" rx="9" ry="12" fill={skin} {...sw} />
-            <ellipse cx="100" cy="92" rx="61" ry="57" fill={`url(#${uid}-face)`} {...sw} />
+            {avatar.jaw === 'square' ? (
+              <path d="M39 92 C39 48 66 35 100 35 C134 35 161 48 161 92 L159 120 Q156 146 126 149 L74 149 Q44 146 41 120 Z" fill={`url(#${uid}-face)`} {...sw} />
+            ) : avatar.jaw === 'soft' ? (
+              <path d="M39 90 C39 46 66 35 100 35 C134 35 161 46 161 90 C161 124 130 151 100 151 C70 151 39 124 39 90 Z" fill={`url(#${uid}-face)`} {...sw} />
+            ) : (
+              <ellipse cx="100" cy="92" rx="61" ry="57" fill={`url(#${uid}-face)`} {...sw} />
+            )}
             <ellipse cx="66" cy="120" rx="10" ry="5.5" fill="#ff7fa0" opacity={mood === 'love' || mood === 'happy' ? 0.7 : 0.38} className="c-blush" />
             <ellipse cx="134" cy="120" rx="10" ry="5.5" fill="#ff7fa0" opacity={mood === 'love' || mood === 'happy' ? 0.7 : 0.38} className="c-blush" />
             {avatar.freckles && (
@@ -464,10 +400,12 @@ export default function Chibi({
                 {[[62, 112], [70, 115], [66, 108], [134, 112], [130, 115], [138, 108]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.4" />)}
               </g>
             )}
-            <path d="M68 84 Q78 80 88 84 M112 84 Q122 80 132 84" stroke={shade(hairColor, 0.04)} strokeWidth="3.6" fill="none" strokeLinecap="round" className="c-brows" />
+            <FacialHair kind={avatar.facialHair} c={hairColor} jaw={avatar.jaw} />
+            <path d={avatar.brows === 'thick' ? 'M66 85 Q78 78 90 83 M110 83 Q122 78 134 85' : 'M68 84 Q78 80 88 84 M112 84 Q122 80 132 84'} stroke={shade(hairColor, 0.04)} strokeWidth={browW} fill="none" strokeLinecap="round" className="c-brows" />
             <Eyes style={eyes} mood={mood} />
             <Mouth mood={mood} />
-            {!hat && <HairFront style={hair} c={hairColor} />}
+            <Mustache kind={avatar.facialHair} c={hairColor} />
+            <HairFront a={A} uid={uid} hat={hat} />
             {acc && acc.shape !== 'chain' && <Accessory item={acc} />}
             {avatar.earrings && !hat && (
               <g {...sw} strokeWidth="1.6"><circle cx="38" cy="122" r="4.5" fill="#ffd34d" /><circle cx="162" cy="122" r="4.5" fill="#ffd34d" /></g>

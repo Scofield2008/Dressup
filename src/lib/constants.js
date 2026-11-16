@@ -14,7 +14,9 @@ export const VIBES = ['casual', 'street', 'formal', 'sporty', 'going out', 'cozy
 
 export const SKINS = ['#ffe3cc', '#f6cba6', '#e2ab82', '#c98a62', '#a06a43', '#7a4a2c', '#53311c'];
 export const HAIR_COLORS = ['#1b1b1f', '#3b2418', '#6b4226', '#c99a5b', '#f1d27a', '#f49ac1', '#8a6cf0', '#7cb6f2', '#d64545', '#eeeeee'];
-export const HAIRS = ['short', 'curly', 'long', 'afro', 'locs', 'braids', 'buzz', 'bun', 'puffs'];
+export const BUILDS = ['slim', 'regular', 'broad', 'chubby'];
+export const JAWS = ['round', 'soft', 'square'];
+export const BROWS = ['thin', 'regular', 'thick'];
 export const EYES = ['round', 'lashes', 'dot', 'sleepy'];
 
 export const DEFAULT_AVATAR = { name: 'Me', skin: SKINS[3], hair: 'short', hairColor: HAIR_COLORS[0], eyes: 'round' };

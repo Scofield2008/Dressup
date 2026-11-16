@@ -25,15 +25,36 @@ export async function resize(blob, max = 1024, type = 'image/png') {
   return canvasToBlob(c, type);
 }
 
-// Runs fully in the browser. The first time, it downloads the AI model (~40 MB), then it's cached.
+// Background removal.
+// • Android app: Google ML Kit on the phone's AI chip (about a second).
+// • Web / iPhone: in-browser AI (uses the GPU when the browser allows it). First run downloads ~40 MB.
 export async function removeBackground(blob, onProgress) {
+  const { platform, nativeCutout } = await import('./native.js');
+  if (platform === 'android') {
+    try {
+      onProgress?.('native', 0, 0);
+      const small = await resize(blob, 1280, 'image/jpeg');
+      return trim(await nativeCutout(small));
+    } catch (e) {
+      console.warn('ML Kit cut-out failed, falling back', e);
+    }
+  }
   const { removeBackground: run } = await import('@imgly/background-removal');
   const small = await resize(blob, 1024, 'image/jpeg');
-  const out = await run(small, {
+  const opts = {
     model: 'isnet_quint8',
     output: { format: 'image/png' },
     progress: (key, current, total) => onProgress?.(key, current, total),
-  });
+  };
+  let out;
+  if ('gpu' in navigator) {
+    try {
+      out = await run(small, { ...opts, device: 'gpu', model: 'isnet_fp16' });
+    } catch (e) {
+      console.warn('GPU cut-out failed, using CPU', e);
+    }
+  }
+  if (!out) out = await run(small, opts);
   return trim(out);
 }
 

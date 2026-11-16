@@ -11,6 +11,8 @@ import Snap from './screens/Snap.jsx';
 import DressUp from './screens/DressUp.jsx';
 import Character from './screens/Character.jsx';
 import Friends from './screens/Friends.jsx';
+import Feed from './screens/Feed.jsx';
+import InstallHint from './components/InstallHint.jsx';
 import Display from './screens/Display.jsx';
 import Wizard from './screens/Wizard.jsx';
 import Login from './screens/Login.jsx';
@@ -42,6 +44,9 @@ export default function App() {
   const [status, setStatus] = useState('');
   const [toast, setToast] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [requests, setRequests] = useState(0);
+  const [openPerson, setOpenPerson] = useState(null);
+  const [composeRequest, setComposeRequest] = useState(null);
 
   useEffect(() => applyTheme(theme), [theme]);
   const setTheme = useCallback((t) => {
@@ -55,6 +60,8 @@ export default function App() {
     return () => { clearTimeout(a); clearTimeout(b); };
   }, []);
 
+  const clearOpenPerson = useCallback(() => setOpenPerson(null), []);
+  const clearCompose = useCallback(() => setComposeRequest(null), []);
   const notify = useCallback((msg) => {
     setToast(msg);
     clearTimeout(notify.t);
@@ -91,12 +98,20 @@ export default function App() {
       const [p, its, ofs] = await Promise.all([db.getProfile(), db.listItems(), db.listOutfits()]);
       const avatar = { ...DEFAULT_AVATAR, ...(p?.avatar || {}) };
       if (!p?.avatar?.name && p?.username) avatar.name = p.username;
-      const prof = { username: p?.username || avatar.name, avatar };
+      const prof = { id: user.id, username: p?.username || avatar.name, avatar, bio: p?.bio || '', mood: p?.mood || '' };
       setProfile(prof);
       setItems(its);
       setOutfits(ofs);
       setWearingIds((avatar.wearing || []).filter((id) => its.some((i) => i.id === id)));
     })().catch((e) => setLoadError(e.message));
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!isCloud || !user) return;
+    const poll = () => db.getFriendships().then((d) => setRequests(d.incoming.length)).catch(() => {});
+    poll();
+    const id = setInterval(poll, 60000);
+    return () => clearInterval(id);
   }, [user?.id]);
 
   const saveProfile = async (next) => {
@@ -166,6 +181,7 @@ export default function App() {
   const byId = Object.fromEntries(items.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const avatar = profile.avatar;
+  const me = { ...profile, id: user.id };
   const app = win && appById[win];
   const darkWall = THEMES[theme.theme]?.dark || !!theme.wallPhoto;
 
@@ -183,6 +199,7 @@ export default function App() {
         bg={bg}
         setBg={setBg}
         onSaveFit={actions.saveFit}
+        onPost={(req) => { setComposeRequest(req); open('feed'); }}
         go={open}
         notify={notify}
         setStatus={setStatus}
@@ -190,13 +207,38 @@ export default function App() {
     ),
     fits: <Fits items={items} outfits={outfits} avatar={avatar} onLoad={actions.loadFit} onDelete={actions.deleteOutfit} go={open} />,
     me: <Character profile={profile} items={items} outfits={outfits} wearing={wearing} user={user} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} />,
-    friends: <Friends setStatus={setStatus} />,
+    friends: (
+      <Friends
+        me={me}
+        notify={notify}
+        setStatus={setStatus}
+        onCounts={setRequests}
+        openPerson={openPerson}
+        clearOpenPerson={clearOpenPerson}
+      />
+    ),
+    feed: (
+      <Feed
+        me={me}
+        notify={notify}
+        setStatus={setStatus}
+        go={open}
+        openProfile={(person) => {
+          if (!person || person.id === me.id) return open('me');
+          setOpenPerson(person);
+          open('friends');
+        }}
+        composeRequest={composeRequest}
+        clearCompose={clearCompose}
+      />
+    ),
     display: <Display theme={theme} setTheme={setTheme} notify={notify} setStatus={setStatus} />,
   };
 
   return (
     <DialogProvider>
-      <Desktop avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} />
+      <Desktop avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={{ friends: requests }} />
+      <InstallHint />
 
       {app && (
         <Window

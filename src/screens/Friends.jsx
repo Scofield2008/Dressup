@@ -1,55 +1,188 @@
 import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
+import { Tabs } from '../components/Win.jsx';
+import { useDialog } from '../components/Dialogs.jsx';
 import { db, isCloud } from '../lib/db.js';
 import { Files } from './Closet.jsx';
+import { PostCard } from './Feed.jsx';
 
-export default function Friends({ setStatus }) {
-  const [friends, setFriends] = useState(null);
+function Person({ p, children, onOpen }) {
+  return (
+    <div className="person">
+      <button className="who" onClick={onOpen} disabled={!onOpen}>
+        <Chibi avatar={p.avatar} size={40} crop="head" still />
+        <span><b>{p.avatar?.name || p.username}</b><small>@{p.username}</small></span>
+      </button>
+      <div className="row" style={{ flexWrap: 'nowrap' }}>{children}</div>
+    </div>
+  );
+}
+
+export function Profile({ person, me, friendship, onBack, onUnfriend, notify }) {
+  const [tab, setTab] = useState('posts');
+  const [items, setItems] = useState(null);
+  const [posts, setPosts] = useState(null);
+  useEffect(() => {
+    db.listItems(person.id).then(setItems).catch(() => setItems([]));
+    db.listFeed({ userId: person.id }).then(setPosts).catch(() => setPosts([]));
+  }, [person.id]);
+  const wearing = (person.avatar?.wearing || []).map((id) => items?.find((i) => i.id === id)).filter(Boolean);
+  return (
+    <>
+      <button className="b sm" style={{ alignSelf: 'flex-start' }} onClick={onBack}><Icon name="back" size={16} /> Back</button>
+      <section className="profile-card">
+        <div className="char-stage"><Chibi avatar={person.avatar} wearing={wearing} size={110} /></div>
+        <div className="profile-info">
+          <b className="label" style={{ fontSize: 20 }}>{person.avatar?.name || person.username}</b>
+          <span className="muted">@{person.username}</span>
+          {person.mood && <span className="mood">Mood: {person.mood}</span>}
+          {person.bio && <p>{person.bio}</p>}
+          {friendship && onUnfriend && (
+            <button className="b sm" onClick={onUnfriend}>Unfriend</button>
+          )}
+        </div>
+      </section>
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'posts', label: `Posts${posts ? ` (${posts.length})` : ''}`, icon: 'globe' }, { id: 'closet', label: `Closet${items ? ` (${items.length})` : ''}`, icon: 'closet' }]} />
+      <div className="tab-panel">
+        {tab === 'posts' && (posts === null ? <span className="muted">Loading…</span> : posts.length ? posts.map((p) => (
+          <PostCard key={p.id} post={p} me={me} notify={notify} onChange={(np) => setPosts((xs) => xs.map((x) => (x.id === np.id ? np : x)))} onDelete={(id) => setPosts((xs) => xs.filter((x) => x.id !== id))} />
+        )) : <span className="muted">No posts yet.</span>)}
+        {tab === 'closet' && (items === null ? <span className="muted">Loading…</span> : items.length ? <Files items={items} onOpen={() => {}} /> : <span className="muted">Closet is empty.</span>)}
+      </div>
+    </>
+  );
+}
+
+export default function Friends({ me, notify, setStatus, onCounts, openPerson, clearOpenPerson }) {
+  const dialog = useDialog();
+  const [tab, setTab] = useState('friends');
+  const [data, setData] = useState({ friends: [], incoming: [], outgoing: [] });
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState([]);
   const [open, setOpen] = useState(null);
-  const [items, setItems] = useState([]);
 
+  const load = () => db.getFriendships().then((d) => { setData(d); onCounts?.(d.incoming.length); }).catch((e) => notify(e.message));
+  useEffect(() => { if (isCloud) load(); }, []);
   useEffect(() => {
-    if (!isCloud) return setFriends([]);
-    db.listFriends().then(setFriends).catch(() => setFriends([]));
-  }, []);
+    if (openPerson) { setOpen(openPerson); clearOpenPerson?.(); }
+  }, [openPerson, clearOpenPerson]);
   useEffect(() => {
-    setStatus(open ? `${open.username}'s closet` : `${friends?.length || 0} friend(s) online`);
-  }, [open, friends, setStatus]);
+    setStatus(open ? `@${open.username}` : `${data.friends.length} friend(s) · ${data.incoming.length} request(s)`);
+  }, [open, data, setStatus]);
   useEffect(() => {
-    if (!open) return;
-    setItems([]);
-    db.listItems(open.id).then(setItems).catch(() => setItems([]));
-  }, [open]);
+    if (!isCloud || q.trim().length < 2) return setResults([]);
+    const t = setTimeout(() => db.searchUsers(q).then(setResults).catch(() => setResults([])), 250);
+    return () => clearTimeout(t);
+  }, [q]);
 
   if (!isCloud) {
     return (
       <div className="empty">
         <Icon name="friends" size={48} />
-        Friends need the cloud closet. Connect Supabase (see SETUP.md), then send your friends the app.
+        Friends need the cloud closet. Connect Supabase (see SETUP.md), then everyone signs up in the app and adds each other by @username.
       </div>
     );
   }
+
+  const relation = (id) => {
+    if (data.friends.some((f) => f.profile.id === id)) return 'friend';
+    if (data.incoming.some((f) => f.profile.id === id)) return 'incoming';
+    if (data.outgoing.some((f) => f.profile.id === id)) return 'outgoing';
+    return 'none';
+  };
+  const fidOf = (id) => [...data.friends, ...data.incoming, ...data.outgoing].find((f) => f.profile.id === id)?.fid;
+  const act = async (fn, msg) => {
+    try {
+      await fn();
+      if (msg) notify(msg);
+      await load();
+    } catch (e) {
+      notify(e.message);
+    }
+  };
+
   if (open) {
-    const wearing = (open.avatar?.wearing || []).map((id) => items.find((i) => i.id === id)).filter(Boolean);
+    const fid = fidOf(open.id);
     return (
-      <>
-        <button className="b sm" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(null)}><Icon name="back" size={16} /> Back</button>
-        <div className="char-stage"><Chibi avatar={open.avatar} wearing={wearing} size={110} /></div>
-        <Files items={items} onOpen={() => {}} />
-      </>
+      <Profile
+        person={open}
+        me={me}
+        friendship={relation(open.id) === 'friend'}
+        notify={notify}
+        onBack={() => setOpen(null)}
+        onUnfriend={async () => {
+          if (await dialog.confirm(`Unfriend @${open.username}?`, { icon: 'warn', ok: 'Unfriend' })) {
+            await act(() => db.removeFriendship(fid), 'Unfriended');
+            setOpen(null);
+          }
+        }}
+      />
     );
   }
-  if (friends === null) return <p className="muted">Loading…</p>;
-  if (!friends.length) return <div className="empty"><Icon name="friends" size={48} />No friends here yet. Send them the app so they can sign up!</div>;
+
   return (
-    <div className="files">
-      {friends.map((f) => (
-        <button key={f.id} className="file" onClick={() => setOpen(f)}>
-          <div className="thumb"><Chibi avatar={f.avatar} size={56} still /></div>
-          <span>{f.username}</span>
-        </button>
-      ))}
-    </div>
+    <>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'friends', label: `Friends (${data.friends.length})`, icon: 'friends' },
+          { id: 'requests', label: `Requests${data.incoming.length ? ` (${data.incoming.length})` : ''}`, icon: 'heart' },
+          { id: 'add', label: 'Add', icon: 'search' },
+        ]}
+      />
+      <div className="tab-panel">
+        {tab === 'friends' && (data.friends.length ? data.friends.map((f) => (
+          <Person key={f.fid} p={f.profile} onOpen={() => setOpen(f.profile)}>
+            <button className="b sm" onClick={() => setOpen(f.profile)}>View</button>
+          </Person>
+        )) : (
+          <div className="empty" style={{ padding: 16 }}>
+            No friends yet.
+            <button className="b go" onClick={() => setTab('add')}><Icon name="search" size={18} /> Find by @username</button>
+            <span className="muted">Your username: @{me.username}</span>
+          </div>
+        ))}
+
+        {tab === 'requests' && (
+          <>
+            {data.incoming.length === 0 && data.outgoing.length === 0 && <span className="muted">No requests right now.</span>}
+            {data.incoming.map((f) => (
+              <Person key={f.fid} p={f.profile}>
+                <button className="b sm go" onClick={() => act(() => db.acceptFriend(f.fid), `You and @${f.profile.username} are friends now ✦`)}>Accept</button>
+                <button className="b sm" onClick={() => act(() => db.removeFriendship(f.fid))}>Decline</button>
+              </Person>
+            ))}
+            {data.outgoing.length > 0 && <span className="label">Sent</span>}
+            {data.outgoing.map((f) => (
+              <Person key={f.fid} p={f.profile}>
+                <span className="muted">Pending</span>
+                <button className="b sm" onClick={() => act(() => db.removeFriendship(f.fid))}>Cancel</button>
+              </Person>
+            ))}
+          </>
+        )}
+
+        {tab === 'add' && (
+          <>
+            <input className="field" placeholder="Search @username" value={q} autoCapitalize="none" autoCorrect="off" onChange={(e) => setQ(e.target.value)} />
+            <span className="muted">Your username is @{me.username}. Share it so friends can add you.</span>
+            {q.trim().length >= 2 && results.length === 0 && <span className="muted">No one found.</span>}
+            {results.map((p) => {
+              const rel = relation(p.id);
+              return (
+                <Person key={p.id} p={p}>
+                  {rel === 'friend' && <span className="muted">Friends ✓</span>}
+                  {rel === 'outgoing' && <span className="muted">Requested</span>}
+                  {rel === 'incoming' && <button className="b sm go" onClick={() => act(() => db.acceptFriend(fidOf(p.id)), 'Friend added ✦')}>Accept</button>}
+                  {rel === 'none' && <button className="b sm go" onClick={() => act(() => db.sendFriendRequest(p.id), `Request sent to @${p.username}`)}>Add friend</button>}
+                </Person>
+              );
+            })}
+          </>
+        )}
+      </div>
+    </>
   );
 }
