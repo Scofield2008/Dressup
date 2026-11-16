@@ -26,7 +26,7 @@ function Properties({ item, onClose, onUpdate, onDelete, onWear, readOnly }) {
           ) : (
             <>
               <Group label="Type">
-                <Options options={CATEGORIES.map((c) => ({ value: c.id, label: c.label, icon: c.id }))} value={d.category} onChange={(c) => setD({ ...d, category: c, shape: catById[c].shapes[0] })} />
+                <Options options={CATEGORIES.filter((c) => !c.builtinOnly).map((c) => ({ value: c.id, label: c.label, icon: c.id }))} value={d.category} onChange={(c) => setD({ ...d, category: c, shape: catById[c].shapes[0] })} />
                 {catById[d.category].shapes.length > 1 && <Options options={catById[d.category].shapes} value={d.shape} onChange={(s) => setD({ ...d, shape: s })} />}
               </Group>
               <Group label={`Colour — ${colorName(d.color)}`}>
@@ -88,7 +88,7 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
     <>
       <div className="toolbar">
         <button className={`tool ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}><Icon name="closet" size={24} />All</button>
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.filter((c) => !c.builtinOnly).map((c) => (
           <button key={c.id} className={`tool ${filter === c.id ? 'on' : ''}`} onClick={() => setFilter(c.id)}>
             <Icon name={c.id} size={24} />{c.label}
           </button>

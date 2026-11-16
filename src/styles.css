@@ -421,3 +421,61 @@ textarea.field { resize: vertical; font-size: 15px; }
 .pick { position: relative; }
 .pick .wish { position: absolute; top: 2px; right: 2px; font-style: normal; }
 .pick-label { font: 600 11px var(--px); color: var(--muted); text-align: center; padding-top: 4px; border-top: 1px dashed var(--sh); }
+
+/* ═══ emotes ═══ */
+.chibi .c-emote { transform-box: fill-box; transform-origin: 30% 100%; animation: bubblePop .45s cubic-bezier(.3, 1.6, .5, 1), bubbleFloat 1.6s ease-in-out .45s infinite; }
+@keyframes bubblePop { from { transform: scale(0); } }
+@keyframes bubbleFloat { 50% { transform: translateY(-4px); } }
+.chibi .c-tears path { animation: tear 1s ease-in infinite; }
+.chibi .c-tears path + path { animation-delay: .5s; }
+@keyframes tear { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+.chibi .c-glow { animation: glow 1.6s ease-in-out infinite; }
+@keyframes glow { 50% { opacity: .35; } }
+
+.chibi [data-action=cheer] { animation: hop 1.9s ease-in-out; }
+.chibi [data-action=cheer] .c-arm-l { animation: cheerL 1.9s ease-in-out; }
+.chibi [data-action=cheer] .c-arm-r { animation: cheerR 1.9s ease-in-out; }
+@keyframes cheerL { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(158deg); } 35%, 65% { transform: rotate(140deg); } 50% { transform: rotate(165deg); } }
+@keyframes cheerR { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-158deg); } 35%, 65% { transform: rotate(-140deg); } 50% { transform: rotate(-165deg); } }
+@keyframes hop { 20%, 60% { transform: translateY(-10px); } 40%, 80% { transform: translateY(0); } }
+
+.chibi [data-action=heart] .c-arm-l { animation: heartL 2.2s ease-in-out; }
+.chibi [data-action=heart] .c-arm-r { animation: heartR 2.2s ease-in-out; }
+@keyframes heartL { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(138deg); } }
+@keyframes heartR { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-138deg); } }
+
+.chibi [data-action=pose] { animation: pose 2s ease-in-out; }
+.chibi [data-action=pose] .c-arm-r { animation: poseArm 2s ease-in-out; }
+@keyframes pose { 15%, 85% { transform: rotate(-5deg); } }
+@keyframes poseArm { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-34deg); } }
+
+.chibi [data-action=groove] { animation: groove 2.2s ease-in-out; }
+@keyframes groove { 0%, 100% { transform: translateX(0) rotate(0); } 12.5% { transform: translateX(-8px) rotate(-5deg); } 25% { transform: translateX(0) translateY(-4px); } 37.5% { transform: translateX(8px) rotate(5deg); } 50% { transform: translateX(0) translateY(-4px); } 62.5% { transform: translateX(-8px) rotate(-5deg); } 75% { transform: translateX(0) translateY(-4px); } 87.5% { transform: translateX(8px) rotate(5deg); } }
+
+.chibi [data-action=laugh] { animation: laugh 1.8s ease-in-out; }
+@keyframes laugh { 0%, 100% { transform: translateY(0); } 10%, 30%, 50%, 70%, 90% { transform: translateY(-3px) rotate(-1.5deg); } 20%, 40%, 60%, 80% { transform: translateY(0) rotate(1.5deg); } }
+
+.chibi [data-action=shy] { animation: shy 2.2s ease-in-out; }
+.chibi [data-action=shy] .c-arm-l { animation: shyL 2.2s ease-in-out; }
+.chibi [data-action=shy] .c-arm-r { animation: shyR 2.2s ease-in-out; }
+@keyframes shy { 25%, 75% { transform: rotate(3deg); } 50% { transform: rotate(-3deg); } }
+@keyframes shyL { 15%, 85% { transform: rotate(-14deg); } }
+@keyframes shyR { 15%, 85% { transform: rotate(14deg); } }
+
+.chibi [data-action=cry] { animation: sob 2.4s ease-in-out; }
+@keyframes sob { 10%, 30%, 50%, 70%, 90% { transform: translateY(2px); } 20%, 40%, 60%, 80% { transform: translateY(-1px); } }
+
+.chibi [data-action=angry] { animation: angry 1.6s ease-in-out; }
+@keyframes angry { 10%, 30%, 50%, 70% { transform: translateX(-3px); } 20%, 40%, 60%, 80% { transform: translateX(3px); } }
+
+.chibi [data-action=shock] { animation: shock .9s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes shock { 30% { transform: translateY(-16px) scale(1.06); } 60% { transform: translateY(0) scale(1); } }
+
+.chibi [data-action=confused] .c-head, .chibi [data-action=confused] .c-head-back { animation: tilt 2.2s ease-in-out; }
+@keyframes tilt { 20%, 80% { transform: rotate(-12deg); } }
+
+.chibi [data-action=sleep] .c-head, .chibi [data-action=sleep] .c-head-back { animation: nod 3s ease-in-out; }
+@keyframes nod { 20%, 90% { transform: rotate(10deg) translateY(3px); } }
+
+.emotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 5px; }
+.emotes .b { min-height: 32px; padding: 4px 6px; font-size: 12.5px; }

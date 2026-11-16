@@ -1,7 +1,8 @@
 // Your character wanders around the desktop like a Y2K desktop pet.
 import { useEffect, useRef, useState } from 'react';
 import Chibi from './Chibi.jsx';
-import { ACTIONS, LINES, pick } from '../lib/constants.js';
+import { LINES, pick } from '../lib/constants.js';
+import { EMOTE_IDS } from './Chibi.jsx';
 
 const SIZE = 104;
 
@@ -35,7 +36,8 @@ export default function Pet({ avatar, wearing, greeting }) {
           return target;
         });
       } else {
-        setAct((p) => ({ a: pick(['wave', 'jump', 'dance']), k: p.k + 1 }));
+        setAct((p) => ({ a: pick(['wave', 'jump', 'dance', 'groove', 'pose', 'sleep', 'heart', 'confused']), k: p.k + 1 }));
+        later(() => setAct((p) => ({ ...p, a: null })), 2600);
       }
       later(tick, 5000 + Math.random() * 5000);
     };
@@ -47,8 +49,8 @@ export default function Pet({ avatar, wearing, greeting }) {
   }, []);
 
   const poke = () => {
-    setAct((p) => ({ a: pick(ACTIONS), k: p.k + 1 }));
-    setMood(pick(['happy', 'love', 'wow', 'wink']));
+    setAct((p) => ({ a: pick(EMOTE_IDS.filter((e) => e !== 'sleep' && e !== 'cry' && e !== 'angry')), k: p.k + 1 }));
+    later(() => setAct((p) => ({ ...p, a: null })), 2600);
     setSay(pick(wearing.length >= 3 ? [...LINES.poke, ...LINES.full] : LINES.poke));
     const burst = Array.from({ length: 5 }, (_, i) => ({ id: Date.now() + i, dx: `${(Math.random() - 0.5) * 80}px`, d: Math.random() * 0.3 }));
     setHearts(burst);
@@ -70,7 +72,7 @@ export default function Pet({ avatar, wearing, greeting }) {
           ))}
         </div>
         <div className="flip">
-          <Chibi avatar={avatar} wearing={wearing} size={SIZE} walking={walking} action={act.a} actionKey={act.k} mood={mood} />
+          <Chibi avatar={avatar} wearing={wearing} size={SIZE} walking={walking} emote={act.a} actionKey={act.k} mood={mood} />
         </div>
       </button>
     </div>

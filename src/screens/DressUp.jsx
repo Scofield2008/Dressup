@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
-import Chibi from '../components/Chibi.jsx';
+import Chibi, { EMOTES, EMOTE_IDS } from '../components/Chibi.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
 import { ACTIONS, CATEGORIES, LINES, pick } from '../lib/constants.js';
 import { CANVAS_BGS } from '../lib/theme.js';
@@ -24,6 +24,7 @@ export function defaultBox(item) {
     case 'shoes': return { x: 29, y: 85, w: 42, h: 13, z: 3 };
     case 'bags': return { x: 62, y: 44, w: 33, h: 25, z: 6 };
     case 'inspo': return { x: 3, y: 3, w: 30, h: 30, z: 9 };
+    case 'costumes': return { x: 14, y: 4, w: 72, h: 92, z: 8 };
     default: return { x: 30, y: 30, w: 40, h: 30, z: 1 };
   }
 }
@@ -76,6 +77,9 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
   const [act, setAct] = useState({ a: 'wave', k: 1 });
   const [mood, setMood] = useState('idle');
   const [shareOpen, setShareOpen] = useState(false);
+  const [emote, setEmote] = useState(null);
+  const [emoteOpen, setEmoteOpen] = useState(false);
+  const emoteTimer = useRef(null);
   const canvasRef = useRef(null);
   const drag = useRef(null);
   const sayTimer = useRef(null);
@@ -91,6 +95,15 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
     setStatus(view === 'doll' ? 'Tap a piece on the left to wear it · tap your character' : 'Drag to move · corner to resize · palette = backdrop');
   }, [view, setStatus]);
   useEffect(() => () => clearTimeout(sayTimer.current), []);
+
+  function doEmote(e) {
+    setEmoteOpen(false);
+    if (view !== 'doll') setView('doll');
+    setEmote(e);
+    setAct((p) => ({ ...p, k: p.k + 1 }));
+    clearTimeout(emoteTimer.current);
+    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' ? 3200 : 2400);
+  }
 
   function speak(line, m = 'happy', a = null) {
     setSay(line);
@@ -192,6 +205,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
           ))}
           <div className="sep" />
           <button onClick={shuffle} aria-label="Style me" title="Style me"><Icon name="dice" size={28} /></button>
+          <button className={emoteOpen ? 'on' : ''} onClick={() => setEmoteOpen((o) => !o)} aria-label="Emotes" title="Emotes"><Icon name="heart" size={28} /></button>
           <button onClick={() => { setWearingIds([]); setLayout({}); speak(pick(LINES.hello), 'idle'); }} aria-label="Clear" title="Clear"><Icon name="trash" size={28} /></button>
         </div>
 
@@ -222,8 +236,8 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
         >
           {sparkles.map(([x, y, d], i) => <span key={i} className="sparkle" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }}>✦</span>)}
           {view === 'doll' ? (
-            <button className="doll-wrap" onClick={() => speak(pick(LINES.poke), pick(['happy', 'love', 'wink', 'wow']), pick(ACTIONS))} aria-label="Play with your character">
-              <Chibi avatar={avatar} wearing={wearing} size={210} mood={mood} action={act.a} actionKey={act.k} />
+            <button className="doll-wrap" onClick={() => { speak(pick(LINES.poke), 'happy'); doEmote(pick(EMOTE_IDS.filter((e) => !['sleep', 'cry', 'angry'].includes(e)))); }} aria-label="Play with your character">
+              <Chibi avatar={avatar} wearing={wearing} size={210} mood={mood} action={act.a} actionKey={act.k} emote={emote} />
             </button>
           ) : (
             <>
@@ -264,6 +278,11 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
         <button className="b sm" onClick={() => (wearing.length ? setShareOpen(true) : notify('Put something on first!'))}><Icon name="share" size={18} /> Share</button>
         <button className="b sm pink" onClick={save}><Icon name="save" size={18} /> Save</button>
       </div>
+      {emoteOpen && (
+        <div className="emotes" role="group" aria-label="Emotes" style={{ flex: 'none' }}>
+          {Object.entries(EMOTES).map(([id, e]) => <button key={id} className="b sm" onClick={() => doEmote(id)}>{e.label}</button>)}
+        </div>
+      )}
       {shareOpen && (
         <div className="dlg-backdrop" onClick={() => setShareOpen(false)}>
           <div className="win dlg" onClick={(e) => e.stopPropagation()}>

@@ -1,17 +1,18 @@
 export const CATEGORIES = [
-  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank'] },
-  { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'shorts', 'skirt'] },
+  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank', 'crop', 'corset', 'shirt', 'polo'] },
+  { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'wide', 'shorts', 'jorts', 'skirt'] },
   { id: 'dresses', label: 'Dresses', shapes: ['dress'] },
-  { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie'] },
-  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'boots', 'heels'] },
+  { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie', 'puffer', 'coat'] },
+  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'chunky', 'boots', 'platform', 'tabi', 'heels', 'flats', 'loafers', 'slides'] },
   { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote'] },
-  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'glasses', 'chain'] },
+  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears'] },
+  { id: 'costumes', label: 'Costumes', shapes: ['costume'], builtinOnly: true },
   { id: 'inspo', label: 'Inspo', shapes: ['photo'] },
 ];
 
 export const catById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
-export const VIBES = ['casual', 'street', 'formal', 'sporty', 'going out', 'cozy', 'vintage', 'afro drip', 'y2k', 'soft'];
+export const VIBES = ['casual', 'street', 'formal', 'sporty', 'going out', 'cozy', 'vintage', 'afro drip', 'y2k', 'soft', 'luxe'];
 
 export const SKINS = ['#ffe3cc', '#f6cba6', '#e2ab82', '#c98a62', '#a06a43', '#7a4a2c', '#53311c'];
 export const HAIR_COLORS = ['#1b1b1f', '#3b2418', '#6b4226', '#c99a5b', '#f1d27a', '#f49ac1', '#8a6cf0', '#7cb6f2', '#d64545', '#eeeeee'];
@@ -33,4 +34,4 @@ export const LINES = {
 };
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-export const ACTIONS = ['jump', 'spin', 'dance', 'wave'];
+export const ACTIONS = ['jump', 'spin', 'dance', 'wave', 'groove', 'cheer', 'heart', 'pose', 'laugh', 'shy'];
