@@ -8,9 +8,12 @@ import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import App from './App.jsx';
 import './styles.css';
-import { isNative } from './lib/native.js';
+import { isNative, prepareCutout } from './lib/native.js';
 
 createRoot(document.getElementById('root')).render(<App />);
+
+// Android: start downloading Google's cut-out model in the background so the first scan is quick.
+prepareCutout();
 
 if (!isNative && 'serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));

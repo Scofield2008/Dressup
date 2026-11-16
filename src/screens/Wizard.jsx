@@ -2,10 +2,13 @@ import { useState } from 'react';
 import Chibi from '../components/Chibi.jsx';
 import Icon from '../components/Icon.jsx';
 import { Group, Options, Swatches, Window } from '../components/Win.jsx';
-import { EYES, HAIRS, HAIR_COLORS, SKINS } from '../lib/constants.js';
+import { BROWS, BUILDS, EYES, HAIR_COLORS, SKINS } from '../lib/constants.js';
+import { HAIR_STYLES, SIDES, normHair, usesSides } from '../components/Hair.jsx';
+import { FACIAL_HAIR } from '../components/Chibi.jsx';
+import { PRESETS } from './Character.jsx';
 import { THEMES } from '../lib/theme.js';
 
-const STEPS = ['welcome', 'name', 'face', 'hair', 'theme', 'done'];
+const STEPS = ['welcome', 'name', 'body', 'face', 'hair', 'theme', 'done'];
 
 export default function Wizard({ profile, theme, setTheme, onFinish }) {
   const [i, setI] = useState(0);
@@ -37,19 +40,36 @@ export default function Wizard({ profile, theme, setTheme, onFinish }) {
                 <p className="muted">This shows up on your desktop and to your friends.</p>
               </>
             )}
+            {step === 'body' && (
+              <>
+                <h3>Your body</h3>
+                <Group label="Start from">
+                  <div className="row">
+                    {Object.keys(PRESETS).map((k) => (
+                      <button key={k} className="b sm grow" style={{ textTransform: 'capitalize' }} onClick={() => { setD((x) => ({ ...x, ...PRESETS[k] })); setAct((p) => ({ a: 'spin', k: p.k + 1 })); }}>{k}</button>
+                    ))}
+                  </div>
+                </Group>
+                <Group label="Build"><Options options={BUILDS} value={d.build || 'regular'} onChange={set('build')} /></Group>
+                <Group label="Skin"><Swatches colors={SKINS} value={d.skin} onChange={set('skin')} label="skin tone" /></Group>
+              </>
+            )}
             {step === 'face' && (
               <>
                 <h3>Your face</h3>
-                <Group label="Skin"><Swatches colors={SKINS} value={d.skin} onChange={set('skin')} label="skin tone" /></Group>
+                <Group label="Face shape"><Options options={['round', 'soft', 'square']} value={d.jaw || 'round'} onChange={set('jaw')} /></Group>
                 <Group label="Eyes"><Options options={EYES} value={d.eyes || 'round'} onChange={set('eyes')} /></Group>
-                <label className="check"><input type="checkbox" checked={!!d.freckles} onChange={(e) => set('freckles')(e.target.checked)} /> Freckles</label>
+                <Group label="Brows"><Options options={BROWS} value={d.brows || 'regular'} onChange={set('brows')} /></Group>
+                <Group label="Facial hair"><Options options={FACIAL_HAIR} value={d.facialHair || 'none'} onChange={set('facialHair')} /></Group>
               </>
             )}
             {step === 'hair' && (
               <>
                 <h3>Your hair</h3>
-                <Group label="Style"><Options options={HAIRS} value={d.hair} onChange={set('hair')} /></Group>
+                <Group label="Style"><Options options={HAIR_STYLES.map((h) => ({ value: h.id, label: h.label }))} value={normHair(d.hair)} onChange={set('hair')} /></Group>
+                {usesSides(d.hair) && <Group label="Sides"><Options options={SIDES} value={d.sides || 'none'} onChange={set('sides')} /></Group>}
                 <Group label="Colour"><Swatches colors={HAIR_COLORS} value={d.hairColor} onChange={set('hairColor')} label="hair colour" /></Group>
+                <p className="muted">More (line-up, beads, durag…) in Character later.</p>
               </>
             )}
             {step === 'theme' && (

@@ -1,7 +1,24 @@
 // Works both as a website and inside the Android app (Capacitor).
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export const isNative = Capacitor.isNativePlatform();
+export const platform = Capacitor.getPlatform(); // 'android' | 'ios' | 'web'
+
+// Native fast cut-out (Google ML Kit, Android only — see CutoutPlugin.java)
+const Cutout = registerPlugin('Cutout');
+let cutoutReady = null;
+export function prepareCutout() {
+  if (platform !== 'android') return Promise.resolve(false);
+  if (!cutoutReady) cutoutReady = Cutout.prepare().then(() => true).catch(() => false);
+  return cutoutReady;
+}
+export async function nativeCutout(blob) {
+  const r = await Cutout.remove({ data: await blobToBase64(blob) });
+  const bin = atob(r.data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: 'image/png' });
+}
 
 // Opens the real camera / gallery inside the app. Returns a Blob, or null if cancelled.
 export async function nativePhoto(source) {

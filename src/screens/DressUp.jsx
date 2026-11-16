@@ -63,7 +63,7 @@ function Mannequin() {
   );
 }
 
-export default function DressUp({ items, avatar, wearingIds, setWearingIds, layout, setLayout, bg, setBg, onSaveFit, go, notify, setStatus }) {
+export default function DressUp({ items, avatar, wearingIds, setWearingIds, layout, setLayout, bg, setBg, onSaveFit, onPost, go, notify, setStatus }) {
   const dialog = useDialog();
   const [view, setView] = useState('doll');
   const [cat, setCat] = useState('tops');
@@ -72,6 +72,7 @@ export default function DressUp({ items, avatar, wearingIds, setWearingIds, layo
   const [say, setSay] = useState(null);
   const [act, setAct] = useState({ a: 'wave', k: 1 });
   const [mood, setMood] = useState('idle');
+  const [shareOpen, setShareOpen] = useState(false);
   const canvasRef = useRef(null);
   const drag = useRef(null);
   const sayTimer = useRef(null);
@@ -125,14 +126,23 @@ export default function DressUp({ items, avatar, wearingIds, setWearingIds, layo
     speak(pick(['Saved! I feel so good 🥹', 'Into the lookbook it goes!', 'Satisfaction up! ⬆']), 'love', 'jump');
   }
 
-  async function share() {
-    if (!wearing.length) return notify('Put something on first!');
+  async function capture() {
     setSel(null);
+    await new Promise((r) => setTimeout(r, 60));
+    return snapshot(canvasRef.current);
+  }
+
+  async function share(where) {
+    setShareOpen(false);
+    if (!wearing.length) return notify('Put something on first!');
     try {
-      await new Promise((r) => setTimeout(r, 60));
-      const blob = await snapshot(canvasRef.current);
-      const res = await shareImage(blob, `dresup-fit-${Date.now()}.png`);
-      if (res === 'downloaded') notify('Fit image downloaded ✦');
+      const blob = await capture();
+      if (where === 'outside') {
+        const res = await shareImage(blob, `dresup-fit-${Date.now()}.png`);
+        if (res === 'downloaded') notify('Fit image downloaded ✦');
+      } else {
+        onPost({ kind: where, blob, itemIds: wearingIds });
+      }
     } catch (e) {
       notify(`Couldn't share: ${e.message || e}`);
     }
@@ -239,9 +249,22 @@ export default function DressUp({ items, avatar, wearingIds, setWearingIds, layo
       <div className="action-row">
         <button className={`b sm ${view === 'doll' ? 'go' : ''}`} onClick={() => setView('doll')}><Icon name="me" size={18} /> Doll</button>
         <button className={`b sm ${view === 'real' ? 'go' : ''}`} onClick={() => setView('real')}><Icon name="gallery" size={18} /> Real</button>
-        <button className="b sm" onClick={share}><Icon name="share" size={18} /> Share</button>
+        <button className="b sm" onClick={() => (wearing.length ? setShareOpen(true) : notify('Put something on first!'))}><Icon name="share" size={18} /> Share</button>
         <button className="b sm pink" onClick={save}><Icon name="save" size={18} /> Save</button>
       </div>
+      {shareOpen && (
+        <div className="dlg-backdrop" onClick={() => setShareOpen(false)}>
+          <div className="win dlg" onClick={(e) => e.stopPropagation()}>
+            <header className="win-title"><Icon name="share" size={18} /><span className="win-title-text">Share this fit</span></header>
+            <div className="dlg-body" style={{ display: 'grid', gap: 8 }}>
+              <button className="b go wide" onClick={() => share('fit')}><Icon name="globe" size={18} /> Post to DresUp Net</button>
+              <button className="b pink wide" onClick={() => share('check')}><Icon name="flame" size={18} /> Post as today's Fit Check</button>
+              <button className="b wide" onClick={() => share('outside')}><Icon name="share" size={18} /> Share outside (story, chats…)</button>
+              <button className="b wide" onClick={() => setShareOpen(false)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
       {view === 'real' && (
         <label className="check" style={{ flex: 'none' }}>
           <input type="checkbox" checked={mannequin} onChange={(e) => setMannequin(e.target.checked)} /> Show mannequin guide

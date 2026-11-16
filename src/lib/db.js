@@ -11,18 +11,24 @@ const BUCKET = 'closet';
 const uuid = () =>
   crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+export const REACTIONS = ['fire', 'check', 'ate', 'crown', 'love'];
+const emptyReactions = () => Object.fromEntries(REACTIONS.map((r) => [r, { count: 0, mine: false }]));
+export const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 /* ───────────────────────── local (phone only) ───────────────────────── */
 
 let dbPromise;
 function idb() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open('dresup', 1);
+      const req = indexedDB.open('dresup', 2);
       req.onupgradeneeded = () => {
         const d = req.result;
-        d.createObjectStore('items', { keyPath: 'id' });
-        d.createObjectStore('outfits', { keyPath: 'id' });
-        d.createObjectStore('kv');
+        const add = (name, opts) => !d.objectStoreNames.contains(name) && d.createObjectStore(name, opts);
+        add('items', { keyPath: 'id' });
+        add('outfits', { keyPath: 'id' });
+        add('kv');
+        add('posts', { keyPath: 'id' });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -99,7 +105,80 @@ const local = {
   async listFriends() {
     return [];
   },
+  // ── social (solo mode: your own posts only) ──
+  async searchUsers() {
+    return [];
+  },
+  async getFriendships() {
+    return { friends: [], incoming: [], outgoing: [] };
+  },
+  async sendFriendRequest() {
+    throw new Error('Friends need the cloud closet (Supabase).');
+  },
+  async acceptFriend() {},
+  async removeFriendship() {},
+  async listFeed({ userId } = {}) {
+    const me = await local.getProfile();
+    const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
+    return all
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((r) => localPost(r, me));
+  },
+  async createPost({ blob, caption, kind, itemIds, checkDate }) {
+    if (kind === 'check') {
+      const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
+      if (all.some((p) => p.kind === 'check' && p.checkDate === checkDate)) throw new Error("You already posted today's Fit Check!");
+    }
+    const rec = { id: uuid(), blob, caption, kind, itemIds: itemIds || [], checkDate: kind === 'check' ? checkDate : null, createdAt: Date.now(), reactions: {}, comments: [] };
+    await run('posts', 'readwrite', (s) => s.put(rec));
+    return localPost(rec, await local.getProfile());
+  },
+  async deletePost(post) {
+    await run('posts', 'readwrite', (s) => s.delete(post.id));
+    urlCache.delete(post.id);
+  },
+  async react(postId, emoji, on) {
+    const rec = await run('posts', 'readonly', (s) => s.get(postId));
+    rec.reactions = { ...(rec.reactions || {}), [emoji]: on };
+    await run('posts', 'readwrite', (s) => s.put(rec));
+  },
+  async listComments(postId) {
+    const rec = await run('posts', 'readonly', (s) => s.get(postId));
+    const me = await local.getProfile();
+    return (rec?.comments || []).map((c) => ({ ...c, author: { id: 'local', username: me?.username || 'me', avatar: me?.avatar || {} } }));
+  },
+  async addComment(postId, body) {
+    const rec = await run('posts', 'readonly', (s) => s.get(postId));
+    const c = { id: uuid(), body, userId: 'local', createdAt: Date.now() };
+    rec.comments = [...(rec.comments || []), c];
+    await run('posts', 'readwrite', (s) => s.put(rec));
+    return c;
+  },
+  async deleteComment(postId, id) {
+    const rec = await run('posts', 'readonly', (s) => s.get(postId));
+    rec.comments = (rec.comments || []).filter((c) => c.id !== id);
+    await run('posts', 'readwrite', (s) => s.put(rec));
+  },
+  async myCheckDates() {
+    const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
+    return all.filter((p) => p.kind === 'check').map((p) => p.checkDate);
+  },
 };
+
+function localPost(r, me) {
+  const reactions = emptyReactions();
+  for (const [k, on] of Object.entries(r.reactions || {})) if (on && reactions[k]) reactions[k] = { count: 1, mine: true };
+  const { blob, comments, ...rest } = r;
+  return {
+    ...rest,
+    userId: 'local',
+    url: localUrl(r),
+    author: { id: 'local', username: me?.username || 'me', avatar: me?.avatar || {} },
+    reactions,
+    commentCount: (comments || []).length,
+  };
+}
+
 
 /* ───────────────────────── cloud (Supabase) ───────────────────────── */
 
@@ -124,7 +203,7 @@ const fromOutfitRow = (r) => ({
   layout: r.layout || {},
   createdAt: new Date(r.created_at).getTime(),
 });
-const fromProfileRow = (r) => (r ? { id: r.id, username: r.username, avatar: r.avatar || {} } : null);
+const fromProfileRow = (r) => (r ? { id: r.id, username: r.username, avatar: r.avatar || {}, bio: r.bio || '', mood: r.mood || '' } : null);
 
 function check({ data, error }) {
   if (error) throw new Error(error.message);
@@ -224,18 +303,144 @@ const cloud = {
     const row = check(await supabase.from('profiles').select('*').eq('id', uid).maybeSingle());
     return fromProfileRow(row);
   },
-  async saveProfile({ username, avatar }) {
+  // Username (your @handle) is set at sign-up; this saves your character, bio and mood.
+  async saveProfile({ avatar, bio, mood }) {
     const uid = await myId();
-    const row = check(
-      await supabase.from('profiles').upsert({ id: uid, username, avatar }).select().single()
-    );
+    const patch = { avatar };
+    if (bio !== undefined) patch.bio = bio;
+    if (mood !== undefined) patch.mood = mood;
+    const row = check(await supabase.from('profiles').update(patch).eq('id', uid).select().maybeSingle());
     return fromProfileRow(row);
   },
   async listFriends() {
+    return (await cloud.getFriendships()).friends.map((f) => f.profile);
+  },
+  // ── friends ──
+  async searchUsers(q) {
     const uid = await myId();
-    const rows = check(await supabase.from('profiles').select('*').neq('id', uid).order('username'));
+    const term = q.trim().replace(/^@/, '').replace(/[%_\\]/g, '');
+    if (term.length < 2) return [];
+    const rows = check(
+      await supabase.from('profiles').select('id, username, avatar').ilike('username', `${term}%`).neq('id', uid).order('username').limit(20)
+    );
     return rows.map(fromProfileRow);
   },
+  async getFriendships() {
+    const uid = await myId();
+    const cols = 'id, username, avatar, bio, mood';
+    const rows = check(
+      await supabase
+        .from('friendships')
+        .select(`id, status, requester, addressee, req:profiles!friendships_requester_fkey(${cols}), adr:profiles!friendships_addressee_fkey(${cols})`)
+        .or(`requester.eq.${uid},addressee.eq.${uid}`)
+    );
+    const out = { friends: [], incoming: [], outgoing: [] };
+    for (const r of rows) {
+      const other = fromProfileRow(r.requester === uid ? r.adr : r.req);
+      const entry = { fid: r.id, profile: other };
+      if (r.status === 'accepted') out.friends.push(entry);
+      else if (r.addressee === uid) out.incoming.push(entry);
+      else out.outgoing.push(entry);
+    }
+    out.friends.sort((a, b) => a.profile.username.localeCompare(b.profile.username));
+    return out;
+  },
+  async sendFriendRequest(userId) {
+    const uid = await myId();
+    check(await supabase.from('friendships').insert({ requester: uid, addressee: userId }));
+  },
+  async acceptFriend(fid) {
+    check(await supabase.from('friendships').update({ status: 'accepted' }).eq('id', fid));
+  },
+  async removeFriendship(fid) {
+    check(await supabase.from('friendships').delete().eq('id', fid));
+  },
+  // ── feed ──
+  async listFeed({ before, userId } = {}) {
+    const uid = await myId();
+    let q = supabase
+      .from('posts')
+      .select('*, author:profiles(id, username, avatar), reactions(emoji, user_id), comments(count)')
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (before) q = q.lt('created_at', new Date(before).toISOString());
+    if (userId) q = q.eq('user_id', userId);
+    return check(await q).map((r) => fromPostRow(r, uid));
+  },
+  async createPost({ blob, caption, kind, itemIds, checkDate }) {
+    const uid = await myId();
+    const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+    const path = `${uid}/posts/${uuid()}.${ext}`;
+    check(await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg' }));
+    const { data, error } = await supabase
+      .from('posts')
+      .insert({ user_id: uid, image_path: path, caption, kind, item_ids: itemIds || [], check_date: kind === 'check' ? checkDate : null })
+      .select('*, author:profiles(id, username, avatar)')
+      .single();
+    if (error) {
+      await supabase.storage.from(BUCKET).remove([path]);
+      throw new Error(error.code === '23505' ? "You already posted today's Fit Check!" : error.message);
+    }
+    return fromPostRow({ ...data, reactions: [], comments: [{ count: 0 }] }, uid);
+  },
+  async deletePost(post) {
+    check(await supabase.from('posts').delete().eq('id', post.id));
+    if (post.imagePath) await supabase.storage.from(BUCKET).remove([post.imagePath]);
+  },
+  async react(postId, emoji, on) {
+    const uid = await myId();
+    if (on) {
+      const { error } = await supabase.from('reactions').insert({ post_id: postId, user_id: uid, emoji });
+      if (error && error.code !== '23505') throw new Error(error.message);
+    } else {
+      check(await supabase.from('reactions').delete().match({ post_id: postId, user_id: uid, emoji }));
+    }
+  },
+  async listComments(postId) {
+    const rows = check(
+      await supabase.from('comments').select('id, body, user_id, created_at, author:profiles(id, username, avatar)').eq('post_id', postId).order('created_at')
+    );
+    return rows.map((r) => ({ id: r.id, body: r.body, userId: r.user_id, createdAt: new Date(r.created_at).getTime(), author: fromProfileRow(r.author) }));
+  },
+  async addComment(postId, body) {
+    const uid = await myId();
+    const r = check(await supabase.from('comments').insert({ post_id: postId, user_id: uid, body }).select().single());
+    return { id: r.id, body: r.body, userId: uid, createdAt: new Date(r.created_at).getTime() };
+  },
+  async deleteComment(_postId, id) {
+    check(await supabase.from('comments').delete().eq('id', id));
+  },
+  async myCheckDates() {
+    const uid = await myId();
+    const rows = check(
+      await supabase.from('posts').select('check_date').eq('user_id', uid).eq('kind', 'check').order('check_date', { ascending: false }).limit(400)
+    );
+    return rows.map((r) => r.check_date);
+  },
 };
+
+function fromPostRow(r, me) {
+  const reactions = emptyReactions();
+  for (const x of r.reactions || []) {
+    if (!reactions[x.emoji]) continue;
+    reactions[x.emoji].count++;
+    if (x.user_id === me) reactions[x.emoji].mine = true;
+  }
+  return {
+    id: r.id,
+    userId: r.user_id,
+    kind: r.kind,
+    imagePath: r.image_path,
+    url: publicUrl(r.image_path),
+    caption: r.caption,
+    itemIds: r.item_ids || [],
+    checkDate: r.check_date,
+    createdAt: new Date(r.created_at).getTime(),
+    author: fromProfileRow(r.author),
+    reactions,
+    commentCount: r.comments?.[0]?.count || 0,
+  };
+}
+
 
 export const db = isCloud ? cloud : local;
