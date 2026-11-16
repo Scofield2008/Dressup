@@ -746,3 +746,21 @@ export const ICONS = {
 };
 
 ICONS.inspo = ICONS.gallery;
+ICONS.costumes = [
+  '................',
+  '................',
+  '..kkkk....kkkk..',
+  '.kLLLLk..kLLLLk.',
+  'kLLLLLLkkLLLLLLk',
+  'kLLkkkLLLLkkkLLk',
+  'kLkwwwkLLkwwwkLk',
+  'kLkwkwkLLkwkwkLk',
+  'kLLkkkLLLLkkkLLk',
+  '.kLLLLLkkLLLLLk.',
+  '..kLLLk..kLLLk..',
+  '...kkk....kkk...',
+  '................',
+  '................',
+  '................',
+  '................',
+];

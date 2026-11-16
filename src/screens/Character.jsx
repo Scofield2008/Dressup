@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { Group, Options, Swatches, Tabs } from '../components/Win.jsx';
 import { BROW_COLORS, BROWS, BUILDS, EYES, HAIR_COLORS, JAWS, SKINS } from '../lib/constants.js';
 import { HAIR_STYLES, HEADWEAR, PARTS, SIDES, normHair, usesBeads, usesSides } from '../components/Hair.jsx';
-import { FACIAL_HAIR } from '../components/Chibi.jsx';
+import { EMOTES, FACIAL_HAIR } from '../components/Chibi.jsx';
 import { db, isCloud } from '../lib/db.js';
 
 export const PRESETS = {
@@ -89,6 +89,8 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
   const [tab, setTab] = useState('look');
   const [draft, setDraft] = useState(profile.avatar);
   const [act, setAct] = useState({ a: 'wave', k: 1 });
+  const [emote, setEmote] = useState(null);
+  const emoteTimer = useRef(null);
   const [mood, setMood] = useState('idle');
   const dirty = JSON.stringify(draft) !== JSON.stringify(profile.avatar);
   const set = (k) => (v) => setDraft((d) => (k === '__preset' ? { ...d, ...v } : { ...d, [k]: v }));
@@ -110,17 +112,22 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
   const xp = ((outfits.length % 3) / 3) * 100;
 
   const play = (a, m) => { setAct((p) => ({ a, k: p.k + 1 })); setMood(m); setTimeout(() => setMood('idle'), 1400); };
+  const doEmote = (e) => {
+    setEmote(e);
+    setAct((p) => ({ ...p, k: p.k + 1 }));
+    clearTimeout(emoteTimer.current);
+    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' ? 3200 : 2400);
+  };
 
   return (
     <>
       <div className="char-stage" style={{ background: 'radial-gradient(circle at 50% 30%, #fff, var(--face2))' }}>
-        <Chibi avatar={draft} wearing={wearing} size={128} action={act.a} actionKey={act.k} mood={mood} />
+        <Chibi avatar={draft} wearing={wearing} size={128} action={act.a} actionKey={act.k} mood={mood} emote={emote} />
       </div>
-      <div className="row" style={{ justifyContent: 'center' }}>
-        <button className="b sm" onClick={() => play('jump', 'happy')}>Jump</button>
-        <button className="b sm" onClick={() => play('spin', 'wow')}>Spin</button>
-        <button className="b sm" onClick={() => play('dance', 'love')}>Dance</button>
-        <button className="b sm" onClick={() => play('wave', 'wink')}>Wave</button>
+      <div className="emotes" role="group" aria-label="Emotes">
+        {Object.entries(EMOTES).map(([id, e]) => (
+          <button key={id} className={`b sm ${emote === id ? 'go' : ''}`} onClick={() => doEmote(id)}>{e.label}</button>
+        ))}
       </div>
 
       <Tabs

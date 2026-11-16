@@ -193,7 +193,7 @@ export default function Snap({ onSave, notify, setStatus }) {
           )}
           <Group label="What is it?">
             <Options
-              options={CATEGORIES.map((c) => ({ value: c.id, label: c.label, icon: c.id }))}
+              options={CATEGORIES.filter((c) => !c.builtinOnly).map((c) => ({ value: c.id, label: c.label, icon: c.id }))}
               value={category}
               onChange={(id) => { touched.current.category = true; setCategory(id); setShape(catById[id].shapes[0]); }}
             />
