@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { Group, Options, Swatches, Tabs } from '../components/Win.jsx';
-import { BROWS, BUILDS, EYES, HAIR_COLORS, JAWS, SKINS } from '../lib/constants.js';
+import { BROW_COLORS, BROWS, BUILDS, EYES, HAIR_COLORS, JAWS, SKINS } from '../lib/constants.js';
 import { HAIR_STYLES, HEADWEAR, PARTS, SIDES, normHair, usesBeads, usesSides } from '../components/Hair.jsx';
 import { FACIAL_HAIR } from '../components/Chibi.jsx';
 import { db, isCloud } from '../lib/db.js';
@@ -44,6 +44,12 @@ export function LookEditor({ draft, set, compact = false }) {
       </Group>
       <Group label="Facial hair">
         <Options options={FACIAL_HAIR} value={draft.facialHair || 'none'} onChange={set('facialHair')} />
+      </Group>
+      <Group label="Brow & beard colour">
+        <div className="row">
+          <Swatches colors={BROW_COLORS} value={draft.browColor || BROW_COLORS[0]} onChange={set('browColor')} label="brow colour" />
+          <button className="b sm" onClick={() => set('browColor')(draft.hairColor)}>Match hair</button>
+        </div>
       </Group>
       <Group label="Hairstyle">
         <Options options={hairOpts} value={hair} onChange={set('hair')} />

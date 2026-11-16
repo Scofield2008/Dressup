@@ -23,15 +23,18 @@ export function defaultBox(item) {
       return { x: 27, y: 44, w: 46, h: 43, z: 2 };
     case 'shoes': return { x: 29, y: 85, w: 42, h: 13, z: 3 };
     case 'bags': return { x: 62, y: 44, w: 33, h: 25, z: 6 };
+    case 'inspo': return { x: 3, y: 3, w: 30, h: 30, z: 9 };
     default: return { x: 30, y: 30, w: 40, h: 30, z: 1 };
   }
 }
 
-function styleMe(items) {
-  const vibes = [...new Set(items.flatMap((i) => i.tags || []))];
+function styleMe(own, starter = []) {
+  const items = [...own, ...starter].filter((i) => !(i.tags || []).includes('wishlist') || Math.random() < 0.5);
+  const vibes = [...new Set(items.flatMap((i) => i.tags || []))].filter((v) => v !== 'wishlist');
   const vibe = vibes.length && Math.random() < 0.75 ? pick(vibes) : null;
   const pool = (cat) => {
-    const all = items.filter((i) => i.category === cat);
+    const mine = own.filter((i) => i.category === cat);
+    const all = mine.length && Math.random() < 0.8 ? mine : items.filter((i) => i.category === cat);
     const m = vibe ? all.filter((i) => i.tags?.includes(vibe)) : [];
     return m.length ? m : all;
   };
@@ -63,7 +66,7 @@ function Mannequin() {
   );
 }
 
-export default function DressUp({ items, avatar, wearingIds, setWearingIds, layout, setLayout, bg, setBg, onSaveFit, onPost, go, notify, setStatus }) {
+export default function DressUp({ items, starter = [], avatar, wearingIds, setWearingIds, layout, setLayout, bg, setBg, onSaveFit, onPost, go, notify, setStatus }) {
   const dialog = useDialog();
   const [view, setView] = useState('doll');
   const [cat, setCat] = useState('tops');
@@ -77,9 +80,11 @@ export default function DressUp({ items, avatar, wearingIds, setWearingIds, layo
   const drag = useRef(null);
   const sayTimer = useRef(null);
 
-  const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+  const all = [...items, ...starter];
+  const byId = Object.fromEntries(all.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const inCat = items.filter((i) => i.category === cat);
+  const starterInCat = starter.filter((i) => i.category === cat);
   const boxOf = (item) => layout[item.id] || defaultBox(item);
 
   useEffect(() => {
@@ -100,6 +105,7 @@ export default function DressUp({ items, avatar, wearingIds, setWearingIds, layo
     if (wearingIds.includes(item.id)) next = wearing.filter((i) => i.id !== item.id);
     else {
       next = wearing.filter((i) => i.category !== item.category || (item.category === 'accessories' && i.shape !== item.shape));
+      if (item.category === 'inspo') speak('Ooh, inspo! Let me hold that for you 📸', 'wow', 'jump');
       if (item.category === 'dresses') next = next.filter((i) => i.category !== 'tops' && i.category !== 'bottoms');
       if (item.category === 'tops' || item.category === 'bottoms') next = next.filter((i) => i.category !== 'dresses');
       next = [...next, item];
@@ -110,8 +116,7 @@ export default function DressUp({ items, avatar, wearingIds, setWearingIds, layo
   }
 
   function shuffle() {
-    if (!items.length) return notify('Add some clothes first!');
-    const { out, vibe } = styleMe(items);
+    const { out, vibe } = styleMe(items, starter);
     setWearingIds(out.map((i) => i.id));
     setLayout({});
     speak(vibe ? `A ${vibe} fit?? For me?? 😳` : pick(LINES.full), 'love', 'dance');
@@ -194,9 +199,16 @@ export default function DressUp({ items, avatar, wearingIds, setWearingIds, layo
           {inCat.map((item) => (
             <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)}>
               <img src={item.url} alt={item.shape || item.category} />
+              {(item.tags || []).includes('wishlist') && <i className="wish" title="Wishlist"><Icon name="star" size={14} /></i>}
             </button>
           ))}
           <button className="pick add" onClick={() => go('snap')} aria-label="Snap a new piece"><Icon name="plus" size={26} /></button>
+          {starterInCat.length > 0 && <span className="pick-label">Starter</span>}
+          {starterInCat.map((item) => (
+            <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)} title={item.name}>
+              <img src={item.url} alt={item.name} />
+            </button>
+          ))}
         </div>
 
         <div

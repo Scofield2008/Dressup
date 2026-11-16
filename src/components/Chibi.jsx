@@ -261,6 +261,7 @@ export default function Chibi({
   const sx = BUILD[avatar.build] || 1;
   const buildT = sx === 1 ? undefined : `translate(100 0) scale(${sx} 1) translate(-100 0)`;
   const browW = { thin: 2.4, regular: 3.6, thick: 5.6 }[avatar.brows] || 3.6;
+  const browC = avatar.browColor || '#2b1d18'; // brows + beard have their own colour (dyed hair ≠ dyed brows)
   const eyes = avatar.eyes || 'round';
   const by = (cat) => wearing.find((i) => i && i.category === cat);
   const top = by('tops');
@@ -270,6 +271,7 @@ export default function Chibi({
   const shoes = by('shoes');
   const bag = by('bags');
   const acc = by('accessories');
+  const inspo = by('inspo');
   const hat = acc && (acc.shape === 'cap' || acc.shape === 'beanie');
   const defaultTop = !top && !dress ? { color: '#fbfbf8', shape: 'tee' } : null;
   const defaultBottom = !bottom && !dress ? { color: '#5a7bb5', shape: 'jeans' } : null;
@@ -289,6 +291,14 @@ export default function Chibi({
         )}
         {dress && <Fabric uid={uid} name={`dsl${side}`} d={sleeve(x, false)} item={dress} box={{ x: 56, y: 144, w: 88, h: 114 }} />}
         {outer && <Fabric uid={uid} name={`osl${side}`} d={`M${x - 2} 148 h22 v60 a11 11 0 0 1 -22 0 Z`} item={outer} box={{ x: 52, y: 144, w: 96, h: 80 }} />}
+        {side === 'l' && inspo && (
+          <g transform="rotate(-10 66 230)" className="c-polaroid">
+            <rect x="38" y="200" width="50" height="60" rx="2" fill="#fffdf6" {...sw} strokeWidth="1.8" />
+            <image href={inspo.url} x="42" y="204" width="42" height="44" preserveAspectRatio="xMidYMid slice" />
+            <rect x="42" y="204" width="42" height="44" fill="none" stroke="#35263a" strokeWidth=".8" />
+            <path d="M50 254 h26" stroke="#c9b6ff" strokeWidth="2.5" strokeLinecap="round" />
+          </g>
+        )}
         <circle cx={hx} cy="214" r="8.5" fill={skin} {...sw} />
         {side === 'r' && bag && (
           bag.url ? (
@@ -400,11 +410,11 @@ export default function Chibi({
                 {[[62, 112], [70, 115], [66, 108], [134, 112], [130, 115], [138, 108]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.4" />)}
               </g>
             )}
-            <FacialHair kind={avatar.facialHair} c={hairColor} jaw={avatar.jaw} />
-            <path d={avatar.brows === 'thick' ? 'M66 85 Q78 78 90 83 M110 83 Q122 78 134 85' : 'M68 84 Q78 80 88 84 M112 84 Q122 80 132 84'} stroke={shade(hairColor, 0.04)} strokeWidth={browW} fill="none" strokeLinecap="round" className="c-brows" />
+            <FacialHair kind={avatar.facialHair} c={browC} jaw={avatar.jaw} />
+            <path d={avatar.brows === 'thick' ? 'M66 85 Q78 78 90 83 M110 83 Q122 78 134 85' : 'M68 84 Q78 80 88 84 M112 84 Q122 80 132 84'} stroke={browC} strokeWidth={browW} fill="none" strokeLinecap="round" className="c-brows" />
             <Eyes style={eyes} mood={mood} />
             <Mouth mood={mood} />
-            <Mustache kind={avatar.facialHair} c={hairColor} />
+            <Mustache kind={avatar.facialHair} c={browC} />
             <HairFront a={A} uid={uid} hat={hat} />
             {acc && acc.shape !== 'chain' && <Accessory item={acc} />}
             {avatar.earrings && !hat && (

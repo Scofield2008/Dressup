@@ -123,6 +123,21 @@ function Coils({ pts, c, r = 3.4 }) {
     </g>
   );
 }
+// Strands that grow out from the edge of the scalp (drawn behind the face).
+// Top strands stand up for volume; side strands droop down around the face.
+function haloStrands({ from = 196, to = 344, step = 11, len, w, c, droop = 70, Comp = Twist, extra = {}, topShort = 0.85, sideLong = 0.3 }) {
+  const out = [];
+  for (let deg = from; deg <= to + 0.1; deg += step) {
+    const t = (deg * Math.PI) / 180;
+    const x = 100 + 54 * Math.cos(t);
+    const y = 92 + 50 * Math.sin(t);
+    const dir = deg < 270 ? Math.max(104, deg - (droop * (270 - deg)) / 90) : Math.min(76, deg + (droop * (deg - 270)) / 90 - 360) + (deg + (droop * (deg - 270)) / 90 - 360 > 76 ? 0 : 0);
+    const l = len * (topShort + sideLong * Math.abs(Math.cos(t)));
+    out.push(<Comp key={deg} x={x} y={y} len={l} w={w} c={shadeHex(c, (Math.round(deg / step) % 2) * 0.05)} tilt={dir - 90} {...extra} />);
+  }
+  return out;
+}
+
 const grid = (x0, x1, y0, y1, step, inside) => {
   const out = [];
   for (let y = y0; y <= y1; y += step) for (let x = x0 + ((y / step) % 2 ? step / 2 : 0); x <= x1; x += step) if (inside(x, y)) out.push([x, y]);
@@ -193,6 +208,14 @@ export function HairBack({ a, uid }) {
           {[-14, -5, 4, 13].map((o) => <path key={o} d={`M${100 + o} -4 q${o * 0.3} 22 0 44`} stroke="rgba(0,0,0,.28)" strokeWidth="2" fill="none" />)}
         </g>
       );
+    case 'twists': {
+      const faded = usesSides(h) && a.sides && a.sides !== 'none';
+      return <g>{haloStrands({ from: faded ? 214 : 190, to: faded ? 326 : 350, step: 10, len: faded ? 26 : 40, w: 9, c: d, droop: 150, topShort: 0.4, sideLong: 0.8 })}</g>;
+    }
+    case 'starter-locs': {
+      const faded = usesSides(h) && a.sides && a.sides !== 'none';
+      return <g>{haloStrands({ from: faded ? 216 : 196, to: faded ? 324 : 344, step: 13, len: 16, w: 12, c: d, droop: 40, Comp: Loc })}</g>;
+    }
     case 'space-buns':
       return (
         <g>
@@ -293,18 +316,24 @@ export function HairFront({ a, uid, hat }) {
       );
       pieces.push(<Coils key="co" c={c} pts={[[100, 18], [92, 34], [108, 34], [100, 50], [90, 60], [110, 60]]} />);
       break;
-    case 'twists':
-    case 'starter-locs': {
-      const thick = h === 'starter-locs' ? 11 : 8.5;
+    case 'twists': {
       pieces.push(<path key="b" d={base} fill={c} {...sw} />);
-      const strands = [
-        [46, 56, 50, 22], [148, 56, 50, -22], [56, 44, 50, 14], [144, 44, 50, -14],
-        [68, 34, 46, 8], [132, 34, 46, -8], [82, 28, 44, 4], [118, 28, 44, -4], [100, 26, 44, 0],
-        [74, 40, 38, 10], [126, 40, 38, -10], [92, 32, 40, 2], [108, 32, 40, -2],
-      ];
+      // fringe: twists hanging forward over the forehead, tilted out from the middle
+      const fringe = [[64, 50, 24, 14], [76, 44, 27, 9], [89, 40, 29, 4], [100, 39, 30, 0], [111, 40, 29, -4], [124, 44, 27, -9], [136, 50, 24, -14]];
       pieces.push(
         <g key="tw">
-          {strands.map(([x, y, len, tilt], i) => <Twist key={i} x={x} y={y} len={len + (h === 'starter-locs' ? -10 : 0)} w={thick} c={shadeHex(c, i % 2 ? 0.05 : -0.02)} tilt={tilt} />)}
+          {fringe.map(([x, y, len, tilt], i) => <Twist key={i} x={x} y={y} len={len} w={9} c={shadeHex(c, i % 2 ? 0.06 : 0)} tilt={tilt} />)}
+        </g>
+      );
+      break;
+    }
+    case 'starter-locs': {
+      pieces.push(<path key="b" d={base} fill={c} {...sw} />);
+      // short thick coils standing up all over the crown
+      const coils = [[70, 52, 160], [86, 44, 172], [100, 42, 180], [114, 44, 188], [130, 52, 200], [78, 58, 168], [100, 54, 180], [122, 58, 192], [60, 62, 150], [140, 62, 210]];
+      pieces.push(
+        <g key="sl">
+          {coils.map(([x, y, tilt], i) => <Loc key={i} x={x} y={y} len={15} w={11} c={shadeHex(c, i % 2 ? 0.06 : 0)} tilt={tilt} />)}
         </g>
       );
       break;
@@ -412,7 +441,7 @@ export function HairFront({ a, uid, hat }) {
   }
 
   // details
-  if (a.lineup && usesSides(h) && h !== 'cornrows' && h !== 'bald') {
+  if (a.lineup && usesSides(h) && !['cornrows', 'bald', 'twists'].includes(h)) {
     pieces.push(<path key="lu" d={HAIRLINE} fill="none" stroke={shadeHex(c, -0.2)} strokeWidth="2.6" strokeLinecap="round" />);
   }
   if (a.part === 'side' && h !== 'bald') pieces.push(<path key="pt" d="M78 60 L70 30" stroke="rgba(255,225,205,.75)" strokeWidth="2.4" strokeLinecap="round" />);
