@@ -744,3 +744,5 @@ export const ICONS = {
     '................',
   ],
 };
+
+ICONS.inspo = ICONS.gallery;

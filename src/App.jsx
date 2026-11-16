@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db, isCloud } from './lib/db.js';
 import { DEFAULT_AVATAR } from './lib/constants.js';
+import { BUILTINS } from './lib/builtins.js';
 import { applyTheme, loadTheme, saveTheme, THEMES } from './lib/theme.js';
 import { DialogProvider } from './components/Dialogs.jsx';
 import Icon from './components/Icon.jsx';
@@ -102,7 +103,7 @@ export default function App() {
       setProfile(prof);
       setItems(its);
       setOutfits(ofs);
-      setWearingIds((avatar.wearing || []).filter((id) => its.some((i) => i.id === id)));
+      setWearingIds((avatar.wearing || []).filter((id) => its.some((i) => i.id === id) || BUILTINS.some((b) => b.id === id)));
     })().catch((e) => setLoadError(e.message));
   }, [user?.id]);
 
@@ -146,7 +147,7 @@ export default function App() {
       setOutfits((xs) => xs.filter((x) => x.id !== id));
     },
     wear: (item) => {
-      const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+      const byId = Object.fromEntries([...items, ...BUILTINS].map((i) => [i.id, i]));
       setWearingIds((ids) => [...ids.filter((id) => byId[id]?.category !== item.category), item.id]);
       open('dress');
     },
@@ -178,7 +179,8 @@ export default function App() {
     );
   }
 
-  const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+  const allItems = [...items, ...BUILTINS];
+  const byId = Object.fromEntries(allItems.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const avatar = profile.avatar;
   const me = { ...profile, id: user.id };
@@ -186,11 +188,12 @@ export default function App() {
   const darkWall = THEMES[theme.theme]?.dark || !!theme.wallPhoto;
 
   const content = {
-    closet: <Closet items={items} onUpdate={actions.updateItem} onDelete={actions.deleteItem} onWear={actions.wear} go={open} setStatus={setStatus} />,
+    closet: <Closet items={items} starter={BUILTINS} onUpdate={actions.updateItem} onDelete={actions.deleteItem} onWear={actions.wear} go={open} setStatus={setStatus} />,
     snap: <Snap onSave={actions.addItem} notify={notify} setStatus={setStatus} />,
     dress: (
       <DressUp
         items={items}
+        starter={BUILTINS}
         avatar={avatar}
         wearingIds={wearingIds}
         setWearingIds={setWearingIds}
@@ -205,7 +208,7 @@ export default function App() {
         setStatus={setStatus}
       />
     ),
-    fits: <Fits items={items} outfits={outfits} avatar={avatar} onLoad={actions.loadFit} onDelete={actions.deleteOutfit} go={open} />,
+    fits: <Fits items={allItems} outfits={outfits} avatar={avatar} onLoad={actions.loadFit} onDelete={actions.deleteOutfit} go={open} />,
     me: <Character profile={profile} items={items} outfits={outfits} wearing={wearing} user={user} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} />,
     friends: (
       <Friends

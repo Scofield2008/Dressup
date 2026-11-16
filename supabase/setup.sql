@@ -70,11 +70,15 @@ create table if not exists public.outfits (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name text,
-  item_ids uuid[] not null default '{}',
+  item_ids text[] not null default '{}',
   layout jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 alter table public.outfits add column if not exists layout jsonb not null default '{}'::jsonb;
+-- fits can include built-in "starter-…" pieces, so ids are text
+alter table public.outfits alter column item_ids drop default;
+alter table public.outfits alter column item_ids type text[] using item_ids::text[];
+alter table public.outfits alter column item_ids set default '{}';
 create index if not exists outfits_user_idx on public.outfits (user_id, created_at desc);
 
 -- ───────────── social ─────────────
@@ -84,10 +88,13 @@ create table if not exists public.posts (
   kind text not null default 'fit' check (kind in ('fit', 'check')),
   image_path text not null,
   caption text not null default '' check (char_length(caption) <= 280),
-  item_ids uuid[] not null default '{}',
+  item_ids text[] not null default '{}',
   check_date date,
   created_at timestamptz not null default now()
 );
+alter table public.posts alter column item_ids drop default;
+alter table public.posts alter column item_ids type text[] using item_ids::text[];
+alter table public.posts alter column item_ids set default '{}';
 create index if not exists posts_feed_idx on public.posts (created_at desc);
 create index if not exists posts_user_idx on public.posts (user_id, created_at desc);
 create unique index if not exists posts_one_check_per_day on public.posts (user_id, check_date) where kind = 'check';

@@ -6,6 +6,7 @@ export const CATEGORIES = [
   { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'boots', 'heels'] },
   { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote'] },
   { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'glasses', 'chain'] },
+  { id: 'inspo', label: 'Inspo', shapes: ['photo'] },
 ];
 
 export const catById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
@@ -14,6 +15,7 @@ export const VIBES = ['casual', 'street', 'formal', 'sporty', 'going out', 'cozy
 
 export const SKINS = ['#ffe3cc', '#f6cba6', '#e2ab82', '#c98a62', '#a06a43', '#7a4a2c', '#53311c'];
 export const HAIR_COLORS = ['#1b1b1f', '#3b2418', '#6b4226', '#c99a5b', '#f1d27a', '#f49ac1', '#8a6cf0', '#7cb6f2', '#d64545', '#eeeeee'];
+export const BROW_COLORS = ['#2b1d18', '#1b1b1f', '#4a2e1f', '#6b4226', '#9a6b3c', '#c99a5b', '#8a7a6a'];
 export const BUILDS = ['slim', 'regular', 'broad', 'chubby'];
 export const JAWS = ['round', 'soft', 'square'];
 export const BROWS = ['thin', 'regular', 'thick'];

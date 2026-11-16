@@ -21,22 +21,22 @@ export async function nativeCutout(blob) {
 }
 
 // Opens the real camera / gallery inside the app. Returns a Blob, or null if cancelled.
-export async function nativePhoto(source) {
+export async function nativePhoto(source, multiple = false) {
   const { Camera } = await import('@capacitor/camera');
+  const toBlob = async (res) => {
+    const src = res?.webPath || (res?.uri && Capacitor.convertFileSrc(res.uri));
+    return src ? (await fetch(src)).blob() : null;
+  };
   try {
-    let res;
     if (source === 'camera') {
-      res = await Camera.takePhoto({ quality: 85, targetWidth: 1400, targetHeight: 1400, correctOrientation: true });
-    } else {
-      const r = await Camera.chooseFromGallery({ quality: 85, targetWidth: 1400, targetHeight: 1400, correctOrientation: true, allowMultipleSelection: false });
-      res = r.results?.[0];
+      const res = await Camera.takePhoto({ quality: 85, targetWidth: 1400, targetHeight: 1400, correctOrientation: true });
+      return toBlob(res);
     }
-    if (!res) return null;
-    const src = res.webPath || (res.uri && Capacitor.convertFileSrc(res.uri));
-    if (!src) return null;
-    return await (await fetch(src)).blob();
+    const r = await Camera.chooseFromGallery({ quality: 85, targetWidth: 1400, targetHeight: 1400, correctOrientation: true, allowMultipleSelection: multiple, limit: multiple ? 20 : 1 });
+    const blobs = (await Promise.all((r.results || []).map(toBlob))).filter(Boolean);
+    return multiple ? blobs : blobs[0] || null;
   } catch (e) {
-    if (/cancel/i.test(String(e?.message || e))) return null;
+    if (/cancel/i.test(String(e?.message || e))) return multiple ? [] : null;
     throw e;
   }
 }

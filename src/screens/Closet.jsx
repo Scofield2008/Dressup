@@ -6,7 +6,7 @@ import { useDialog } from '../components/Dialogs.jsx';
 import { CATEGORIES, catById, VIBES } from '../lib/constants.js';
 import { NAMED_COLORS, colorName } from '../lib/image.js';
 
-export const fileName = (i) => `${(i.colorName || 'piece').replace(/\s+/g, '_')}_${i.shape || i.category}.png`;
+export const fileName = (i) => (i.builtin ? `${i.name.replace(/\s+/g, '_')}.png` : `${(i.colorName || 'piece').replace(/\s+/g, '_')}_${i.shape || i.category}.png`);
 
 function Properties({ item, onClose, onUpdate, onDelete, onWear, readOnly }) {
   const dialog = useDialog();
@@ -19,7 +19,10 @@ function Properties({ item, onClose, onUpdate, onDelete, onWear, readOnly }) {
         <Window title={`${fileName(item)} Properties`} icon="tops" onClose={onClose} className="dlg" bodyClass="">
           <div className="preview-box"><img src={item.url} alt="" /></div>
           {readOnly ? (
-            <p className="muted" style={{ textTransform: 'capitalize' }}>{item.category} · {item.shape} · {item.colorName} {item.tags?.length ? `· ${item.tags.join(', ')}` : ''}</p>
+            <>
+              <p className="muted" style={{ textTransform: 'capitalize' }}>{item.builtin ? 'Starter pack · ' : ''}{item.category} · {item.shape} · {item.colorName} {item.tags?.length ? `· ${item.tags.join(', ')}` : ''}</p>
+              {item.builtin && onWear && <button className="b pink wide" onClick={() => { onWear(item); onClose(); }}><Icon name="dress" size={18} /> Wear it</button>}
+            </>
           ) : (
             <>
               <Group label="Type">
@@ -71,10 +74,14 @@ export function Files({ items, onOpen }) {
   );
 }
 
-export default function Closet({ items, onUpdate, onDelete, onWear, go, readOnly = false, setStatus }) {
+export default function Closet({ items, starter = [], onUpdate, onDelete, onWear, go, readOnly = false, setStatus }) {
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
-  const shown = filter === 'all' ? items : items.filter((i) => i.category === filter);
+  const shown =
+    filter === 'all' ? items
+      : filter === 'starter' ? starter
+        : filter === 'wishlist' ? items.filter((i) => (i.tags || []).includes('wishlist'))
+          : items.filter((i) => i.category === filter);
   useEffect(() => { setStatus?.(`${shown.length} object(s)`); }, [shown.length, setStatus]);
 
   return (
@@ -86,12 +93,14 @@ export default function Closet({ items, onUpdate, onDelete, onWear, go, readOnly
             <Icon name={c.id} size={24} />{c.label}
           </button>
         ))}
+        {!readOnly && <button className={`tool ${filter === 'wishlist' ? 'on' : ''}`} onClick={() => setFilter('wishlist')}><Icon name="star" size={24} />Wishlist</button>}
+        {!readOnly && starter.length > 0 && <button className={`tool ${filter === 'starter' ? 'on' : ''}`} onClick={() => setFilter('starter')}><Icon name="sparkle" size={24} />Starter</button>}
       </div>
       <div className="addr">
         <span>Address</span>
-        <div className="field">C:\My Closet\{filter === 'all' ? '' : catById[filter].label}</div>
+        <div className="field">C:\My Closet\{filter === 'all' ? '' : filter === 'starter' ? 'Starter Pack' : filter === 'wishlist' ? 'Wishlist' : catById[filter].label}</div>
       </div>
-      {items.length === 0 ? (
+      {items.length === 0 && filter !== 'starter' ? (
         <div className="files">
           <div className="empty">
             <Icon name="folder" size={48} />
@@ -102,7 +111,7 @@ export default function Closet({ items, onUpdate, onDelete, onWear, go, readOnly
       ) : (
         <Files items={shown} onOpen={setOpen} />
       )}
-      {open && <Properties item={open} readOnly={readOnly} onClose={() => setOpen(null)} onUpdate={onUpdate} onDelete={onDelete} onWear={onWear} />}
+      {open && <Properties item={open} readOnly={readOnly || open.builtin} onClose={() => setOpen(null)} onUpdate={onUpdate} onDelete={onDelete} onWear={onWear} />}
     </>
   );
 }
