@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { db, isCloud } from './lib/db.js';
 import { DEFAULT_AVATAR } from './lib/constants.js';
-import { BUILTINS } from './lib/builtins.js';
+import { BUILTINS, visibleStarter } from './lib/builtins.js';
+import { activeDrops } from './lib/weekly.js';
+import { planReminders } from './lib/reminders.js';
+import { streakFrom } from './lib/social.js';
 import { applyTheme, loadTheme, saveTheme, THEMES } from './lib/theme.js';
 import { DialogProvider } from './components/Dialogs.jsx';
 import Icon from './components/Icon.jsx';
@@ -13,6 +16,8 @@ import DressUp from './screens/DressUp.jsx';
 import Character from './screens/Character.jsx';
 import Friends from './screens/Friends.jsx';
 import Feed from './screens/Feed.jsx';
+import Challenges from './screens/Challenges.jsx';
+import Inbox from './screens/Inbox.jsx';
 import InstallHint from './components/InstallHint.jsx';
 import Display from './screens/Display.jsx';
 import Wizard from './screens/Wizard.jsx';
@@ -46,6 +51,9 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [loadError, setLoadError] = useState('');
   const [requests, setRequests] = useState(0);
+  const [unread, setUnread] = useState(0);
+  const [challengeReq, setChallengeReq] = useState(null);
+  const [dropShown, setDropShown] = useState(null);
   const [openPerson, setOpenPerson] = useState(null);
   const [composeRequest, setComposeRequest] = useState(null);
 
@@ -109,11 +117,30 @@ export default function App() {
 
   useEffect(() => {
     if (!isCloud || !user) return;
-    const poll = () => db.getFriendships().then((d) => setRequests(d.incoming.length)).catch(() => {});
+    const poll = () => {
+      db.getFriendships().then((d) => setRequests(d.incoming.length)).catch(() => {});
+      db.listNotifications().then((l) => setUnread(l.filter((n) => !n.read).length)).catch(() => {});
+    };
     poll();
-    const id = setInterval(poll, 60000);
+    const id = setInterval(poll, 45000);
     return () => clearInterval(id);
   }, [user?.id]);
+
+  // phone reminders: re-plan whenever you come back to the desktop
+  useEffect(() => {
+    if (!user || win) return;
+    db.myCheckDates().then((d) => planReminders(streakFrom(d))).catch(() => {});
+  }, [user?.id, win]);
+
+  // seasonal drop pop-up (once per drop)
+  useEffect(() => {
+    if (!profile?.avatar?.setup) return;
+    const drop = activeDrops()[0];
+    if (!drop) return;
+    let seen = false;
+    try { seen = localStorage.getItem(`dresup.drop.${drop.id}`) === '1'; } catch { /* ignore */ }
+    if (!seen) setTimeout(() => setDropShown(drop), 2200);
+  }, [profile?.avatar?.setup]);
 
   const saveProfile = async (next) => {
     const saved = await db.saveProfile(next);
@@ -180,6 +207,7 @@ export default function App() {
   }
 
   const allItems = [...items, ...BUILTINS];
+  const starterNow = visibleStarter();
   const byId = Object.fromEntries(allItems.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const avatar = profile.avatar;
@@ -188,12 +216,12 @@ export default function App() {
   const darkWall = THEMES[theme.theme]?.dark || !!theme.wallPhoto;
 
   const content = {
-    closet: <Closet items={items} starter={BUILTINS} onAdd={async (d) => { await actions.addItem(d); notify('Your version is in My Closet ✦'); }} onUpdate={actions.updateItem} onDelete={actions.deleteItem} onWear={actions.wear} go={open} setStatus={setStatus} />,
+    closet: <Closet items={items} starter={starterNow} onAdd={async (d) => { await actions.addItem(d); notify('Your version is in My Closet ✦'); }} onUpdate={actions.updateItem} onDelete={actions.deleteItem} onWear={actions.wear} go={open} setStatus={setStatus} />,
     snap: <Snap onSave={actions.addItem} notify={notify} setStatus={setStatus} />,
     dress: (
       <DressUp
         items={items}
-        starter={BUILTINS}
+        starter={starterNow}
         avatar={avatar}
         wearingIds={wearingIds}
         setWearingIds={setWearingIds}
@@ -202,7 +230,7 @@ export default function App() {
         bg={bg}
         setBg={setBg}
         onSaveFit={actions.saveFit}
-        onPost={(req) => { setComposeRequest(req); open('feed'); }}
+        onPost={(req) => { if (req.kind === 'challenge') { setChallengeReq(req); open('challenge'); } else { setComposeRequest(req); open('feed'); } }}
         go={open}
         notify={notify}
         setStatus={setStatus}
@@ -236,6 +264,35 @@ export default function App() {
       />
     ),
     display: <Display theme={theme} setTheme={setTheme} notify={notify} setStatus={setStatus} />,
+    challenge: (
+      <Challenges
+        me={me}
+        profile={profile}
+        onSaveProfile={saveProfile}
+        notify={notify}
+        setStatus={setStatus}
+        go={open}
+        openProfile={(person) => {
+          if (!person || person.id === me.id) return open('me');
+          setOpenPerson(person);
+          open('friends');
+        }}
+        request={challengeReq}
+        clearRequest={() => setChallengeReq(null)}
+      />
+    ),
+    inbox: (
+      <Inbox
+        me={me}
+        allItems={allItems}
+        go={open}
+        onRead={() => setUnread(0)}
+        onWear={(pieces) => { setWearingIds(pieces.map((p) => p.id)); setLayout({}); open('dress'); }}
+        onSaveFit={(name, ids) => actions.saveFit(name, ids, { boxes: {}, bg })}
+        notify={notify}
+        setStatus={setStatus}
+      />
+    ),
   };
 
   return (
@@ -263,7 +320,7 @@ export default function App() {
         <div className="start-menu" role="menu">
           <div className="start-side">Dres<b>Up</b> 2000</div>
           <div className="start-items">
-            {APPS.map((a) => (
+            {APPS.filter((a) => !a.hidden).map((a) => (
               <button key={a.id} className="start-item" role="menuitem" onClick={() => open(a.id)}>
                 <Icon name={a.icon} size={24} /> {a.label}
               </button>
@@ -290,10 +347,27 @@ export default function App() {
           )}
         </div>
         <div className="tray">
-          <Icon name="heart" size={16} />
+          <button className="tray-btn" onClick={() => open('inbox')} aria-label={`Notifications${unread ? `: ${unread} new` : ''}`}>
+            <Icon name="chat" size={18} />
+            {unread > 0 && <i>{unread > 9 ? '9+' : unread}</i>}
+          </button>
           <Clock />
         </div>
       </footer>
+
+      {dropShown && !win && (
+        <div className="dlg-backdrop" onClick={() => { try { localStorage.setItem(`dresup.drop.${dropShown.id}`, '1'); } catch { /* ignore */ } setDropShown(null); }}>
+          <div className="win dlg" onClick={(e) => e.stopPropagation()}>
+            <header className="win-title"><Icon name="sparkle" size={18} /><span className="win-title-text">New drop!</span></header>
+            <div className="dlg-body" style={{ display: 'grid', gap: 8 }}>
+              <h3 className="label" style={{ fontSize: 22, margin: 0 }}>{dropShown.name} ✦</h3>
+              <p>{dropShown.blurb} Only here for a limited time.</p>
+              <div className="drop-art">{BUILTINS.filter((b) => b.season === dropShown.id).map((b) => <img key={b.id} src={b.url} alt={b.name} title={b.name} />)}</div>
+              <button className="b pink wide" onClick={() => { try { localStorage.setItem(`dresup.drop.${dropShown.id}`, '1'); } catch { /* ignore */ } setDropShown(null); open('dress'); }}>Try it on</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {!avatar.setup && (
         <Wizard

@@ -124,12 +124,12 @@ const local = {
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((r) => localPost(r, me));
   },
-  async createPost({ blob, caption, kind, itemIds, checkDate }) {
+  async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
     if (kind === 'check') {
       const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
       if (all.some((p) => p.kind === 'check' && p.checkDate === checkDate)) throw new Error("You already posted today's Fit Check!");
     }
-    const rec = { id: uuid(), blob, caption, kind, itemIds: itemIds || [], checkDate: kind === 'check' ? checkDate : null, createdAt: Date.now(), reactions: {}, comments: [] };
+    const rec = { id: uuid(), blob, caption, kind, itemIds: itemIds || [], checkDate: kind === 'check' ? checkDate : null, challenge: challenge || null, createdAt: Date.now(), reactions: {}, comments: [] };
     await run('posts', 'readwrite', (s) => s.put(rec));
     return localPost(rec, await local.getProfile());
   },
@@ -163,6 +163,20 @@ const local = {
     const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
     return all.filter((p) => p.kind === 'check').map((p) => p.checkDate);
   },
+  async listChallenge(key) {
+    return (await local.listFeed()).filter((p) => p.challenge === key);
+  },
+  async listNotifications() {
+    return [];
+  },
+  async markNotificationsRead() {},
+  async sendSuggestion() {
+    throw new Error('Styling friends needs the cloud closet (Supabase).');
+  },
+  async getSuggestion() {
+    return null;
+  },
+  async deleteSuggestion() {},
 };
 
 function localPost(r, me) {
@@ -356,25 +370,63 @@ const cloud = {
     check(await supabase.from('friendships').delete().eq('id', fid));
   },
   // ── feed ──
-  async listFeed({ before, userId } = {}) {
+  async listChallenge(key) {
+    return cloud.listFeed({ challenge: key, limit: 100 });
+  },
+  async listNotifications() {
+    const rows = check(
+      await supabase
+        .from('notifications')
+        .select('*, actor:profiles!notifications_actor_id_fkey(id, username, avatar)')
+        .order('created_at', { ascending: false })
+        .limit(50)
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      read: r.read,
+      emoji: r.emoji,
+      body: r.body,
+      postId: r.post_id,
+      suggestionId: r.suggestion_id,
+      createdAt: new Date(r.created_at).getTime(),
+      actor: fromProfileRow(r.actor),
+    }));
+  },
+  async markNotificationsRead() {
+    const uid = await myId();
+    await supabase.from('notifications').update({ read: true }).eq('user_id', uid).eq('read', false);
+  },
+  async sendSuggestion(toUser, itemIds, note) {
+    check(await supabase.from('suggestions').insert({ to_user: toUser, item_ids: itemIds, note: note || '' }));
+  },
+  async getSuggestion(id) {
+    const r = check(await supabase.from('suggestions').select('*').eq('id', id).maybeSingle());
+    return r ? { id: r.id, fromUser: r.from_user, itemIds: r.item_ids || [], note: r.note } : null;
+  },
+  async deleteSuggestion(id) {
+    await supabase.from('suggestions').delete().eq('id', id);
+  },
+  async listFeed({ before, userId, challenge, limit = 20 } = {}) {
     const uid = await myId();
     let q = supabase
       .from('posts')
       .select('*, author:profiles(id, username, avatar), reactions(emoji, user_id), comments(count)')
       .order('created_at', { ascending: false })
-      .limit(20);
+      .limit(limit);
     if (before) q = q.lt('created_at', new Date(before).toISOString());
     if (userId) q = q.eq('user_id', userId);
+    if (challenge) q = q.eq('challenge', challenge);
     return check(await q).map((r) => fromPostRow(r, uid));
   },
-  async createPost({ blob, caption, kind, itemIds, checkDate }) {
+  async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
     const uid = await myId();
     const ext = blob.type === 'image/png' ? 'png' : 'jpg';
     const path = `${uid}/posts/${uuid()}.${ext}`;
     check(await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg' }));
     const { data, error } = await supabase
       .from('posts')
-      .insert({ user_id: uid, image_path: path, caption, kind, item_ids: itemIds || [], check_date: kind === 'check' ? checkDate : null })
+      .insert({ user_id: uid, image_path: path, caption, kind, item_ids: itemIds || [], check_date: kind === 'check' ? checkDate : null, challenge: challenge || null })
       .select('*, author:profiles(id, username, avatar)')
       .single();
     if (error) {
@@ -435,6 +487,7 @@ function fromPostRow(r, me) {
     caption: r.caption,
     itemIds: r.item_ids || [],
     checkDate: r.check_date,
+    challenge: r.challenge || null,
     createdAt: new Date(r.created_at).getTime(),
     author: fromProfileRow(r.author),
     reactions,

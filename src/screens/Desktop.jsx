@@ -4,6 +4,7 @@ import { LINES, pick } from '../lib/constants.js';
 
 export const APPS = [
   { id: 'feed', icon: 'globe', label: 'DresUp Net', file: 'dresup.net — Feed' },
+  { id: 'challenge', icon: 'crown', label: 'Challenges', file: 'challenge.exe' },
   { id: 'closet', icon: 'closet', label: 'My Closet', file: 'closet.exe' },
   { id: 'snap', icon: 'camera', label: 'Snap', file: 'snap.exe' },
   { id: 'dress', icon: 'dress', label: 'Dress Up', file: 'dressup - untitled' },
@@ -11,13 +12,14 @@ export const APPS = [
   { id: 'me', icon: 'me', label: 'Character', file: 'character.exe' },
   { id: 'friends', icon: 'friends', label: 'Friends', file: 'friends.exe' },
   { id: 'display', icon: 'monitor', label: 'Display', file: 'Display Properties' },
+  { id: 'inbox', icon: 'chat', label: 'Notifications', file: 'Notifications', hidden: true },
 ];
 
 export default function Desktop({ avatar, wearing, items, open, dark, badges = {} }) {
   return (
     <div className={`desktop ${dark ? 'desk-dark' : ''}`}>
       <div className="desk-icons">
-        {APPS.map((a) => (
+        {APPS.filter((a) => !a.hidden).map((a) => (
           <button key={a.id} className="desk-icon" style={{ position: 'relative' }} onClick={() => open(a.id)}>
             <Icon name={a.icon} size={42} />
             {badges[a.id] > 0 && <i className="desk-badge">{badges[a.id]}</i>}

@@ -479,3 +479,23 @@ textarea.field { resize: vertical; font-size: 15px; }
 
 .emotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 5px; }
 .emotes .b { min-height: 32px; padding: 4px 6px; font-size: 12.5px; }
+
+/* ─── challenges / inbox ─── */
+.challenge-hero { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 4px; flex: none;
+  background: linear-gradient(135deg, color-mix(in srgb, #ffd34d 35%, var(--field)), color-mix(in srgb, var(--accent2) 25%, var(--field)));
+  box-shadow: 0 0 0 1px var(--sh), inset 0 1px 0 var(--hl); }
+.challenge-hero h3 { margin: 2px 0 4px; font-family: var(--px); font-size: 24px; font-weight: 700; }
+.challenge-hero p { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+.entry { display: grid; gap: 4px; }
+.rank { font: 600 16px var(--px); }
+.rank small { font: 700 12px var(--ui); color: var(--muted); margin-left: 6px; }
+.notif { display: flex; gap: 8px; align-items: center; padding: 8px 6px; border-bottom: 1px dotted var(--sh); }
+.notif.unread { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.notif .chibi { border-radius: 50%; background: var(--face2); flex: none; box-shadow: 0 0 0 1.5px var(--dk); }
+.notif p { flex: 1; font-size: 14px; font-weight: 700; min-width: 0; }
+.notif p small { display: block; color: var(--muted); font-weight: 700; font-size: 12px; }
+.tray-btn { position: relative; display: grid; place-items: center; }
+.tray-btn i { position: absolute; top: -6px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e8475b; color: #fff; font: 700 10px/16px var(--px); font-style: normal; }
+.drop-art { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0; }
+.drop-art img { width: 64px; height: 64px; object-fit: contain; background: var(--field); border-radius: 4px; box-shadow: 0 0 0 1px var(--sh); flex: none; }
+.style-panel { display: grid; gap: 8px; padding: 8px; border-radius: 4px; background: var(--field); box-shadow: 0 0 0 1px var(--sh); flex: none; }
