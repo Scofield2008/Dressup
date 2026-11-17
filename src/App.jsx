@@ -188,7 +188,7 @@ export default function App() {
   const darkWall = THEMES[theme.theme]?.dark || !!theme.wallPhoto;
 
   const content = {
-    closet: <Closet items={items} starter={BUILTINS} onUpdate={actions.updateItem} onDelete={actions.deleteItem} onWear={actions.wear} go={open} setStatus={setStatus} />,
+    closet: <Closet items={items} starter={BUILTINS} onAdd={async (d) => { await actions.addItem(d); notify('Your version is in My Closet ✦'); }} onUpdate={actions.updateItem} onDelete={actions.deleteItem} onWear={actions.wear} go={open} setStatus={setStatus} />,
     snap: <Snap onSave={actions.addItem} notify={notify} setStatus={setStatus} />,
     dress: (
       <DressUp

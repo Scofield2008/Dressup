@@ -34,6 +34,22 @@ function patternDef(pattern, c, c2, c3) {
       return `<pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#fff"/><rect width="10" height="20" fill="${c}" opacity=".5"/><rect width="20" height="10" fill="${c}" opacity=".5"/></pattern>`;
     case 'tiedye':
       return `<radialGradient id="p" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="${c}"/><stop offset=".3" stop-color="${c2}"/><stop offset=".55" stop-color="${c3}"/><stop offset=".8" stop-color="${c}"/><stop offset="1" stop-color="${c2}"/></radialGradient>`;
+    case 'kente':
+      return `<pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="${c}"/><rect width="24" height="24" fill="${c2}"/><rect x="24" y="24" width="24" height="24" fill="${c2}"/><rect y="9" width="24" height="6" fill="${c3}"/><rect x="33" y="24" width="6" height="24" fill="${c3}"/><rect x="24" y="4" width="24" height="3" fill="#1b1b1f"/><rect x="24" y="17" width="24" height="3" fill="#1b1b1f"/><rect x="4" y="24" width="3" height="24" fill="#1b1b1f"/><rect x="17" y="24" width="3" height="24" fill="#1b1b1f"/><path d="M28 10 L32 14 L28 18 M44 10 L40 14 L44 18" stroke="#1b1b1f" stroke-width="1.5" fill="none"/></pattern>`;
+    case 'adire':
+      return `<pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="${c}"/><circle cx="20" cy="20" r="11" fill="none" stroke="${c2}" stroke-width="3" stroke-dasharray="2 3"/><circle cx="20" cy="20" r="4" fill="${c2}" opacity=".8"/><path d="M0 0 L8 8 M40 0 L32 8 M0 40 L8 32 M40 40 L32 32" stroke="${c2}" stroke-width="2.4"/><circle cx="0" cy="20" r="3" fill="${c2}" opacity=".7"/><circle cx="40" cy="20" r="3" fill="${c2}" opacity=".7"/></pattern>`;
+    case 'asooke':
+      return `<pattern id="p" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${c}"/><rect width="14" height="3" fill="${c2}" opacity=".85"/><rect y="7" width="14" height="1.5" fill="${c3}" opacity=".9"/><rect x="0" y="3" width="1" height="11" fill="#fff" opacity=".18"/></pattern>`;
+    case 'dashiki':
+      return `<pattern id="p" width="200" height="200" patternUnits="userSpaceOnUse"><rect width="200" height="200" fill="${c}"/><path d="M60 10 L100 70 L140 10 Z" fill="${c2}" stroke="#1b1b1f" stroke-width="3"/><path d="M76 14 L100 50 L124 14" fill="none" stroke="${c3}" stroke-width="5"/><g fill="${c3}">${[20, 50, 150, 180].map((x) => `<path d="M${x} 6 l6 10 l-6 10 l-6 -10z"/>`).join('')}</g><rect y="150" width="200" height="10" fill="${c2}"/><g fill="#1b1b1f">${[10, 40, 70, 100, 130, 160, 190].map((x) => `<path d="M${x} 150 l6 5 l-6 5 l-6 -5z"/>`).join('')}</g></pattern>`;
+    case 'velour':
+      return `<linearGradient id="p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${c}"/><stop offset=".25" stop-color="#ffffff" stop-opacity=".35"/><stop offset=".5" stop-color="${c}"/><stop offset=".8" stop-color="#000000" stop-opacity=".15"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+    case 'cable':
+      return `<pattern id="p" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="${c}"/><path d="M6 0 Q12 6 6 12 Q0 18 6 24 M18 0 Q12 6 18 12 Q24 18 18 24" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3"/><path d="M6 0 Q12 6 6 12 Q0 18 6 24 M18 0 Q12 6 18 12 Q24 18 18 24" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.2"/></pattern>`;
+    case 'hearts':
+      return `<pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="${c}"/><path d="M8 12 C3 8 4 3 8 4 C9 4 10 5 10 6 C10 5 11 4 12 4 C16 3 17 8 12 12 L10 14Z" fill="${c2}"/><path d="M22 26 C18 23 19 19 22 20 C23 20 23 21 23 21 C23 21 24 20 25 20 C28 19 28 23 24 26Z" fill="${c2}"/></pattern>`;
+    case 'stars':
+      return `<pattern id="p" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="${c}"/><path d="M8 3 L9.8 7 L14 7.4 L10.8 10 L11.8 14 L8 11.8 L4.2 14 L5.2 10 L2 7.4 L6.2 7Z" fill="${c2}"/><circle cx="23" cy="22" r="2" fill="${c2}"/></pattern>`;
     case 'satin':
       return `<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
     default:
@@ -102,6 +118,20 @@ const SHAPES = {
   pearls: { w: 180, h: 160, d: '', extra: '' },
   heartshades: { w: 210, h: 90, d: 'M56 84 C10 60 8 18 34 14 C46 12 54 22 56 30 C58 22 66 12 78 14 C104 18 102 60 56 84 Z M154 84 C108 60 106 18 132 14 C144 12 152 22 154 30 C156 22 164 12 176 14 C202 18 200 60 154 84 Z', extra: line('M98 34 Q105 26 112 34', INK, 4) },
   tiara: { w: 200, h: 100, d: 'M14 88 L28 40 L56 72 L80 20 L100 60 L120 20 L144 72 L172 40 L186 88 Q100 76 14 88 Z', extra: `<circle cx="100" cy="66" r="7" fill="#ff8fbf" stroke="${INK}" stroke-width="2"/><circle cx="56" cy="76" r="4.5" fill="#8fd3ff"/><circle cx="144" cy="76" r="4.5" fill="#8fd3ff"/>` },
+  kaftan: { w: 200, h: 240, d: 'M60 10 L80 4 Q100 22 120 4 L140 10 L176 34 L198 166 L172 174 L152 84 L156 236 L44 236 L48 84 L28 174 L2 166 L24 34 Z', extra: line('M80 4 Q100 22 120 4') + line('M100 18 L100 70', INK, 2) + `<path d="M84 22 L100 70 L116 22" fill="none" stroke="#e9c46a" stroke-width="3"/>` },
+  agbada: { w: 260, h: 250, d: 'M100 10 L118 4 Q130 22 142 4 L160 10 L256 90 L238 150 L196 120 L198 246 L62 246 L64 120 L22 150 L4 90 Z', extra: line('M118 4 Q130 22 142 4') + `<path d="M108 30 Q130 90 152 30" fill="none" stroke="#e9c46a" stroke-width="4"/><path d="M114 40 Q130 80 146 40" fill="none" stroke="#e9c46a" stroke-width="2"/>` },
+  gown: { w: 180, h: 260, d: 'M54 4 L68 4 Q90 32 112 4 L126 4 L130 72 L176 254 L4 254 L50 72 Z', extra: line('M50 72 Q90 82 130 72') + line('M60 120 L40 250 M90 120 L90 254 M120 120 L140 250', INK, 1.4, 'opacity=".3"') },
+  maxi: { w: 150, h: 200, d: 'M36 4 L114 4 L146 196 L4 196 Z', extra: line('M36 16 L114 16') },
+  cardigan: { w: 200, h: 130, d: 'M60 10 L80 4 L100 30 L120 4 L140 10 L196 46 L176 82 L150 68 L150 126 L50 126 L50 68 L24 82 L4 46 Z', extra: line('M100 30 L100 126', INK, 2) + [50, 78, 106].map((y) => `<circle cx="106" cy="${y}" r="3.4" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`).join('') },
+  blazer: { w: 210, h: 210, d: 'M64 14 L84 6 L105 70 L126 6 L146 14 L180 34 L206 186 L180 194 L158 100 L158 206 L52 206 L52 100 L30 194 L4 186 L30 34 Z', extra: `<path d="M84 6 L74 54 L96 60 L105 70 Z M126 6 L136 54 L114 60 L105 70 Z" fill="#000" opacity=".22" stroke="${INK}" stroke-width="2.5"/>` + `<circle cx="105" cy="120" r="4" fill="#3a2a2a"/><circle cx="105" cy="150" r="4" fill="#3a2a2a"/>` + line('M66 150 L90 150 M120 150 L144 150', INK, 2) },
+  bballtank: { w: 160, h: 180, d: 'M40 4 L58 4 Q80 34 102 4 L120 4 L124 40 Q140 60 140 80 L140 176 L20 176 L20 80 Q20 60 36 40 Z', extra: line('M58 4 Q80 34 102 4', '#fff', 5) + line('M36 40 Q24 60 20 80 M124 40 Q136 60 140 80', '#fff', 5) },
+  hightop: { w: 200, h: 150, d: 'M30 20 L96 14 L100 80 Q160 86 190 104 Q200 112 196 124 L10 124 Q8 70 30 20 Z', extra: `<path d="M8 116 L198 116 L198 134 L8 134 Z" fill="#fff" stroke="${INK}" stroke-width="3"/>` + line('M60 30 L84 26 M60 46 L86 42 M60 62 L88 58', INK, 2.5) + `<circle cx="40" cy="84" r="9" fill="#000" opacity=".2"/>` },
+  fluffy: { w: 180, h: 190, d: 'M40 30 L112 30 L114 130 Q170 140 176 170 L176 184 L36 184 Z', extra: `<path d="M30 30 Q34 6 76 10 Q118 6 122 30 Q118 46 76 44 Q34 46 30 30 Z" fill="#f5f0e6" stroke="${INK}" stroke-width="3"/>` },
+  slippers: { w: 210, h: 100, d: 'M8 70 Q8 54 30 52 L180 52 Q204 54 204 70 L204 84 L8 84 Z', extra: `<path d="M50 52 Q50 20 110 18 Q170 20 170 52 Z" fill="#fff" opacity=".85" stroke="${INK}" stroke-width="3"/><circle cx="110" cy="22" r="10" fill="#ff8fbf" stroke="${INK}" stroke-width="2"/>` },
+  gele: { w: 240, h: 140, d: 'M20 120 Q10 40 70 20 Q120 0 170 20 Q230 40 220 120 Q170 96 120 96 Q70 96 20 120 Z', extra: line('M40 60 Q120 30 200 60 M30 90 Q120 64 210 90 M70 24 Q100 70 90 100 M170 24 Q140 70 150 100', INK, 2, 'opacity=".5"') },
+  fila: { w: 200, h: 110, d: 'M20 96 Q20 30 100 26 Q170 24 186 70 Q190 86 176 96 Z', extra: `<path d="M100 26 Q150 10 170 40 Q140 40 120 54 Z" fill="#000" opacity=".2" stroke="${INK}" stroke-width="2.5"/>` },
+  tie: { w: 80, h: 220, d: 'M28 4 L52 4 L56 30 L44 40 L62 190 L40 216 L18 190 L36 40 L24 30 Z', extra: line('M24 30 L56 30', INK, 2) },
+  balaclava: { w: 180, h: 200, d: 'M90 6 C30 6 14 60 16 110 C18 160 40 196 90 196 C140 196 162 160 164 110 C166 60 150 6 90 6 Z', extra: `<path d="M40 86 Q90 70 140 86 L136 118 Q90 128 44 118 Z" fill="#c98a62" stroke="${INK}" stroke-width="3"/>` },
   catears: { w: 210, h: 110, d: 'M20 100 L28 10 L92 70 Z M190 100 L182 10 L118 70 Z', extra: `<path d="M34 84 L38 34 L74 70 Z M176 84 L172 34 L136 70 Z" fill="#ffb3d1"/>` + line('M20 100 Q105 70 190 100', INK, 6) },
 };
 
@@ -131,6 +161,7 @@ function draw(spec) {
   if (shape === 'costume') return costumeCard(spec.costume);
   let body = part(S.d, fill) + (S.extra || '');
   if (graphic === 'star') body += `<path d="M100 76 L109 100 L134 100 L114 115 L121 140 L100 125 L79 140 L86 115 L66 100 L91 100 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if (graphic === 'butterfly') body += `<g transform="translate(100 ${S.h > 150 ? 100 : 72})" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M0 0 C-10 -24 -36 -22 -30 -2 C-26 8 -10 6 0 0 Z M0 0 C10 -24 36 -22 30 -2 C26 8 10 6 0 0 Z" fill="${c2}"/><path d="M0 0 C-8 14 -26 20 -22 8 C-20 2 -8 2 0 0 Z M0 0 C8 14 26 20 22 8 C20 2 8 2 0 0 Z" fill="${c3}"/><path d="M0 -10 L0 12" stroke-width="3.5"/></g>`;
   if (graphic === 'heart') body += `<path d="M100 132 C70 112 66 92 80 84 C90 78 98 84 100 92 C102 84 110 78 120 84 C134 92 130 112 100 132Z" fill="${c2}" stroke="${INK}" stroke-width="2.5"/>`;
   if (graphic === 'sleeves') body += line('M8 52 L28 62 M192 52 L172 62', c2, 8) + line('M60 10 L80 4 Q100 22 120 4 L140 10', c2, 6);
   if (number) body += `<text x="100" y="128" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="56" fill="${c2}" stroke="${INK}" stroke-width="2.5">${number}</text>`;
@@ -263,6 +294,62 @@ const CATALOG = [
   ['tiara', 'accessories', 'tiara', '#e9c46a', {}, ['y2k', 'going out'], 'tiara'],
   ['cat-ears', 'accessories', 'catears', '#1b1b1f', {}, ['y2k', 'soft'], 'cat ears'],
 
+  // ── naija pack ──
+  ['white-agbada', 'outerwear', 'agbada', '#f5f0e6', { pattern: 'asooke', c2: '#e9c46a', c3: '#c9b6ff' }, ['afro drip', 'formal'], 'white agbada'],
+  ['royal-agbada', 'outerwear', 'agbada', '#2f3f8f', { pattern: 'asooke', c2: '#e9c46a', c3: '#8fd3ff' }, ['afro drip', 'formal'], 'royal blue agbada'],
+  ['cream-kaftan', 'tops', 'kaftan', '#efe4cc', {}, ['afro drip', 'formal'], 'cream kaftan'],
+  ['black-kaftan', 'tops', 'kaftan', '#1d1c22', {}, ['afro drip', 'formal'], 'black kaftan'],
+  ['green-senator', 'tops', 'kaftan', '#1f8a4c', {}, ['afro drip', 'formal'], 'senator top'],
+  ['dashiki', 'tops', 'tee', '#f2c94c', { pattern: 'dashiki', c2: '#d23a3a', c3: '#2fa77a' }, ['afro drip', 'casual'], 'dashiki'],
+  ['kente-shirt', 'tops', 'shirt', '#f2c94c', { pattern: 'kente', c2: '#2fa77a', c3: '#d23a3a' }, ['afro drip', 'going out'], 'kente shirt'],
+  ['adire-tee', 'tops', 'tee', '#1d3f8f', { pattern: 'adire', c2: '#bcd4ff' }, ['afro drip', 'casual'], 'adire tee'],
+  ['buba', 'tops', 'tee', '#8a6cf0', { pattern: 'asooke', c2: '#e9c46a', c3: '#ffffff' }, ['afro drip', 'formal'], 'aso-oke buba'],
+  ['iro', 'bottoms', 'maxi', '#8a6cf0', { pattern: 'asooke', c2: '#e9c46a', c3: '#ffffff' }, ['afro drip', 'formal'], 'iro wrap skirt'],
+  ['ankara-maxi', 'bottoms', 'maxi', '#e0622c', { pattern: 'ankara', c2: '#1d4fa8', c3: '#f2c94c' }, ['afro drip'], 'ankara maxi skirt'],
+  ['sokoto', 'bottoms', 'jeans', '#efe4cc', {}, ['afro drip', 'formal'], 'sokoto trousers'],
+  ['kente-gown', 'dresses', 'gown', '#f2c94c', { pattern: 'kente', c2: '#2fa77a', c3: '#d23a3a' }, ['afro drip', 'formal'], 'kente gown'],
+  ['adire-gown', 'dresses', 'gown', '#1d3f8f', { pattern: 'adire', c2: '#bcd4ff' }, ['afro drip', 'going out'], 'adire gown'],
+  ['gold-gele', 'accessories', 'gele', '#e9c46a', { pattern: 'asooke', c2: '#fff4c2', c3: '#c99a5b' }, ['afro drip', 'formal'], 'gold gele'],
+  ['pink-gele', 'accessories', 'gele', '#ff8fbf', { pattern: 'asooke', c2: '#ffe0ee', c3: '#e9c46a' }, ['afro drip', 'formal'], 'pink gele'],
+  ['fila', 'accessories', 'fila', '#2f3f8f', { pattern: 'asooke', c2: '#e9c46a', c3: '#8fd3ff' }, ['afro drip'], 'fila cap'],
+
+  // ── street ──
+  ['black-hoodie', 'outerwear', 'hoodie', '#1d1c22', {}, ['street', 'cozy'], 'oversized black hoodie'],
+  ['camo-hoodie', 'outerwear', 'hoodie', '#77763f', { pattern: 'camo', c2: '#4b5a2a', c3: '#a39a6a' }, ['street'], 'camo hoodie'],
+  ['bball-jersey', 'tops', 'bballtank', '#7a1f35', { number: '23', c2: '#f2d64b' }, ['sporty', 'street'], 'basketball jersey'],
+  ['away-jersey', 'tops', 'tee', '#f5f5f2', { graphic: 'sleeves', number: '9', c2: '#1f8a4c' }, ['sporty', 'afro drip'], 'away jersey'],
+  ['bball-shorts', 'bottoms', 'jorts', '#7a1f35', {}, ['sporty'], 'basketball shorts'],
+  ['cargo-shorts', 'bottoms', 'shorts', '#77763f', {}, ['street', 'casual'], 'cargo shorts'],
+  ['grey-sweats', 'bottoms', 'jeans', '#9a9aa2', {}, ['cozy', 'sporty'], 'grey sweatpants'],
+  ['white-hightops', 'shoes', 'hightop', '#f5f5f2', {}, ['street', 'casual'], 'white high-tops'],
+  ['black-hightops', 'shoes', 'hightop', '#1d1c22', {}, ['street'], 'black high-tops'],
+  ['balaclava', 'accessories', 'balaclava', '#1b1b1f', {}, ['street', 'cozy'], 'balaclava'],
+
+  // ── y2k ──
+  ['velour-jacket', 'outerwear', 'tracktop', '#ff8fbf', { pattern: 'velour' }, ['y2k', 'cozy'], 'pink velour jacket'],
+  ['velour-pants', 'bottoms', 'trackpants', '#ff8fbf', { pattern: 'velour' }, ['y2k', 'cozy'], 'pink velour pants'],
+  ['butterfly-top', 'tops', 'crop', '#8fd3ff', { graphic: 'butterfly', c2: '#ff8fbf', c3: '#c9b6ff' }, ['y2k', 'soft'], 'butterfly crop'],
+  ['mini-cardigan', 'tops', 'cardigan', '#c9b6ff', {}, ['y2k', 'soft'], 'mini cardigan'],
+  ['star-flares', 'bottoms', 'flares', '#22305a', { pattern: 'stars', c2: '#f2d64b' }, ['y2k'], 'star print flares'],
+  ['fluffy-boots', 'shoes', 'fluffy', '#c8a87a', {}, ['cozy', 'y2k'], 'fluffy boots'],
+
+  // ── formal ──
+  ['black-blazer', 'outerwear', 'blazer', '#1d1c22', {}, ['formal', 'luxe'], 'black blazer'],
+  ['cream-blazer', 'outerwear', 'blazer', '#efe4cc', {}, ['formal', 'luxe'], 'cream blazer'],
+  ['white-shirt', 'tops', 'shirt', '#ffffff', {}, ['formal'], 'white shirt'],
+  ['suit-trousers', 'bottoms', 'wide', '#1d1c22', {}, ['formal'], 'suit trousers'],
+  ['red-tie', 'accessories', 'tie', '#b5122c', {}, ['formal'], 'tie'],
+  ['red-gown', 'dresses', 'gown', '#b5122c', { pattern: 'satin' }, ['formal', 'going out'], 'red satin gown'],
+  ['silver-gown', 'dresses', 'gown', '#c9ced8', { pattern: 'satin' }, ['formal', 'y2k'], 'silver gown'],
+
+  // ── cozy ──
+  ['cable-sweater', 'tops', 'longsleeve', '#efe4cc', { pattern: 'cable' }, ['cozy', 'vintage'], 'cable knit sweater'],
+  ['green-sweater', 'tops', 'longsleeve', '#3f9a5a', { pattern: 'cable' }, ['cozy'], 'green knit sweater'],
+  ['heart-pj-top', 'tops', 'shirt', '#ffd6e8', { pattern: 'hearts', c2: '#ff5c93' }, ['cozy', 'soft'], 'heart pj shirt'],
+  ['heart-pj-pants', 'bottoms', 'jeans', '#ffd6e8', { pattern: 'hearts', c2: '#ff5c93' }, ['cozy', 'soft'], 'heart pj pants'],
+  ['bunny-slippers', 'shoes', 'slippers', '#ffb3d1', {}, ['cozy', 'soft'], 'fluffy slippers'],
+  ['raincoat', 'outerwear', 'coat', '#f2d64b', {}, ['casual'], 'yellow raincoat'],
+
   // ── costumes (original designs) ──
   ['star-captain', 'costumes', 'costume', '#2f5fd0', { costume: { type: 'hero', c1: '#2f5fd0', c2: '#d23a3a', c3: '#d23a3a', emblem: 'star' } }, ['costume', 'hero'], 'Star Captain'],
   ['night-watch', 'costumes', 'costume', '#2b2b33', { costume: { type: 'hero', c1: '#2b2b33', c2: '#f2d64b', c3: '#1b1b1f', emblem: 'moon', mask: true } }, ['costume', 'hero'], 'Night Watch'],
@@ -289,6 +376,7 @@ const CATALOG = [
 const WEAR_AS = {
   cargo: 'jeans', vest: 'tank', tracktop: 'jacket', pleated: 'skirt', trackpants: 'jeans', cowboy: 'boots',
   chainbag: 'shoulder', baguette: 'shoulder', backpack: 'shoulder', bucketbag: 'tote', costume: 'costume',
+  kaftan: 'longtop', agbada: 'coat', cardigan: 'crop', blazer: 'jacket', bballtank: 'tank', slippers: 'slides',
 };
 
 export const BUILTINS = CATALOG.map(([id, category, shape, color, spec, tags, label]) => ({
@@ -301,8 +389,16 @@ export const BUILTINS = CATALOG.map(([id, category, shape, color, spec, tags, la
   tags,
   name: label || id.replace(/-/g, ' '),
   costume: spec.costume || null,
+  draw: spec.costume ? null : { shape, color, ...spec },
   url: url({ shape, color, ...spec }),
   createdAt: 0,
 }));
+
+// "Make it mine": redraw a starter piece in your own colours / print.
+export const VARIANT_PATTERNS = ['solid', 'stripes', 'plaid', 'ankara', 'kente', 'adire', 'asooke', 'denim', 'camo', 'leopard', 'zebra', 'houndstooth', 'argyle', 'polka', 'gingham', 'hearts', 'stars', 'tweed', 'quilted', 'tiedye', 'satin', 'velour', 'cable'];
+export function variantUrl(item, { color, pattern, c2, c3 }) {
+  if (!item.draw) return item.url;
+  return url({ ...item.draw, color, pattern: pattern === 'solid' ? undefined : pattern, c2: c2 || item.draw.c2 || '#ffffff', c3: c3 || item.draw.c3 || '#1b1b1f' });
+}
 
 export const isBuiltin = (id) => typeof id === 'string' && id.startsWith('starter-');

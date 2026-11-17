@@ -5,10 +5,62 @@ import { Group, Options, Swatches, Window } from '../components/Win.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
 import { CATEGORIES, catById, VIBES } from '../lib/constants.js';
 import { NAMED_COLORS, colorName } from '../lib/image.js';
+import { VARIANT_PATTERNS, variantUrl } from '../lib/builtins.js';
 
 export const fileName = (i) => (i.builtin ? `${i.name.replace(/\s+/g, '_')}.png` : `${(i.colorName || 'piece').replace(/\s+/g, '_')}_${i.shape || i.category}.png`);
 
-function Properties({ item, onClose, onUpdate, onDelete, onWear, readOnly }) {
+// Turn an SVG data URL into a PNG file so it saves like a normal closet photo.
+async function svgToPng(url) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth || 400;
+  c.height = img.naturalHeight || 400;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, 'image/png'));
+}
+
+function MakeItMine({ item, onAdd, onDone }) {
+  const [color, setColor] = useState(item.color);
+  const [pattern, setPattern] = useState(item.draw?.pattern || 'solid');
+  const [c2, setC2] = useState(item.draw?.c2 || '#ffffff');
+  const [busy, setBusy] = useState(false);
+  const preview = variantUrl(item, { color, pattern, c2 });
+  const swatches = NAMED_COLORS.map((c) => c[1]);
+  return (
+    <Group label="✦ Make it mine">
+      <div className="preview-box" style={{ padding: 6 }}><img src={preview} alt="Your version" style={{ maxHeight: 150 }} /></div>
+      <span className="label">Colour</span>
+      <div className="row">
+        <Swatches colors={swatches} value={color} onChange={setColor} />
+        <input type="color" className="sw" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Custom colour" />
+      </div>
+      <span className="label">Print</span>
+      <Options options={VARIANT_PATTERNS} value={pattern} onChange={setPattern} />
+      {pattern !== 'solid' && (
+        <>
+          <span className="label">Print colour</span>
+          <div className="row">
+            <Swatches colors={swatches} value={c2} onChange={setC2} />
+            <input type="color" className="sw" value={c2} onChange={(e) => setC2(e.target.value)} aria-label="Custom print colour" />
+          </div>
+        </>
+      )}
+      <button className="b go wide" disabled={busy} onClick={async () => {
+        setBusy(true);
+        try {
+          const blob = await svgToPng(preview);
+          await onAdd({ blob, category: item.category, shape: item.shape, color, colorName: colorName(color), tags: item.tags || [] });
+          onDone();
+        } finally {
+          setBusy(false);
+        }
+      }}><Icon name="save" size={18} /> {busy ? 'Saving…' : 'Add my version to closet'}</button>
+    </Group>
+  );
+}
+
+function Properties({ item, onClose, onUpdate, onDelete, onWear, onAdd, readOnly }) {
+  const [making, setMaking] = useState(false);
   const dialog = useDialog();
   const [d, setD] = useState({ category: item.category, shape: item.shape, color: item.color, tags: item.tags || [] });
   const [busy, setBusy] = useState(false);
@@ -22,6 +74,8 @@ function Properties({ item, onClose, onUpdate, onDelete, onWear, readOnly }) {
             <>
               <p className="muted" style={{ textTransform: 'capitalize' }}>{item.builtin ? 'Starter pack · ' : ''}{item.category} · {item.shape} · {item.colorName} {item.tags?.length ? `· ${item.tags.join(', ')}` : ''}</p>
               {item.builtin && onWear && <button className="b pink wide" onClick={() => { onWear(item); onClose(); }}><Icon name="dress" size={18} /> Wear it</button>}
+              {item.builtin && item.draw && onAdd && !making && <button className="b wide" onClick={() => setMaking(true)}><Icon name="palette" size={18} /> Make it mine (recolour)</button>}
+              {making && <MakeItMine item={item} onAdd={onAdd} onDone={onClose} />}
             </>
           ) : (
             <>
@@ -74,12 +128,13 @@ export function Files({ items, onOpen }) {
   );
 }
 
-export default function Closet({ items, starter = [], onUpdate, onDelete, onWear, go, readOnly = false, setStatus }) {
+export default function Closet({ items, starter = [], onUpdate, onDelete, onWear, onAdd, go, readOnly = false, setStatus }) {
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
+  const [starterCat, setStarterCat] = useState('all');
   const shown =
     filter === 'all' ? items
-      : filter === 'starter' ? starter
+      : filter === 'starter' ? (starterCat === 'all' ? starter : starter.filter((i) => i.category === starterCat))
         : filter === 'wishlist' ? items.filter((i) => (i.tags || []).includes('wishlist'))
           : items.filter((i) => i.category === filter);
   useEffect(() => { setStatus?.(`${shown.length} object(s)`); }, [shown.length, setStatus]);
@@ -96,6 +151,13 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
         {!readOnly && <button className={`tool ${filter === 'wishlist' ? 'on' : ''}`} onClick={() => setFilter('wishlist')}><Icon name="star" size={24} />Wishlist</button>}
         {!readOnly && starter.length > 0 && <button className={`tool ${filter === 'starter' ? 'on' : ''}`} onClick={() => setFilter('starter')}><Icon name="sparkle" size={24} />Starter</button>}
       </div>
+      {filter === 'starter' && (
+        <Options
+          options={[{ value: 'all', label: 'All' }, ...CATEGORIES.filter((c) => c.id !== 'inspo').map((c) => ({ value: c.id, label: c.label, icon: c.id }))]}
+          value={starterCat}
+          onChange={setStarterCat}
+        />
+      )}
       <div className="addr">
         <span>Address</span>
         <div className="field">C:\My Closet\{filter === 'all' ? '' : filter === 'starter' ? 'Starter Pack' : filter === 'wishlist' ? 'Wishlist' : catById[filter].label}</div>
@@ -111,7 +173,7 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
       ) : (
         <Files items={shown} onOpen={setOpen} />
       )}
-      {open && <Properties item={open} readOnly={readOnly || open.builtin} onClose={() => setOpen(null)} onUpdate={onUpdate} onDelete={onDelete} onWear={onWear} />}
+      {open && <Properties item={open} readOnly={readOnly || open.builtin} onClose={() => setOpen(null)} onUpdate={onUpdate} onDelete={onDelete} onWear={onWear} onAdd={onAdd} />}
     </>
   );
 }

@@ -1,11 +1,11 @@
 export const CATEGORIES = [
-  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank', 'crop', 'corset', 'shirt', 'polo'] },
-  { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'wide', 'shorts', 'jorts', 'skirt'] },
-  { id: 'dresses', label: 'Dresses', shapes: ['dress'] },
+  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank', 'crop', 'corset', 'shirt', 'polo', 'longtop'] },
+  { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'wide', 'shorts', 'jorts', 'skirt', 'maxi'] },
+  { id: 'dresses', label: 'Dresses', shapes: ['dress', 'gown'] },
   { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie', 'puffer', 'coat'] },
-  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'chunky', 'boots', 'platform', 'tabi', 'heels', 'flats', 'loafers', 'slides'] },
+  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'hightop', 'chunky', 'boots', 'fluffy', 'platform', 'tabi', 'heels', 'flats', 'loafers', 'slides'] },
   { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote'] },
-  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears'] },
+  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears', 'gele', 'fila', 'tie', 'balaclava'] },
   { id: 'costumes', label: 'Costumes', shapes: ['costume'], builtinOnly: true },
   { id: 'inspo', label: 'Inspo', shapes: ['photo'] },
 ];
