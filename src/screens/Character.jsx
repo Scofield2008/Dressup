@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
+import { useDialog } from '../components/Dialogs.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { Group, Options, Swatches, Tabs } from '../components/Win.jsx';
 import { BROW_COLORS, BROWS, BUILDS, EYES, HAIR_COLORS, JAWS, SKINS } from '../lib/constants.js';
@@ -88,6 +89,7 @@ export function LookEditor({ draft, set, compact = false }) {
 }
 
 export default function Character({ profile, items, outfits, wearing, user, onSaveProfile, notify, setStatus }) {
+  const dialog = useDialog();
   const [tab, setTab] = useState('look');
   const [draft, setDraft] = useState(profile.avatar);
   const [act, setAct] = useState({ a: 'wave', k: 1 });
@@ -187,7 +189,25 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
                 notify('Profile updated ✦');
               }}><Icon name="save" size={18} /> Save profile</button>
               <p className="muted">Logged in as {user.email}</p>
-              <button className="b" onClick={() => db.signOut()}><Icon name="logout" size={18} /> Log off</button>
+              <div className="row">
+                <button className="b grow" onClick={() => db.signOut()}><Icon name="logout" size={18} /> Log off</button>
+                <button className="b grow" onClick={async () => {
+                  if (await dialog.confirm('Log out of Dres Up on every phone and browser?', { ok: 'Log out all' })) await db.signOut(true);
+                }}>Log out everywhere</button>
+              </div>
+              <Group label="Danger zone">
+                <p className="muted">Deletes your account, closet photos, fits, posts, comments and friends for good.</p>
+                <button className="b danger" onClick={async () => {
+                  const typed = await dialog.prompt('This cannot be undone. Type DELETE to permanently delete your account and all your data.', '', { title: 'Delete account', icon: 'warn', ok: 'Delete forever' });
+                  if (typed?.trim().toUpperCase() !== 'DELETE') return;
+                  try {
+                    await db.deleteAccount();
+                    notify('Account deleted. Bye for now 👋');
+                  } catch (e) {
+                    notify(`Couldn't delete: ${e.message}`);
+                  }
+                }}><Icon name="trash" size={18} /> Delete my account</button>
+              </Group>
             </>
           ) : (
             <p className="muted">Phone-only mode: everything is saved on this device. Connect Supabase (see SETUP.md) to share closets with friends.</p>

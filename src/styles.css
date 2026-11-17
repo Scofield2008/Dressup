@@ -499,3 +499,5 @@ textarea.field { resize: vertical; font-size: 15px; }
 .drop-art { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0; }
 .drop-art img { width: 64px; height: 64px; object-fit: contain; background: var(--field); border-radius: 4px; box-shadow: 0 0 0 1px var(--sh); flex: none; }
 .style-panel { display: grid; gap: 8px; padding: 8px; border-radius: 4px; background: var(--field); box-shadow: 0 0 0 1px var(--sh); flex: none; }
+.code-field { font-family: var(--px); font-size: 26px; letter-spacing: .4em; text-align: center; }
+.danger { color: #c0182f; }
