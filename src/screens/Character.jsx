@@ -6,6 +6,8 @@ import { BROW_COLORS, BROWS, BUILDS, EYES, HAIR_COLORS, JAWS, SKINS } from '../l
 import { HAIR_STYLES, HEADWEAR, PARTS, SIDES, normHair, usesBeads, usesSides } from '../components/Hair.jsx';
 import { EMOTES, FACIAL_HAIR } from '../components/Chibi.jsx';
 import { db, isCloud } from '../lib/db.js';
+import { remindersOn, setReminders } from '../lib/reminders.js';
+import { isNative } from '../lib/native.js';
 
 export const PRESETS = {
   masc: { build: 'broad', jaw: 'square', brows: 'thick', hair: 'waves', sides: 'low fade', lineup: true, facialHair: 'stubble', eyes: 'round', earrings: false },
@@ -95,6 +97,7 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
   const dirty = JSON.stringify(draft) !== JSON.stringify(profile.avatar);
   const set = (k) => (v) => setDraft((d) => (k === '__preset' ? { ...d, ...v } : { ...d, [k]: v }));
   const [bio, setBio] = useState(profile.bio || '');
+  const [remind, setRemind] = useState(remindersOn());
   const [moodText, setMoodText] = useState(profile.mood || '');
 
   useEffect(() => setDraft(profile.avatar), [profile.avatar]);
@@ -156,7 +159,18 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
             <div className="stat"><span>Favourite vibe</span><span className="v">{stats.vibes[0] || '???'}</span></div>
             <div className="stat"><span>Likes</span><span className="v">{stats.colors.slice(0, 3).join(', ') || '???'}</span></div>
             <div className="stat"><span>Collects</span><span className="v">{stats.cats[0] || '???'}</span></div>
+            <div className="stat"><span>Crowns</span><span className="v">{(profile.avatar?.badges || []).length ? profile.avatar.badges.map((b) => `👑 ${b.name}`).join(', ') : 'Win a weekly challenge!'}</span></div>
           </>
+        )}
+        {tab === 'account' && isNative && (
+          <label className="check">
+            <input type="checkbox" checked={remind} onChange={async (e) => {
+              const on = e.target.checked;
+              const ok = await setReminders(on);
+              setRemind(on);
+              notify(on ? (ok ? 'Reminders on: 7:30pm Fit Check nudges 🔔' : 'Allow notifications in phone settings to get reminders') : 'Reminders off');
+            }} /> Fit Check & challenge reminders
+          </label>
         )}
         {tab === 'account' && (
           isCloud ? (

@@ -5,6 +5,7 @@ import Composer from '../components/Composer.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
 import { db, isCloud, REACTIONS } from '../lib/db.js';
 import { REACTION_META, streakFrom, timeAgo } from '../lib/social.js';
+import { themeFor } from '../lib/weekly.js';
 
 function Comments({ post, me, onCount, notify }) {
   const [list, setList] = useState(null);
@@ -84,6 +85,7 @@ export function PostCard({ post, me, onChange, onDelete, notify, openProfile }) 
           </span>
         </button>
         {post.kind === 'check' && <span className="badge-check"><Icon name="flame" size={14} /> FIT CHECK</span>}
+        {post.challenge && <span className="badge-check"><Icon name="crown" size={14} /> {themeFor(post.challenge).name}</span>}
         {mine && (
           <button className="b sm icon-only" aria-label="Delete post" onClick={async () => {
             if (await dialog.confirm('Delete this post?', { icon: 'warn', ok: 'Delete' })) {

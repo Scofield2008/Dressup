@@ -6,6 +6,7 @@ import { useDialog } from '../components/Dialogs.jsx';
 import { db, isCloud } from '../lib/db.js';
 import { Files } from './Closet.jsx';
 import { PostCard } from './Feed.jsx';
+import StyleFriend from '../components/StyleFriend.jsx';
 
 function Person({ p, children, onOpen }) {
   return (
@@ -21,6 +22,7 @@ function Person({ p, children, onOpen }) {
 
 export function Profile({ person, me, friendship, onBack, onUnfriend, notify }) {
   const [tab, setTab] = useState('posts');
+  const [styling, setStyling] = useState(false);
   const [items, setItems] = useState(null);
   const [posts, setPosts] = useState(null);
   useEffect(() => {
@@ -28,6 +30,7 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify }) 
     db.listFeed({ userId: person.id }).then(setPosts).catch(() => setPosts([]));
   }, [person.id]);
   const wearing = (person.avatar?.wearing || []).map((id) => items?.find((i) => i.id === id)).filter(Boolean);
+  if (styling) return <StyleFriend friend={person} items={items || []} notify={notify} onDone={() => setStyling(false)} />;
   return (
     <>
       <button className="b sm" style={{ alignSelf: 'flex-start' }} onClick={onBack}><Icon name="back" size={16} /> Back</button>
@@ -38,6 +41,8 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify }) 
           <span className="muted">@{person.username}</span>
           {person.mood && <span className="mood">Mood: {person.mood}</span>}
           {person.bio && <p>{person.bio}</p>}
+          {(person.avatar?.badges || []).length > 0 && <div className="row">{person.avatar.badges.map((b) => <span key={b.key} className="badge-check"><Icon name="crown" size={12} /> {b.name}</span>)}</div>}
+          {friendship && <button className="b sm pink" onClick={() => setStyling(true)}><Icon name="dress" size={16} /> Style them</button>}
           {friendship && onUnfriend && (
             <button className="b sm" onClick={onUnfriend}>Unfriend</button>
           )}

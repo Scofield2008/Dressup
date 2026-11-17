@@ -134,6 +134,7 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
   const [starterCat, setStarterCat] = useState('all');
   const shown =
     filter === 'all' ? items
+      : filter === 'drop' ? starter.filter((i) => i.season)
       : filter === 'starter' ? (starterCat === 'all' ? starter : starter.filter((i) => i.category === starterCat))
         : filter === 'wishlist' ? items.filter((i) => (i.tags || []).includes('wishlist'))
           : items.filter((i) => i.category === filter);
@@ -149,6 +150,7 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
           </button>
         ))}
         {!readOnly && <button className={`tool ${filter === 'wishlist' ? 'on' : ''}`} onClick={() => setFilter('wishlist')}><Icon name="star" size={24} />Wishlist</button>}
+        {!readOnly && starter.some((i) => i.season) && <button className={`tool ${filter === 'drop' ? 'on' : ''}`} onClick={() => setFilter('drop')}><Icon name="star" size={24} />Drop</button>}
         {!readOnly && starter.length > 0 && <button className={`tool ${filter === 'starter' ? 'on' : ''}`} onClick={() => setFilter('starter')}><Icon name="sparkle" size={24} />Starter</button>}
       </div>
       {filter === 'starter' && (
@@ -160,9 +162,9 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
       )}
       <div className="addr">
         <span>Address</span>
-        <div className="field">C:\My Closet\{filter === 'all' ? '' : filter === 'starter' ? 'Starter Pack' : filter === 'wishlist' ? 'Wishlist' : catById[filter].label}</div>
+        <div className="field">C:\My Closet\{filter === 'all' ? '' : filter === 'starter' ? 'Starter Pack' : filter === 'drop' ? 'Limited Drop' : filter === 'wishlist' ? 'Wishlist' : catById[filter].label}</div>
       </div>
-      {items.length === 0 && filter !== 'starter' ? (
+      {items.length === 0 && filter !== 'starter' && filter !== 'drop' ? (
         <div className="files">
           <div className="empty">
             <Icon name="folder" size={48} />

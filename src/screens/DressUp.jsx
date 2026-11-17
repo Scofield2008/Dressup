@@ -5,6 +5,10 @@ import { useDialog } from '../components/Dialogs.jsx';
 import { ACTIONS, CATEGORIES, LINES, pick } from '../lib/constants.js';
 import { CANVAS_BGS } from '../lib/theme.js';
 import { shareImage, snapshot } from '../lib/native.js';
+import { BUILTINS } from '../lib/builtins.js';
+import { OCCASIONS, getWeather, styleOutfit, weatherLabel } from '../lib/stylist.js';
+import { themeFor, weekKey } from '../lib/weekly.js';
+import { Options } from '../components/Win.jsx';
 
 // Where each piece sits on the "Real" canvas (percent of canvas), lined up with the mannequin.
 export function defaultBox(item) {
@@ -29,29 +33,6 @@ export function defaultBox(item) {
   }
 }
 
-function styleMe(own, starter = []) {
-  const items = [...own, ...starter].filter((i) => !(i.tags || []).includes('wishlist') || Math.random() < 0.5);
-  const vibes = [...new Set(items.flatMap((i) => i.tags || []))].filter((v) => v !== 'wishlist');
-  const vibe = vibes.length && Math.random() < 0.75 ? pick(vibes) : null;
-  const pool = (cat) => {
-    const mine = own.filter((i) => i.category === cat);
-    const all = mine.length && Math.random() < 0.8 ? mine : items.filter((i) => i.category === cat);
-    const m = vibe ? all.filter((i) => i.tags?.includes(vibe)) : [];
-    return m.length ? m : all;
-  };
-  const out = [];
-  const dresses = pool('dresses'), tops = pool('tops'), bottoms = pool('bottoms');
-  if (dresses.length && (Math.random() < 0.35 || !tops.length || !bottoms.length)) out.push(pick(dresses));
-  else {
-    if (tops.length) out.push(pick(tops));
-    if (bottoms.length) out.push(pick(bottoms));
-  }
-  for (const [cat, chance] of Object.entries({ shoes: 1, outerwear: 0.4, bags: 0.5, accessories: 0.4 })) {
-    const p = pool(cat);
-    if (p.length && Math.random() < chance) out.push(pick(p));
-  }
-  return { out, vibe };
-}
 
 function Mannequin() {
   return (
@@ -84,7 +65,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
   const drag = useRef(null);
   const sayTimer = useRef(null);
 
-  const all = [...items, ...starter];
+  const all = [...items, ...BUILTINS]; // look up every piece, even out-of-season ones you already wear
   const byId = Object.fromEntries(all.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const inCat = items.filter((i) => i.category === cat);
@@ -128,11 +109,27 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
     speak(pick(n === 0 ? LINES.hello : n < 3 ? LINES.few : LINES.full), n >= 3 ? 'wow' : 'happy', n >= 3 ? 'spin' : 'jump');
   }
 
+  const [styleOpen, setStyleOpen] = useState(false);
+  const [occasion, setOccasion] = useState('any');
+  const [weather, setWeather] = useState(null);
+  const [wxState, setWxState] = useState('idle'); // idle | loading | ok | off
+
+  async function loadWeather() {
+    setWxState('loading');
+    try {
+      setWeather(await getWeather());
+      setWxState('ok');
+    } catch {
+      setWxState('off');
+    }
+  }
+
   function shuffle() {
-    const { out, vibe } = styleMe(items, starter);
+    const extraTags = occasion === 'challenge' ? themeFor(weekKey()).tags : [];
+    const { out, why } = styleOutfit(items, starter, { occasion: occasion === 'challenge' ? 'any' : occasion, weather, extraTags });
     setWearingIds(out.map((i) => i.id));
     setLayout({});
-    speak(vibe ? `A ${vibe} fit?? For me?? 😳` : pick(LINES.full), 'love', 'dance');
+    speak(why ? `Styled for ${why} ✦` : pick(LINES.full), 'love', 'dance');
   }
 
   async function save() {
@@ -204,8 +201,8 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
             </button>
           ))}
           <div className="sep" />
-          <button onClick={shuffle} aria-label="Style me" title="Style me"><Icon name="dice" size={28} /></button>
-          <button className={emoteOpen ? 'on' : ''} onClick={() => setEmoteOpen((o) => !o)} aria-label="Emotes" title="Emotes"><Icon name="heart" size={28} /></button>
+          <button className={styleOpen ? 'on' : ''} onClick={() => { setStyleOpen((o) => !o); setEmoteOpen(false); if (wxState === 'idle') loadWeather(); }} aria-label="Style me" title="Style me"><Icon name="dice" size={28} /></button>
+          <button className={emoteOpen ? 'on' : ''} onClick={() => { setEmoteOpen((o) => !o); setStyleOpen(false); }} aria-label="Emotes" title="Emotes"><Icon name="heart" size={28} /></button>
           <button onClick={() => { setWearingIds([]); setLayout({}); speak(pick(LINES.hello), 'idle'); }} aria-label="Clear" title="Clear"><Icon name="trash" size={28} /></button>
         </div>
 
@@ -278,6 +275,22 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
         <button className="b sm" onClick={() => (wearing.length ? setShareOpen(true) : notify('Put something on first!'))}><Icon name="share" size={18} /> Share</button>
         <button className="b sm pink" onClick={save}><Icon name="save" size={18} /> Save</button>
       </div>
+      {styleOpen && (
+        <div className="style-panel">
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <span className="label grow">
+              {wxState === 'ok' ? `Weather: ${weatherLabel(weather)}` : wxState === 'loading' ? 'Checking the weather…' : wxState === 'off' ? 'Weather off (allow location for weather tips)' : ''}
+            </span>
+            {wxState === 'off' && <button className="b sm" onClick={loadWeather}>Retry</button>}
+          </div>
+          <Options
+            options={[...OCCASIONS.map((o) => ({ value: o.id, label: o.label })), { value: 'challenge', label: `👑 ${themeFor(weekKey()).name}` }]}
+            value={occasion}
+            onChange={setOccasion}
+          />
+          <button className="b pink wide" onClick={shuffle}><Icon name="dice" size={18} /> Style me</button>
+        </div>
+      )}
       {emoteOpen && (
         <div className="emotes" role="group" aria-label="Emotes" style={{ flex: 'none' }}>
           {Object.entries(EMOTES).map(([id, e]) => <button key={id} className="b sm" onClick={() => doEmote(id)}>{e.label}</button>)}
@@ -290,6 +303,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
             <div className="dlg-body" style={{ display: 'grid', gap: 8 }}>
               <button className="b go wide" onClick={() => share('fit')}><Icon name="globe" size={18} /> Post to DresUp Net</button>
               <button className="b pink wide" onClick={() => share('check')}><Icon name="flame" size={18} /> Post as today's Fit Check</button>
+              <button className="b wide" onClick={() => share('challenge')}><Icon name="crown" size={18} /> Enter {themeFor(weekKey()).name}</button>
               <button className="b wide" onClick={() => share('outside')}><Icon name="share" size={18} /> Share outside (story, chats…)</button>
               <button className="b wide" onClick={() => setShareOpen(false)}>Cancel</button>
             </div>

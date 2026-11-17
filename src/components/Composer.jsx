@@ -5,8 +5,9 @@ import { Window } from './Win.jsx';
 import { db, todayKey } from '../lib/db.js';
 import { resize } from '../lib/image.js';
 import { isNative, nativePhoto } from '../lib/native.js';
+import { themeFor } from '../lib/weekly.js';
 
-export default function Composer({ initialBlob = null, initialKind = 'fit', itemIds = [], checkedToday, onClose, onPosted, notify, go }) {
+export default function Composer({ initialBlob = null, initialKind = 'fit', itemIds = [], checkedToday, onClose, onPosted, notify, go, challenge = null }) {
   const [blob, setBlob] = useState(initialBlob);
   const [url, setUrl] = useState(null);
   const [kind, setKind] = useState(checkedToday && initialKind === 'check' ? 'fit' : initialKind);
@@ -40,9 +41,9 @@ export default function Composer({ initialBlob = null, initialKind = 'fit', item
     setBusy(true);
     try {
       const img = await resize(blob, 1080, 'image/jpeg');
-      const p = await db.createPost({ blob: img, caption: caption.trim(), kind, itemIds, checkDate: todayKey() });
+      const p = await db.createPost({ blob: img, caption: caption.trim(), kind, itemIds, checkDate: todayKey(), challenge: kind === 'fit' ? challenge : null });
       onPosted(p);
-      notify(kind === 'check' ? 'Fit Check posted! Streak +1' : 'Posted to the feed ✦');
+      notify(kind === 'check' ? 'Fit Check posted! Streak +1' : challenge ? 'You entered the challenge 👑' : 'Posted to the feed ✦');
       onClose();
     } catch (e) {
       notify(e.message);
@@ -59,10 +60,11 @@ export default function Composer({ initialBlob = null, initialKind = 'fit', item
   return (
     <div className="dlg-backdrop" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(420px,100%)', display: 'flex' }}>
-        <Window title={kind === 'check' ? 'Daily Fit Check' : 'New Post'} icon={kind === 'check' ? 'flame' : 'globe'} onClose={onClose} className="dlg">
+        <Window title={kind === 'check' ? 'Daily Fit Check' : challenge ? `Enter: ${themeFor(challenge).name}` : 'New Post'} icon={kind === 'check' ? 'flame' : 'globe'} onClose={onClose} className="dlg">
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
           <input ref={camRef} type="file" accept="image/*" capture="user" hidden onChange={onFile} />
-          <div className="row" style={{ flexWrap: 'nowrap' }}>
+          {challenge && <p className="muted">👑 This post enters <b>{themeFor(challenge).name}</b>. Friends vote with reactions.</p>}
+          <div className="row" style={{ flexWrap: 'nowrap', display: challenge ? 'none' : 'flex' }}>
             <button className={`b sm grow ${kind === 'fit' ? 'go' : ''}`} onClick={() => setKind('fit')}><Icon name="globe" size={16} /> Fit post</button>
             <button className={`b sm grow ${kind === 'check' ? 'pink' : ''}`} disabled={checkedToday} onClick={() => setKind('check')}>
               <Icon name="flame" size={16} /> {checkedToday ? 'Checked in today' : 'Fit Check'}

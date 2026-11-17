@@ -1,6 +1,7 @@
 // Built-in "Starter Pack" wardrobe: drawn clothes everyone has, so you can play before snapping anything.
 // Each item gets a flat-lay SVG image, which is also used as the fabric on the character.
 import { colorName } from './image.js';
+import { activeDrops } from './weekly.js';
 
 const INK = '#2b2238';
 
@@ -50,6 +51,8 @@ function patternDef(pattern, c, c2, c3) {
       return `<pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="${c}"/><path d="M8 12 C3 8 4 3 8 4 C9 4 10 5 10 6 C10 5 11 4 12 4 C16 3 17 8 12 12 L10 14Z" fill="${c2}"/><path d="M22 26 C18 23 19 19 22 20 C23 20 23 21 23 21 C23 21 24 20 25 20 C28 19 28 23 24 26Z" fill="${c2}"/></pattern>`;
     case 'stars':
       return `<pattern id="p" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="${c}"/><path d="M8 3 L9.8 7 L14 7.4 L10.8 10 L11.8 14 L8 11.8 L4.2 14 L5.2 10 L2 7.4 L6.2 7Z" fill="${c2}"/><circle cx="23" cy="22" r="2" fill="${c2}"/></pattern>`;
+    case 'sequin':
+      return `<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${c}"/><circle cx="2.5" cy="2.5" r="2.2" fill="#fff" opacity=".55"/><circle cx="7.5" cy="7.5" r="2.2" fill="${c2}" opacity=".7"/><circle cx="7.5" cy="2.5" r="1.4" fill="#000" opacity=".15"/></pattern>`;
     case 'satin':
       return `<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
     default:
@@ -350,6 +353,24 @@ const CATALOG = [
   ['bunny-slippers', 'shoes', 'slippers', '#ffb3d1', {}, ['cozy', 'soft'], 'fluffy slippers'],
   ['raincoat', 'outerwear', 'coat', '#f2d64b', {}, ['casual'], 'yellow raincoat'],
 
+  // ── seasonal drops (only visible during their dates) ──
+  ['sequin-mini', 'dresses', 'dress', '#c9a227', { pattern: 'sequin', c2: '#fff4c2', season: 'detty-december' }, ['going out', 'luxe'], 'gold sequin mini'],
+  ['silver-sequin-top', 'tops', 'crop', '#c9ced8', { pattern: 'sequin', c2: '#ffffff', season: 'detty-december' }, ['going out', 'y2k'], 'silver sequin top'],
+  ['red-velvet-blazer', 'outerwear', 'blazer', '#8b0f24', { pattern: 'velour', season: 'detty-december' }, ['going out', 'luxe'], 'red velvet blazer'],
+  ['green-velvet-pants', 'bottoms', 'wide', '#1f5c3a', { pattern: 'velour', season: 'detty-december' }, ['going out', 'luxe'], 'green velvet trousers'],
+  ['party-kaftan', 'tops', 'kaftan', '#ffffff', { pattern: 'sequin', c2: '#e9c46a', season: 'detty-december' }, ['afro drip', 'going out'], 'white party kaftan'],
+  ['gold-heels', 'shoes', 'heels', '#d4af37', { season: 'detty-december' }, ['going out', 'luxe'], 'gold party heels'],
+  ['festive-beanie', 'accessories', 'beanie', '#c0182f', { season: 'detty-december' }, ['cozy'], 'festive beanie'],
+  ['gold-shades', 'accessories', 'heartshades', '#d4af37', { season: 'detty-december' }, ['going out', 'y2k'], 'gold heart shades'],
+  ['heart-sweater', 'tops', 'longsleeve', '#d23a3a', { pattern: 'hearts', c2: '#ffb3d1', season: 'valentine' }, ['soft', 'cozy'], 'heart sweater'],
+  ['pink-satin-dress', 'dresses', 'dress', '#ff8fbf', { pattern: 'satin', season: 'valentine' }, ['soft', 'going out'], 'pink satin dress'],
+  ['heart-skirt', 'bottoms', 'skirt', '#ffd6e8', { pattern: 'hearts', c2: '#d23a3a', season: 'valentine' }, ['soft'], 'heart mini'],
+  ['sundress', 'dresses', 'dress', '#ffe066', { pattern: 'gingham', season: 'summer' }, ['soft', 'casual'], 'yellow sundress'],
+  ['swim-shorts', 'bottoms', 'shorts', '#2d9c9c', { pattern: 'tiedye', c2: '#8fd3ff', c3: '#ffe066', season: 'summer' }, ['sporty', 'casual'], 'tie-dye swim shorts'],
+  ['naija-agbada', 'outerwear', 'agbada', '#1f8a4c', { pattern: 'asooke', c2: '#ffffff', c3: '#1f8a4c', season: 'naija-independence' }, ['afro drip', 'formal'], 'green-white agbada'],
+  ['naija-jersey', 'tops', 'tee', '#1f8a4c', { graphic: 'sleeves', number: '01', c2: '#ffffff', season: 'naija-independence' }, ['sporty', 'afro drip'], 'independence jersey'],
+  ['spooky-cardigan', 'tops', 'cardigan', '#1b1b1f', { pattern: 'stars', c2: '#f08a32', season: 'spooky' }, ['cozy'], 'spooky cardigan'],
+
   // ── costumes (original designs) ──
   ['star-captain', 'costumes', 'costume', '#2f5fd0', { costume: { type: 'hero', c1: '#2f5fd0', c2: '#d23a3a', c3: '#d23a3a', emblem: 'star' } }, ['costume', 'hero'], 'Star Captain'],
   ['night-watch', 'costumes', 'costume', '#2b2b33', { costume: { type: 'hero', c1: '#2b2b33', c2: '#f2d64b', c3: '#1b1b1f', emblem: 'moon', mask: true } }, ['costume', 'hero'], 'Night Watch'],
@@ -390,6 +411,7 @@ export const BUILTINS = CATALOG.map(([id, category, shape, color, spec, tags, la
   name: label || id.replace(/-/g, ' '),
   costume: spec.costume || null,
   draw: spec.costume ? null : { shape, color, ...spec },
+  season: spec.season || null,
   url: url({ shape, color, ...spec }),
   createdAt: 0,
 }));
@@ -399,6 +421,12 @@ export const VARIANT_PATTERNS = ['solid', 'stripes', 'plaid', 'ankara', 'kente',
 export function variantUrl(item, { color, pattern, c2, c3 }) {
   if (!item.draw) return item.url;
   return url({ ...item.draw, color, pattern: pattern === 'solid' ? undefined : pattern, c2: c2 || item.draw.c2 || '#ffffff', c3: c3 || item.draw.c3 || '#1b1b1f' });
+}
+
+// Starter pieces you can pick right now (seasonal drop pieces only show during their window).
+export function visibleStarter(d = new Date()) {
+  const live = new Set(activeDrops(d).map((x) => x.id));
+  return BUILTINS.filter((b) => !b.season || live.has(b.season));
 }
 
 export const isBuiltin = (id) => typeof id === 'string' && id.startsWith('starter-');

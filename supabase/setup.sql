@@ -95,6 +95,8 @@ create table if not exists public.posts (
 alter table public.posts alter column item_ids drop default;
 alter table public.posts alter column item_ids type text[] using item_ids::text[];
 alter table public.posts alter column item_ids set default '{}';
+alter table public.posts add column if not exists challenge text;
+create index if not exists posts_challenge_idx on public.posts (challenge) where challenge is not null;
 create index if not exists posts_feed_idx on public.posts (created_at desc);
 create index if not exists posts_user_idx on public.posts (user_id, created_at desc);
 create unique index if not exists posts_one_check_per_day on public.posts (user_id, check_date) where kind = 'check';
@@ -123,6 +125,32 @@ as $$
   select exists (select 1 from public.posts p where p.id = pid and public.can_see(p.user_id));
 $$;
 
+-- "Style My Friend": outfits you put together for a friend, from their closet
+create table if not exists public.suggestions (
+  id uuid primary key default gen_random_uuid(),
+  from_user uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  to_user uuid not null references public.profiles (id) on delete cascade,
+  item_ids text[] not null default '{}',
+  note text not null default '' check (char_length(note) <= 140),
+  created_at timestamptz not null default now()
+);
+create index if not exists suggestions_to_idx on public.suggestions (to_user, created_at desc);
+
+-- in-app notifications (written by triggers below, never directly by the app)
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  actor_id uuid references public.profiles (id) on delete cascade,
+  kind text not null check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled')),
+  post_id uuid references public.posts (id) on delete cascade,
+  suggestion_id uuid references public.suggestions (id) on delete cascade,
+  emoji text,
+  body text,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
+
 -- ───────────── security rules ─────────────
 alter table public.profiles enable row level security;
 alter table public.friendships enable row level security;
@@ -131,12 +159,14 @@ alter table public.outfits enable row level security;
 alter table public.posts enable row level security;
 alter table public.reactions enable row level security;
 alter table public.comments enable row level security;
+alter table public.suggestions enable row level security;
+alter table public.notifications enable row level security;
 
 do $$
 declare r record;
 begin
   for r in select policyname, tablename from pg_policies
-           where schemaname = 'public' and tablename in ('profiles','friendships','items','outfits','posts','reactions','comments')
+           where schemaname = 'public' and tablename in ('profiles','friendships','items','outfits','posts','reactions','comments','suggestions','notifications')
   loop
     execute format('drop policy if exists %I on public.%I', r.policyname, r.tablename);
   end loop;
@@ -172,6 +202,59 @@ create policy "comments visible" on public.comments for select to authenticated 
 create policy "comments own insert" on public.comments for insert to authenticated with check (user_id = auth.uid() and public.can_see_post(post_id));
 create policy "comments delete" on public.comments for delete to authenticated
   using (user_id = auth.uid() or exists (select 1 from public.posts p where p.id = post_id and p.user_id = auth.uid()));
+
+create policy "suggestions mine" on public.suggestions for select to authenticated using (auth.uid() in (from_user, to_user));
+create policy "suggestions send" on public.suggestions for insert to authenticated with check (from_user = auth.uid() and public.are_friends(from_user, to_user));
+create policy "suggestions remove" on public.suggestions for delete to authenticated using (auth.uid() in (from_user, to_user));
+
+create policy "notifications mine" on public.notifications for select to authenticated using (user_id = auth.uid());
+create policy "notifications mark read" on public.notifications for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "notifications clear" on public.notifications for delete to authenticated using (user_id = auth.uid());
+
+-- ───────────── notification triggers ─────────────
+create or replace function public.notify_reaction() returns trigger language plpgsql security definer set search_path = '' as $$
+declare owner uuid;
+begin
+  select user_id into owner from public.posts where id = new.post_id;
+  if owner is not null and owner <> new.user_id then
+    insert into public.notifications (user_id, actor_id, kind, post_id, emoji) values (owner, new.user_id, 'reaction', new.post_id, new.emoji);
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_reaction on public.reactions;
+create trigger on_reaction after insert on public.reactions for each row execute function public.notify_reaction();
+
+create or replace function public.notify_comment() returns trigger language plpgsql security definer set search_path = '' as $$
+declare owner uuid;
+begin
+  select user_id into owner from public.posts where id = new.post_id;
+  if owner is not null and owner <> new.user_id then
+    insert into public.notifications (user_id, actor_id, kind, post_id, body) values (owner, new.user_id, 'comment', new.post_id, left(new.body, 80));
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_comment on public.comments;
+create trigger on_comment after insert on public.comments for each row execute function public.notify_comment();
+
+create or replace function public.notify_friendship() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.notifications (user_id, actor_id, kind) values (new.addressee, new.requester, 'friend_request');
+  elsif tg_op = 'UPDATE' and new.status = 'accepted' and old.status <> 'accepted' then
+    insert into public.notifications (user_id, actor_id, kind) values (new.requester, new.addressee, 'friend_accept');
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_friendship on public.friendships;
+create trigger on_friendship after insert or update on public.friendships for each row execute function public.notify_friendship();
+
+create or replace function public.notify_suggestion() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.notifications (user_id, actor_id, kind, suggestion_id, body) values (new.to_user, new.from_user, 'styled', new.id, left(new.note, 80));
+  return new;
+end $$;
+drop trigger if exists on_suggestion on public.suggestions;
+create trigger on_suggestion after insert on public.suggestions for each row execute function public.notify_suggestion();
 
 -- ───────────── new user → profile (username made unique if taken) ─────────────
 create or replace function public.handle_new_user()
