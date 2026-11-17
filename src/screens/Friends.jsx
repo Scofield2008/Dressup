@@ -20,7 +20,7 @@ function Person({ p, children, onOpen }) {
   );
 }
 
-export function Profile({ person, me, friendship, onBack, onUnfriend, notify }) {
+export function Profile({ person, me, friendship, onBack, onUnfriend, notify, onMessage }) {
   const [tab, setTab] = useState('posts');
   const [styling, setStyling] = useState(false);
   const [items, setItems] = useState(null);
@@ -42,6 +42,7 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify }) 
           {person.mood && <span className="mood">Mood: {person.mood}</span>}
           {person.bio && <p>{person.bio}</p>}
           {(person.avatar?.badges || []).length > 0 && <div className="row">{person.avatar.badges.map((b) => <span key={b.key} className="badge-check"><Icon name="crown" size={12} /> {b.name}</span>)}</div>}
+          {friendship && onMessage && <button className="b sm go" onClick={() => onMessage(person)}><Icon name="mail" size={16} /> Message</button>}
           {friendship && <button className="b sm pink" onClick={() => setStyling(true)}><Icon name="dress" size={16} /> Style them</button>}
           {friendship && onUnfriend && (
             <button className="b sm" onClick={onUnfriend}>Unfriend</button>
@@ -59,7 +60,7 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify }) 
   );
 }
 
-export default function Friends({ me, notify, setStatus, onCounts, openPerson, clearOpenPerson }) {
+export default function Friends({ me, notify, setStatus, onCounts, openPerson, clearOpenPerson, openChat }) {
   const dialog = useDialog();
   const [tab, setTab] = useState('friends');
   const [data, setData] = useState({ friends: [], incoming: [], outgoing: [] });
@@ -115,6 +116,7 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
         me={me}
         friendship={relation(open.id) === 'friend'}
         notify={notify}
+        onMessage={openChat}
         onBack={() => setOpen(null)}
         onUnfriend={async () => {
           if (await dialog.confirm(`Unfriend @${open.username}?`, { icon: 'warn', ok: 'Unfriend' })) {

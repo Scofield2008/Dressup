@@ -136,6 +136,21 @@ create table if not exists public.suggestions (
 );
 create index if not exists suggestions_to_idx on public.suggestions (to_user, created_at desc);
 
+-- DresUp Messenger: one-to-one chats between friends
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  sender uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  recipient uuid not null references public.profiles (id) on delete cascade,
+  body text not null default '' check (char_length(body) <= 1000),
+  item_ids text[] not null default '{}',
+  read_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (sender <> recipient),
+  check (char_length(body) > 0 or cardinality(item_ids) > 0)
+);
+create index if not exists messages_pair_idx on public.messages (least(sender, recipient), greatest(sender, recipient), created_at desc);
+create index if not exists messages_unread_idx on public.messages (recipient) where read_at is null;
+
 -- in-app notifications (written by triggers below, never directly by the app)
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
@@ -161,12 +176,13 @@ alter table public.reactions enable row level security;
 alter table public.comments enable row level security;
 alter table public.suggestions enable row level security;
 alter table public.notifications enable row level security;
+alter table public.messages enable row level security;
 
 do $$
 declare r record;
 begin
   for r in select policyname, tablename from pg_policies
-           where schemaname = 'public' and tablename in ('profiles','friendships','items','outfits','posts','reactions','comments','suggestions','notifications')
+           where schemaname = 'public' and tablename in ('profiles','friendships','items','outfits','posts','reactions','comments','suggestions','notifications','messages')
   loop
     execute format('drop policy if exists %I on public.%I', r.policyname, r.tablename);
   end loop;
@@ -210,6 +226,24 @@ create policy "suggestions remove" on public.suggestions for delete to authentic
 create policy "notifications mine" on public.notifications for select to authenticated using (user_id = auth.uid());
 create policy "notifications mark read" on public.notifications for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "notifications clear" on public.notifications for delete to authenticated using (user_id = auth.uid());
+
+-- Messages: only the two people in a chat can read it; you can only message friends;
+-- the only thing a recipient can change is the "read" time; senders can unsend.
+create policy "messages mine" on public.messages for select to authenticated using (auth.uid() in (sender, recipient));
+create policy "messages send" on public.messages for insert to authenticated with check (sender = auth.uid() and public.are_friends(sender, recipient));
+create policy "messages mark read" on public.messages for update to authenticated using (recipient = auth.uid()) with check (recipient = auth.uid());
+create policy "messages unsend" on public.messages for delete to authenticated using (sender = auth.uid());
+revoke update on public.messages from authenticated;
+grant update (read_at) on public.messages to authenticated;
+
+-- live delivery (Supabase Realtime)
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages') then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
 
 -- ───────────── notification triggers ─────────────
 create or replace function public.notify_reaction() returns trigger language plpgsql security definer set search_path = '' as $$

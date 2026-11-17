@@ -501,3 +501,27 @@ textarea.field { resize: vertical; font-size: 15px; }
 .style-panel { display: grid; gap: 8px; padding: 8px; border-radius: 4px; background: var(--field); box-shadow: 0 0 0 1px var(--sh); flex: none; }
 .code-field { font-family: var(--px); font-size: 26px; letter-spacing: .4em; text-align: center; }
 .danger { color: #c0182f; }
+
+/* ─── messenger ─── */
+.me-bar { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 4px; background: var(--field); box-shadow: 0 0 0 1px var(--sh); flex: none; }
+.me-bar .chibi, .buddy .chibi, .chat-head .chibi { border-radius: 50%; background: var(--face2); box-shadow: 0 0 0 1.5px var(--dk); flex: none; }
+.buddies { display: grid; background: var(--field); box-shadow: inset 2px 2px 0 var(--sh), 0 0 0 1px var(--dk); border-radius: 2px; padding: 4px; }
+.group-title { font: 600 13px var(--px); color: var(--accent); padding: 6px 6px 2px; }
+.buddy { display: flex; gap: 8px; align-items: center; text-align: left; padding: 6px; border-radius: 4px; }
+.buddy:active, .buddy:focus-visible { background: var(--sel); color: #fff; }
+.buddy span, .chat-head span { display: grid; min-width: 0; }
+.buddy b, .chat-head b { font-size: 15px; }
+.buddy small, .chat-head small { color: var(--muted); font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #b9b6c9; box-shadow: 0 0 0 1px var(--dk); vertical-align: middle; margin-left: 4px; }
+.dot.on { background: #4fd36a; }
+.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #e8475b; color: #fff; font: 700 12px/22px var(--px); font-style: normal; text-align: center; }
+.chat { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.chat-head { display: flex; gap: 8px; align-items: center; flex: none; }
+.msgs { flex: 1; min-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--field); box-shadow: inset 2px 2px 0 var(--sh), 0 0 0 1px var(--dk); border-radius: 2px; }
+.msg { align-self: flex-start; max-width: 78%; display: grid; gap: 4px; padding: 8px 10px; border-radius: 12px 12px 12px 3px; background: var(--face); box-shadow: 0 0 0 1px var(--sh); }
+.msg.mine { align-self: flex-end; border-radius: 12px 12px 3px 12px; background: color-mix(in srgb, var(--accent) 22%, var(--field)); }
+.msg p { font-weight: 700; font-size: 15px; word-break: break-word; user-select: text; -webkit-user-select: text; }
+.msg small { color: var(--muted); font-size: 11px; font-weight: 700; display: flex; gap: 8px; }
+.msg .x { font-size: 11px; text-decoration: underline; color: var(--muted); }
+.fit-card { display: flex; gap: 6px; align-items: center; }
+.chat-input { display: flex; gap: 6px; align-items: center; flex: none; }

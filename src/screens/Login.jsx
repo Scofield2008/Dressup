@@ -136,6 +136,7 @@ export default function Login() {
           {mode === 'reset' && pwField('New password', 'new-password')}
 
           {info && <p className="muted">{info}</p>}
+          {mode === 'code' && <p className="muted" style={{ fontSize: 12 }}>Got a link instead of a code? Tap it in the email, then come back and log in.</p>}
           {error && <p className="error">{error}</p>}
 
           <button className="b go default wide" disabled={busy}>

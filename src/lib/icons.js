@@ -764,3 +764,22 @@ ICONS.costumes = [
   '................',
   '................',
 ];
+
+ICONS.mail = [
+  '................',
+  '................',
+  '.kkkkkkkkkkkkkk.',
+  '.kWkWWWWWWWWkWk.',
+  '.kWWkWWWWWWkWWk.',
+  '.kWWWkWWWWkWWWk.',
+  '.kWWWWkppkWWWWk.',
+  '.kWWWkWkkWkWWWk.',
+  '.kWWkWWWWWWkWWk.',
+  '.kWkWWWWWWWWkWk.',
+  '.kkWWWWWWWWWWkk.',
+  '.kWWWWWWWWWWWWk.',
+  '.kkkkkkkkkkkkkk.',
+  '................',
+  '................',
+  '................',
+];
