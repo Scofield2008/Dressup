@@ -173,6 +173,26 @@ const local = {
   async listNotifications() {
     return [];
   },
+  async listConversations() {
+    return [];
+  },
+  async listMessages() {
+    return [];
+  },
+  async sendMessage() {
+    throw new Error('Chat needs the cloud closet (Supabase).');
+  },
+  async markChatRead() {},
+  async unreadMessageCount() {
+    return 0;
+  },
+  async deleteMessage() {},
+  subscribeMessages() {
+    return () => {};
+  },
+  joinPresence() {
+    return () => {};
+  },
   async markNotificationsRead() {},
   async sendSuggestion() {
     throw new Error('Styling friends needs the cloud closet (Supabase).');
@@ -385,6 +405,70 @@ const cloud = {
   async listFriends() {
     return (await cloud.getFriendships()).friends.map((f) => f.profile);
   },
+  // ── messenger ──
+  async listConversations() {
+    const uid = await myId();
+    const [{ friends }, rows] = await Promise.all([
+      cloud.getFriendships(),
+      supabase.from('messages').select('id, sender, recipient, body, item_ids, read_at, created_at').order('created_at', { ascending: false }).limit(400).then(check),
+    ]);
+    const last = {};
+    const unread = {};
+    for (const m of rows) {
+      const other = m.sender === uid ? m.recipient : m.sender;
+      if (!last[other]) last[other] = fromMessageRow(m);
+      if (m.recipient === uid && !m.read_at) unread[other] = (unread[other] || 0) + 1;
+    }
+    return friends
+      .map((f) => ({ friend: f.profile, last: last[f.profile.id] || null, unread: unread[f.profile.id] || 0 }))
+      .sort((a, b) => (b.last?.createdAt || 0) - (a.last?.createdAt || 0) || a.friend.username.localeCompare(b.friend.username));
+  },
+  async listMessages(friendId) {
+    const uid = await myId();
+    const rows = check(
+      await supabase
+        .from('messages')
+        .select('id, sender, recipient, body, item_ids, read_at, created_at')
+        .or(`and(sender.eq.${uid},recipient.eq.${friendId}),and(sender.eq.${friendId},recipient.eq.${uid})`)
+        .order('created_at', { ascending: false })
+        .limit(150)
+    );
+    return rows.map(fromMessageRow).reverse();
+  },
+  async sendMessage(to, { body = '', itemIds = [] }) {
+    const uid = await myId();
+    const row = check(
+      await supabase.from('messages').insert({ sender: uid, recipient: to, body, item_ids: itemIds }).select().single()
+    );
+    return fromMessageRow(row);
+  },
+  async markChatRead(friendId) {
+    const uid = await myId();
+    await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('sender', friendId).eq('recipient', uid).is('read_at', null);
+  },
+  async unreadMessageCount() {
+    const uid = await myId();
+    const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('recipient', uid).is('read_at', null);
+    return count || 0;
+  },
+  async deleteMessage(id) {
+    check(await supabase.from('messages').delete().eq('id', id));
+  },
+  // Live: calls cb(message) whenever someone sends you a message.
+  subscribeMessages(uid, cb) {
+    const ch = supabase
+      .channel(`dm-${uid}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `recipient=eq.${uid}` }, (p) => cb(fromMessageRow(p.new)))
+      .subscribe();
+    return () => supabase.removeChannel(ch);
+  },
+  // "Online now" dots: everyone logged in shares their id on a presence channel.
+  joinPresence(uid, onChange) {
+    const ch = supabase.channel('online', { config: { presence: { key: uid } } });
+    ch.on('presence', { event: 'sync' }, () => onChange(new Set(Object.keys(ch.presenceState()))))
+      .subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ at: Date.now() }); });
+    return () => supabase.removeChannel(ch);
+  },
   // ── friends ──
   async searchUsers(q) {
     const uid = await myId();
@@ -526,6 +610,18 @@ const cloud = {
     return rows.map((r) => r.check_date);
   },
 };
+
+function fromMessageRow(r) {
+  return {
+    id: r.id,
+    sender: r.sender,
+    recipient: r.recipient,
+    body: r.body || '',
+    itemIds: r.item_ids || [],
+    read: !!r.read_at,
+    createdAt: new Date(r.created_at).getTime(),
+  };
+}
 
 function fromPostRow(r, me) {
   const reactions = emptyReactions();

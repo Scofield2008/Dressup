@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { db, isCloud } from './lib/db.js';
 import { DEFAULT_AVATAR } from './lib/constants.js';
 import { BUILTINS, visibleStarter } from './lib/builtins.js';
@@ -18,6 +18,7 @@ import Friends from './screens/Friends.jsx';
 import Feed from './screens/Feed.jsx';
 import Challenges from './screens/Challenges.jsx';
 import Inbox from './screens/Inbox.jsx';
+import Messenger, { chime } from './screens/Messenger.jsx';
 import InstallHint from './components/InstallHint.jsx';
 import Display from './screens/Display.jsx';
 import Wizard from './screens/Wizard.jsx';
@@ -52,6 +53,11 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
   const [requests, setRequests] = useState(0);
   const [unread, setUnread] = useState(0);
+  const [dmUnread, setDmUnread] = useState(0);
+  const [online, setOnline] = useState(() => new Set());
+  const [dmShare, setDmShare] = useState(null);
+  const [chatWith, setChatWith] = useState(null);
+  const winRef = useRef(null);
   const [challengeReq, setChallengeReq] = useState(null);
   const [dropShown, setDropShown] = useState(null);
   const [openPerson, setOpenPerson] = useState(null);
@@ -120,10 +126,27 @@ export default function App() {
     const poll = () => {
       db.getFriendships().then((d) => setRequests(d.incoming.length)).catch(() => {});
       db.listNotifications().then((l) => setUnread(l.filter((n) => !n.read).length)).catch(() => {});
+      db.unreadMessageCount().then(setDmUnread).catch(() => {});
     };
     poll();
     const id = setInterval(poll, 45000);
     return () => clearInterval(id);
+  }, [user?.id]);
+
+  // live chat: new messages + who's online
+  useEffect(() => { winRef.current = win; }, [win]);
+  useEffect(() => {
+    if (!isCloud || !user) return;
+    const offMsgs = db.subscribeMessages(user.id, (m) => {
+      window.dispatchEvent(new CustomEvent('dresup:dm', { detail: m }));
+      chime();
+      if (winRef.current !== 'messenger') {
+        setDmUnread((x) => x + 1);
+        notify('New message 💬 Open Messenger');
+      }
+    });
+    const offPresence = db.joinPresence(user.id, setOnline);
+    return () => { offMsgs(); offPresence(); };
   }, [user?.id]);
 
   // phone reminders: re-plan whenever you come back to the desktop
@@ -230,7 +253,7 @@ export default function App() {
         bg={bg}
         setBg={setBg}
         onSaveFit={actions.saveFit}
-        onPost={(req) => { if (req.kind === 'challenge') { setChallengeReq(req); open('challenge'); } else { setComposeRequest(req); open('feed'); } }}
+        onPost={(req) => { if (req.kind === 'dm') { setDmShare(req); open('messenger'); } else if (req.kind === 'challenge') { setChallengeReq(req); open('challenge'); } else { setComposeRequest(req); open('feed'); } }}
         go={open}
         notify={notify}
         setStatus={setStatus}
@@ -246,6 +269,24 @@ export default function App() {
         onCounts={setRequests}
         openPerson={openPerson}
         clearOpenPerson={clearOpenPerson}
+        openChat={(person) => { setChatWith(person); open('messenger'); }}
+      />
+    ),
+    messenger: (
+      <Messenger
+        me={me}
+        profile={profile}
+        online={online}
+        myItems={items}
+        wearingIds={wearingIds}
+        pendingShare={dmShare}
+        clearShare={() => setDmShare(null)}
+        openWith={chatWith}
+        clearOpenWith={() => setChatWith(null)}
+        onUnreadChange={setDmUnread}
+        onSaveProfile={saveProfile}
+        setStatus={setStatus}
+        notify={notify}
       />
     ),
     feed: (
@@ -297,7 +338,7 @@ export default function App() {
 
   return (
     <DialogProvider>
-      <Desktop avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={{ friends: requests }} />
+      <Desktop avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={{ friends: requests, messenger: dmUnread }} />
       <InstallHint />
 
       {app && (

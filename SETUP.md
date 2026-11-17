@@ -7,7 +7,7 @@ Do these steps once, in order, in the Supabase dashboard (supabase.com/dashboard
 
 ## 1. Update the database (2 min)
 **SQL Editor → New query** → paste **all** of `supabase/setup.sql` → **Run** → "Success. No rows returned".
-(Safe to re-run any time. This version makes photos private and adds "delete my account".)
+(Safe to re-run any time. This version adds Messenger, private photos and "delete my account".)
 
 ## 2. Turn the Email sign-in ON, with confirmation ON
 **Authentication → Sign In / Providers → Email**
@@ -28,7 +28,18 @@ The app asks for a code (works in the Android app *and* the website, no links to
 
 Save each one.
 
-## 4. Free email sending that actually works (Brevo, 300 emails/day, no card)
+## 4. Free email sending that actually works
+
+Supabase only lets you edit the templates in step 3 **after** this is set up, so you may need to do this first.
+
+### Option A: Gmail (easiest, 500 emails/day, no SMS needed)
+1. **myaccount.google.com → Security** → turn on **2-Step Verification**.
+2. Same page → search **App passwords** → create one called `Dres Up` → copy the 16-letter password (don't share it).
+3. Supabase → **Authentication → Emails → SMTP Settings** (or "Set up SMTP"):
+   Sender email = your Gmail · Sender name `Dres Up` · Host `smtp.gmail.com` · Port `587` ·
+   Username = your Gmail · Password = the app password → Save.
+
+### Option B: Brevo (300 emails/day; needs a phone code, which some Nigerian numbers don't receive)
 Supabase's built-in email only sends a few per hour (meant for testing).
 1. Sign up free at **brevo.com**.
 2. **Senders, Domains & Dedicated IPs → Senders → Add a sender** → use your own email
@@ -67,6 +78,8 @@ Then try **Forgot password?** once.
 - **Private photo storage**: photos are in a private bucket. The app gets short-lived signed links,
   and the database only signs links for your photos and your friends'.
 - **Notifications can't be faked**: only database triggers can create them.
+- **Private chat**: only the two people in a chat can read it, you can only message accepted
+  friends, recipients can only mark messages as read (not edit them), and senders can unsend.
 - **Delete my account**: removes the login, photos and every row (Character → Account).
 - **Log out everywhere**: signs you out on all devices.
 - The app only contains the *publishable* key; the secret key never leaves Supabase.
