@@ -283,15 +283,36 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- ───────────── photo storage ─────────────
--- Photos are viewable by link (random, unguessable names); uploads only into your own folder.
+-- ───────────── photo storage (PRIVATE) ─────────────
+-- Photos can only be loaded by you and your accepted friends (the app asks for short-lived signed links).
 insert into storage.buckets (id, name, public)
-values ('closet', 'closet', true)
-on conflict (id) do nothing;
+values ('closet', 'closet', false)
+on conflict (id) do update set public = false;
 
 drop policy if exists "closet own upload" on storage.objects;
 drop policy if exists "closet own delete" on storage.objects;
+drop policy if exists "closet visible to friends" on storage.objects;
 create policy "closet own upload" on storage.objects for insert to authenticated
   with check (bucket_id = 'closet' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "closet own delete" on storage.objects for delete to authenticated
   using (bucket_id = 'closet' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "closet visible to friends" on storage.objects for select to authenticated
+  using (bucket_id = 'closet' and public.can_see(((storage.foldername(name))[1])::uuid));
+
+-- ───────────── delete my account ─────────────
+-- Removes the login and (via cascades) profile, closet, fits, posts, comments, reactions, friendships.
+-- The app deletes your photo files first.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not signed in';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

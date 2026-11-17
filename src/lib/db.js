@@ -64,6 +64,10 @@ const local = {
   onAuthChange() {
     return () => {};
   },
+  async deleteAccount() {
+    indexedDB.deleteDatabase('dresup');
+    dbPromise = null;
+  },
   async listItems() {
     const all = (await run('items', 'readonly', (s) => s.getAll())) || [];
     return all.sort((a, b) => b.createdAt - a.createdAt).map(localItem);
@@ -196,7 +200,25 @@ function localPost(r, me) {
 
 /* ───────────────────────── cloud (Supabase) ───────────────────────── */
 
-const publicUrl = (path) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+// Photos live in a PRIVATE bucket. The app asks Supabase for signed links that expire,
+// and Supabase only hands them out for your own photos and your friends' photos.
+const signed = new Map(); // path -> { url, exp }
+const SIGN_FOR = 60 * 60 * 24 * 7; // seconds
+const publicUrl = (path) => signed.get(path)?.url || '';
+async function signPaths(paths) {
+  const now = Date.now();
+  const need = [...new Set(paths)].filter((p) => p && !(signed.get(p)?.exp > now + 3600 * 1000));
+  for (let i = 0; i < need.length; i += 100) {
+    const chunk = need.slice(i, i + 100);
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(chunk, SIGN_FOR);
+    if (error) throw new Error(error.message);
+    for (const d of data || []) if (d.signedUrl) signed.set(d.path, { url: d.signedUrl, exp: now + SIGN_FOR * 1000 });
+  }
+}
+async function withUrls(list) {
+  await signPaths(list.map((x) => x.imagePath));
+  return list.map((x) => ({ ...x, url: publicUrl(x.imagePath) }));
+}
 const fromItemRow = (r) => ({
   id: r.id,
   userId: r.user_id,
@@ -241,29 +263,63 @@ const cloud = {
     );
     return () => data.subscription.unsubscribe();
   },
+  // Sign-up sends a 6-digit code by email; the account works once the code is entered.
   async signUp({ email, password, username }) {
     const data = check(
       await supabase.auth.signUp({ email, password, options: { data: { username } } })
     );
-    if (!data.session) {
-      throw new Error(
-        'Account made, but Supabase wants you to confirm your email first. Check your inbox (or turn off "Confirm email" in Supabase — see SETUP.md).'
-      );
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error('That email already has an account. Log in instead (or use "Forgot password").');
     }
-    await cloud.saveProfile({ username, avatar: { name: username } });
+    return { needsCode: !data.session };
   },
   async signIn({ email, password }) {
-    check(await supabase.auth.signInWithPassword({ email, password }));
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      const e = new Error(error.code === 'email_not_confirmed' ? 'Confirm your email first. We sent you a code.' : error.code === 'invalid_credentials' ? 'Wrong email or password.' : error.message);
+      e.code = error.code;
+      throw e;
+    }
   },
-  async signOut() {
-    await supabase.auth.signOut();
+  async verifyCode(email, code, purpose = 'signup') {
+    const token = code.replace(/\s/g, '');
+    if (purpose === 'recovery') {
+      check(await supabase.auth.verifyOtp({ email, token, type: 'recovery' }));
+      return;
+    }
+    let r = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+    if (r.error) r = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
+    if (r.error) throw new Error(/expired|invalid/i.test(r.error.message) ? 'That code is wrong or expired. Tap "Send a new code".' : r.error.message);
+  },
+  async resendCode(email) {
+    check(await supabase.auth.resend({ type: 'signup', email }));
+  },
+  async sendPasswordReset(email) {
+    check(await supabase.auth.resetPasswordForEmail(email));
+  },
+  async setNewPassword(password) {
+    check(await supabase.auth.updateUser({ password }));
+  },
+  async signOut(everywhere = false) {
+    await supabase.auth.signOut({ scope: everywhere ? 'global' : 'local' });
+  },
+  // Deletes your photos, then your account + all rows (database cascades).
+  async deleteAccount() {
+    const uid = await myId();
+    for (const folder of [`${uid}/posts`, uid]) {
+      const { data } = await supabase.storage.from(BUCKET).list(folder, { limit: 1000 });
+      const files = (data || []).filter((f) => f.id).map((f) => `${folder}/${f.name}`);
+      for (let i = 0; i < files.length; i += 100) await supabase.storage.from(BUCKET).remove(files.slice(i, i + 100));
+    }
+    check(await supabase.rpc('delete_my_account'));
+    await supabase.auth.signOut({ scope: 'local' });
   },
   async listItems(userId) {
     const uid = userId || (await myId());
     const rows = check(
       await supabase.from('items').select('*').eq('user_id', uid).order('created_at', { ascending: false })
     );
-    return rows.map(fromItemRow);
+    return withUrls(rows.map(fromItemRow));
   },
   async addItem({ blob, category, shape, color, colorName, tags }) {
     const uid = await myId();
@@ -278,7 +334,7 @@ const cloud = {
         .select()
         .single()
     );
-    return fromItemRow(row);
+    return (await withUrls([fromItemRow(row)]))[0];
   },
   async updateItem(item, { category, shape, color, colorName, tags }) {
     const row = check(
@@ -289,7 +345,7 @@ const cloud = {
         .select()
         .single()
     );
-    return fromItemRow(row);
+    return (await withUrls([fromItemRow(row)]))[0];
   },
   async deleteItem(item) {
     check(await supabase.from('items').delete().eq('id', item.id));
@@ -417,7 +473,7 @@ const cloud = {
     if (before) q = q.lt('created_at', new Date(before).toISOString());
     if (userId) q = q.eq('user_id', userId);
     if (challenge) q = q.eq('challenge', challenge);
-    return check(await q).map((r) => fromPostRow(r, uid));
+    return withUrls(check(await q).map((r) => fromPostRow(r, uid)));
   },
   async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
     const uid = await myId();
@@ -433,7 +489,7 @@ const cloud = {
       await supabase.storage.from(BUCKET).remove([path]);
       throw new Error(error.code === '23505' ? "You already posted today's Fit Check!" : error.message);
     }
-    return fromPostRow({ ...data, reactions: [], comments: [{ count: 0 }] }, uid);
+    return (await withUrls([fromPostRow({ ...data, reactions: [], comments: [{ count: 0 }] }, uid)]))[0];
   },
   async deletePost(post) {
     check(await supabase.from('posts').delete().eq('id', post.id));

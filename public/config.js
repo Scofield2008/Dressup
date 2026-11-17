@@ -1,10 +1,8 @@
 // ─── Dres Up settings ──────────────────────────────────────────────
-// Paste your Supabase details between the quotes.
-// Find them in Supabase: Project Settings → API (or "Connect" button).
-//   SUPABASE_URL  looks like  https://abcdefghijk.supabase.co
-//   SUPABASE_KEY  is the "anon" / "publishable" key (safe to put here)
-// Leave them empty and the app keeps everything on each phone only.
+// Supabase project (Project Settings → API / Connect).
+// The publishable key is meant to be public; the database rules protect the data.
+// Never put a "secret" / "service_role" key here.
 window.DRESUP_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_KEY: "",
+  SUPABASE_URL: "https://tjgrnuzyalokhxgmrahf.supabase.co",
+  SUPABASE_KEY: "sb_publishable_2L2tnNMadsOjdiqqLwxw3g_mMOX-SLc",
 };
