@@ -57,7 +57,7 @@ export default function MysteryBox({ profile, onSaveProfile, onWear, notify }) {
           prize ? (
             <div className={`prize ${prize.rare}`}>
               <span className="rarity">{prize.rare === 'legendary' ? '★ LEGENDARY ★' : 'RARE'}</span>
-              <img src={prize.url} alt={prize.name} />
+              <img loading="lazy" decoding="async" src={prize.url} alt={prize.name} />
               <b>{prize.name}</b>
               <Chibi avatar={profile.avatar} wearing={[prize]} size={90} emote="cheer" />
               <button className="b pink" onClick={() => onWear(prize)}><Icon name="dress" size={18} /> Wear it now</button>
@@ -77,7 +77,7 @@ export default function MysteryBox({ profile, onSaveProfile, onWear, notify }) {
         <div className="files">
           {pool.filter((p) => unlocked.includes(p.id)).map((p) => (
             <button key={p.id} className="file" onClick={() => onWear(p)}>
-              <div className="thumb"><img src={p.url} alt="" /></div>
+              <div className="thumb"><img loading="lazy" decoding="async" src={p.url} alt="" /></div>
               <span>{p.rare === 'legendary' ? '★ ' : ''}{p.name}</span>
             </button>
           ))}

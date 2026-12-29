@@ -208,7 +208,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
         <div className="picker">
           {inCat.map((item) => (
             <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)}>
-              <img src={item.url} alt={item.shape || item.category} />
+              <img loading="lazy" decoding="async" src={item.url} alt={item.shape || item.category} />
               {(item.tags || []).includes('wishlist') && <i className="wish" title="Wishlist"><Icon name="star" size={14} /></i>}
             </button>
           ))}
@@ -216,7 +216,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
           {starterInCat.length > 0 && <span className="pick-label">Starter</span>}
           {starterInCat.map((item) => (
             <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)} title={item.name}>
-              <img src={item.url} alt={item.name} />
+              <img loading="lazy" decoding="async" src={item.url} alt={item.name} />
             </button>
           ))}
         </div>
@@ -248,7 +248,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
                     style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, zIndex: b.z }}
                     onPointerDown={(e) => down(e, item, 'move')}
                   >
-                    <img src={item.url} alt={item.category} draggable={false} />
+                    <img loading="lazy" decoding="async" src={item.url} alt={item.category} draggable={false} />
                     {sel === item.id && <span className="handle" onPointerDown={(e) => down(e, item, 'resize')} />}
                   </div>
                 );

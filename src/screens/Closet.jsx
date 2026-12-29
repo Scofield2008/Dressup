@@ -70,7 +70,7 @@ function Properties({ item, onClose, onUpdate, onDelete, onWear, onAdd, readOnly
     <div className="dlg-backdrop" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: 'min(420px,100%)', maxHeight: '100%', display: 'flex' }}>
         <Window title={`${fileName(item)} Properties`} icon="tops" onClose={onClose} className="dlg" bodyClass="">
-          <div className="preview-box"><img src={item.url} alt="" /></div>
+          <div className="preview-box"><img loading="lazy" decoding="async" src={item.url} alt="" /></div>
           {readOnly ? (
             <>
               <p className="muted" style={{ textTransform: 'capitalize' }}>{item.builtin ? 'Starter pack · ' : ''}{item.category} · {item.shape} · {item.colorName} {item.tags?.length ? `· ${item.tags.join(', ')}` : ''}</p>
@@ -121,7 +121,7 @@ export function Files({ items, onOpen }) {
     <div className="files">
       {items.map((item) => (
         <button key={item.id} className="file" onClick={() => onOpen(item)}>
-          <div className="thumb"><img src={item.url} alt="" loading="lazy" /></div>
+          <div className="thumb"><img loading="lazy" decoding="async" src={item.url} alt="" loading="lazy" /></div>
           <span>{fileName(item)}</span>
         </button>
       ))}

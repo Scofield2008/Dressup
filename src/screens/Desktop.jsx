@@ -22,9 +22,9 @@ export const APPS = [
   { id: 'inbox', icon: 'chat', label: 'Notifications', file: 'Notifications', hidden: true },
 ];
 
-export default function Desktop({ avatar, wearing, items, open, dark, badges = {}, seasonal = true }) {
+export default function Desktop({ avatar, wearing, items, open, dark, badges = {}, seasonal = true, covered = false }) {
   return (
-    <div className={`desktop ${dark ? 'desk-dark' : ''}`}>
+    <div className={`desktop ${dark ? 'desk-dark' : ''} ${covered ? 'covered' : ''}`}>
       <Season on={seasonal} />
       <div className="desk-icons">
         {APPS.filter((a) => !a.hidden).map((a) => (
@@ -35,7 +35,7 @@ export default function Desktop({ avatar, wearing, items, open, dark, badges = {
           </button>
         ))}
       </div>
-      <Pet avatar={avatar} wearing={wearing} greeting={items.length ? pick(LINES.hello) : pick(LINES.empty)} />
+      <Pet paused={covered} avatar={avatar} wearing={wearing} greeting={items.length ? pick(LINES.hello) : pick(LINES.empty)} />
     </div>
   );
 }
