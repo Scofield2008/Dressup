@@ -675,6 +675,48 @@ function Accessory({ item, uid }) {
           <path d="M94 100 L106 100" stroke={c} strokeWidth="4" />
         </g>
       );
+    case 'cateye': {
+      const L = item.draw?.c3 || 'rgba(60,40,80,.18)';
+      const e = (x, m) => `M${x - 16 * m} 94 Q${x - 6 * m} 88 ${x + 14 * m} 88 L${x + 20 * m} 84 Q${x + 18 * m} 108 ${x + 2 * m} 112 Q${x - 14 * m} 112 ${x - 16 * m} 94 Z`;
+      return (
+        <g {...sw} strokeWidth="2">
+          <path d={e(78, -1)} fill={L} stroke={c} strokeWidth="4" opacity=".95" />
+          <path d={e(122, 1)} fill={L} stroke={c} strokeWidth="4" opacity=".95" />
+          <path d="M94 98 Q100 94 106 98" stroke={c} strokeWidth="3.4" fill="none" />
+        </g>
+      );
+    }
+    case 'squareframes':
+    case 'ovalframes': {
+      const L = item.draw?.c3 || 'rgba(60,40,80,.14)';
+      const sq = item.shape === 'squareframes';
+      return (
+        <g fill={L}>
+          {sq ? <><rect x="60" y="89" width="35" height="26" rx="3" stroke={c} strokeWidth="5" /><rect x="105" y="89" width="35" height="26" rx="3" stroke={c} strokeWidth="5" /></>
+            : <><ellipse cx="78" cy="102" rx="15" ry="10" stroke={c} strokeWidth="2.4" /><ellipse cx="122" cy="102" rx="15" ry="10" stroke={c} strokeWidth="2.4" /></>}
+          <path d={sq ? 'M95 99 L105 99' : 'M93 100 Q100 96 107 100'} stroke={c} strokeWidth={sq ? 4 : 2.2} fill="none" />
+        </g>
+      );
+    }
+    case 'shield':
+      return (
+        <g {...sw} strokeWidth="2.2">
+          <path d="M50 96 Q100 80 150 96 Q148 114 128 114 Q110 114 100 106 Q90 114 72 114 Q52 114 50 96 Z" fill={item.draw?.c3 || c} opacity=".92" />
+          <path d="M60 96 Q100 86 140 96" stroke="rgba(255,255,255,.6)" strokeWidth="2.6" fill="none" />
+        </g>
+      );
+    case 'aviator': {
+      const L = item.draw?.c3 || '#3a2a4a';
+      const d = (x) => `M${x - 17} 92 L${x + 17} 92 Q${x + 18} 116 ${x} 117 Q${x - 18} 116 ${x - 17} 92 Z`;
+      return (
+        <g>
+          <path d={d(78)} fill={L} opacity=".88" stroke={c} strokeWidth="2.6" strokeLinejoin="round" />
+          <path d={d(122)} fill={L} opacity=".88" stroke={c} strokeWidth="2.6" strokeLinejoin="round" />
+          <path d="M95 94 Q100 91 105 94 M95 90 L105 90" stroke={c} strokeWidth="2.4" fill="none" />
+          <path d="M66 98 L76 96" stroke="rgba(255,255,255,.55)" strokeWidth="2.4" strokeLinecap="round" />
+        </g>
+      );
+    }
     case 'wireglasses':
       return (
         <g fill="rgba(255,255,255,.12)">

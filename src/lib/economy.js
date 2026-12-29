@@ -97,6 +97,7 @@ export const BOUTIQUES = [
   { id: 'draft', name: 'Rough Draft', blurb: 'Luxury grunge: distressed leather, tartan and silver.', color: '#d9dde3', ink: '#1b1b1f' },
   { id: 'obliq', name: 'HAUS OBLIQ', blurb: 'Oversized, deconstructed, a little strange. Luxury that looks like it lost a fight.', color: '#e3e3e6', ink: '#1b1b1f' },
   { id: 'fiorelli', name: 'Casa Fiorelli', blurb: 'Italian maximalism: florals, brocade, velvet and our own linked-ring monogram.', color: '#e9dcc0', ink: '#2f5a3a' },
+  { id: 'frames', name: 'Frame Theory', blurb: 'Eyewear: cat-eyes, 90s ovals, bold squares, shields and big aviators, with tinted lenses.', color: '#e0f0ff', ink: '#24305e' },
   { id: 'riff', name: 'Riff & Roll', blurb: 'Guitars, keytars, decks and mics. Gear to hold in every photo.', color: '#ffe0d1', ink: '#a8331b' },
   { id: 'home', name: 'Home & Co.', blurb: 'Wallpaper, floors and furniture for your room.', color: '#d8f3e6', ink: '#2a6b4a' },
 ];

@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.9.0',
+    title: "What's new in DressUp 1.9",
+    items: [
+      ['mall', 'Frame Theory', 'A new eyewear shop: cat-eyes, 90s ovals, bold squares, shield shades and big aviators, with tinted lenses.'],
+      ['tops', 'Polos, henleys and more', 'Henleys, striped and knit polos, a rugby shirt, quarter-zips, a Napoleon jacket, faux fur and butter yellow everything.'],
+      ['star', 'Trend looks', 'Office Siren, Gorpcore, Blokette, Butter Season and Preppy Polo in Icon Collections → Aesthetics.'],
+    ],
+  },
+  {
     version: '1.8.0',
     title: "What's new in DressUp 1.8",
     items: [

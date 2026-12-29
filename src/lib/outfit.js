@@ -5,7 +5,7 @@
 const HATS = ['cap', 'beanie', 'bucket', 'beret', 'gele', 'fila', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap', 'ushanka', 'fedora', 'tophat', 'cowboyhat', 'visor', 'headwrap', 'crown', 'tiara', 'catears', 'newsboy'];
 // pieces in the same group can't be worn together
 const GROUPS = {
-  accessories: [HATS, ['glasses', 'heartshades', 'wireglasses'], ['tie', 'bowtie'], ['headphones'], ['scarf'], ['halo']],
+  accessories: [HATS, ['glasses', 'heartshades', 'wireglasses', 'cateye', 'squareframes', 'ovalframes', 'shield', 'aviator'], ['tie', 'bowtie'], ['headphones'], ['scarf'], ['halo']],
   jewelry: [['hoops', 'studs', 'drops'], ['nosering'], ['grillz'], ['watch']],
   // tights or socks, plus leg warmers over them
   legwear: [['tights', 'fishnets', 'kneesocks'], ['legwarmers']],

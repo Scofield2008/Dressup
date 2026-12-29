@@ -149,6 +149,10 @@ const SHAPES = {
   chunky: { w: 230, h: 120, d: 'M10 64 Q12 30 42 26 L80 22 Q96 50 132 58 L196 70 Q222 76 220 94 L220 98 L10 98 Z', extra: `<path d="M8 84 L222 84 L222 112 L8 112 Z" fill="#f5f5f2" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M8 98 L222 98" stroke="#c9b6ff" stroke-width="5"/>` + line('M84 34 L100 30 M92 42 L108 38 M100 50 L116 46', INK, 2.5) + `<path d="M30 40 Q60 60 70 70" stroke="#fff" stroke-width="6" fill="none" opacity=".5"/>` },
   platform: { w: 180, h: 210, d: 'M40 4 L112 4 L114 126 Q170 136 176 170 L176 180 L36 180 Z', extra: `<path d="M30 178 L180 178 L180 206 L30 206 Z" fill="#1b1b1f" stroke="${INK}" stroke-width="3"/>` + [24, 44, 64, 84, 104].map((y) => `<circle cx="104" cy="${y}" r="2.4" fill="#ccc"/>`).join('') },
   flats: { w: 200, h: 90, d: 'M8 60 Q20 34 70 40 Q140 46 190 62 Q198 74 186 80 L20 80 Q6 76 8 60 Z', extra: `<path d="M60 44 l-12 -8 l2 14 z M60 44 l12 -8 l-2 14 z" fill="#fff" stroke="${INK}" stroke-width="2"/>` },
+  henley: { w: 200, h: 190, d: 'M60 10 L80 4 Q100 22 120 4 L140 10 L172 30 L198 170 L172 178 L150 84 L150 186 L50 186 L50 84 L28 178 L2 170 L28 30 Z', extra: line('M80 4 Q100 22 120 4') + line('M100 16 L100 62', INK, 2.4) + [26, 40, 54].map((y) => `<circle cx="100" cy="${y}" r="3.6" fill="#fbf6ea" stroke="${INK}" stroke-width="1.6"/>`).join('') },
+  quarterzip: { w: 200, h: 194, d: 'M64 16 L74 2 L126 2 L136 16 L172 34 L198 174 L172 182 L150 88 L150 190 L50 190 L50 88 L28 182 L2 174 L28 34 Z', extra: line('M74 2 L126 2', INK, 2.5) + line('M100 2 L100 64', '#c9ced8', 4) + `<rect x="95" y="58" width="10" height="14" rx="2" fill="#c9ced8" stroke="${INK}" stroke-width="2"/>` },
+  rugby: { w: 200, h: 190, d: 'M60 10 L80 4 L100 18 L120 4 L140 10 L172 30 L198 170 L172 178 L150 84 L150 186 L50 186 L50 84 L28 178 L2 170 L28 30 Z', extra: `<path d="M80 4 L88 28 L100 18 L112 28 L120 4" fill="#fbf6ea" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>` + line('M100 18 L100 50', INK, 2.4) },
+  fringebag: { w: 200, h: 190, d: 'M30 60 Q30 46 46 46 L154 46 Q170 46 170 60 L170 130 L30 130 Z', extra: line('M44 48 Q100 -34 156 48', INK, 6) + Array.from({ length: 15 }, (_, i) => `<path d="M${36 + i * 9} 130 L${34 + i * 9} 184" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`).join('') + `<path d="M30 60 Q30 46 46 46 L154 46 Q170 46 170 60 L170 92 L30 92 Z" fill="#000" opacity=".14"/>` },
   padlock: { w: 200, h: 180, d: 'M30 70 L170 70 L182 172 L18 172 Z', extra: line('M68 70 Q68 26 100 26 Q132 26 132 70', INK, 7) + `<path d="M26 70 L174 70 L168 106 L32 106 Z" fill="#000" opacity=".16" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>` + line('M62 72 L62 116 M138 72 L138 116', INK, 5) + `<path d="M92 112 Q92 100 100 100 Q108 100 108 112" fill="none" stroke="#e9c46a" stroke-width="4"/><rect x="86" y="110" width="28" height="22" rx="3" fill="#e9c46a" stroke="${INK}" stroke-width="2.5"/><circle cx="100" cy="121" r="3" fill="${INK}"/>` },
   microbag: { w: 200, h: 180, d: 'M68 104 L132 104 L136 166 L64 166 Z', extra: line('M80 104 Q80 70 100 70 Q120 70 120 104', INK, 4) + `<path d="M66 104 L134 104 L132 124 L68 124 Z" fill="#000" opacity=".16"/><circle cx="100" cy="126" r="4" fill="#e9c46a" stroke="${INK}" stroke-width="1.5"/>` },
   saddle: { w: 200, h: 176, d: 'M30 62 L170 62 Q190 124 152 162 Q100 180 48 162 Q10 124 30 62 Z', extra: line('M40 64 Q100 -24 160 64', INK, 6) + `<path d="M30 62 L170 62 Q168 112 100 120 Q32 112 30 62 Z" fill="#000" opacity=".15" stroke="${INK}" stroke-width="2.5"/><rect x="90" y="108" width="20" height="16" rx="3" fill="#e9c46a" stroke="${INK}" stroke-width="2"/>` },
@@ -223,6 +227,15 @@ const SHAPES = {
   catears: { w: 210, h: 110, d: 'M20 100 L28 10 L92 70 Z M190 100 L182 10 L118 70 Z', extra: `<path d="M34 84 L38 34 L74 70 Z M176 84 L172 34 L136 70 Z" fill="#ffb3d1"/>` + line('M20 100 Q105 70 190 100', INK, 6) },
 };
 
+// eyewear thumbnails (the character draws its own in Chibi.jsx); lens = tint colour
+const EYEWEAR = {
+  cateye: (c, lens = 'rgba(60,40,80,.2)') => [[52, -1], [158, 1]].map(([x, m]) => `<path d="M${x - 40 * m} 34 Q${x - 14 * m} 20 ${x + 34 * m} 18 L${x + 50 * m} 8 Q${x + 44 * m} 70 ${x + 4 * m} 78 Q${x - 34 * m} 78 ${x - 40 * m} 34 Z" fill="${lens}" stroke="${c}" stroke-width="9" stroke-linejoin="round"/>`).join('') + `<path d="M92 38 Q105 28 118 38" fill="none" stroke="${c}" stroke-width="7"/>`,
+  squareframes: (c, lens = 'rgba(60,40,80,.16)') => `<rect x="14" y="14" width="78" height="60" rx="6" fill="${lens}" stroke="${c}" stroke-width="11"/><rect x="118" y="14" width="78" height="60" rx="6" fill="${lens}" stroke="${c}" stroke-width="11"/><path d="M92 36 L118 36" stroke="${c}" stroke-width="9"/>`,
+  ovalframes: (c, lens = 'rgba(60,40,80,.14)') => `<ellipse cx="54" cy="45" rx="40" ry="26" fill="${lens}" stroke="${c}" stroke-width="5"/><ellipse cx="156" cy="45" rx="40" ry="26" fill="${lens}" stroke="${c}" stroke-width="5"/><path d="M94 42 Q105 34 116 42" fill="none" stroke="${c}" stroke-width="5"/>`,
+  shield: (c, lens) => `<path d="M6 34 Q105 -6 204 34 Q200 80 158 80 Q122 80 105 60 Q88 80 52 80 Q10 80 6 34 Z" fill="${lens || c}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M28 32 Q105 6 182 32" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/>`,
+  aviator: (c, lens = '#3a2a4a') => [54, 156].map((x) => `<path d="M${x - 44} 12 L${x + 44} 12 Q${x + 46} 80 ${x} 82 Q${x - 46} 80 ${x - 44} 12 Z" fill="${lens}" opacity=".9" stroke="${c}" stroke-width="6" stroke-linejoin="round"/>`).join('') + `<path d="M98 18 Q105 12 112 18 M98 8 L112 8" fill="none" stroke="${c}" stroke-width="5"/><path d="M24 30 L46 24" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>`,
+};
+
 function draw(spec) {
   const { shape, color, pattern, c2 = '#ffffff', c3 = '#1b1b1f', graphic, number } = spec;
   const S = SHAPES[shape] || SHAPES.tee;
@@ -253,6 +266,7 @@ function draw(spec) {
     for (let i = 0; i <= 20; i++) { const t = i / 20; const x = 14 + t * 202; const y = 24 + Math.sin(t * Math.PI) * 50; links.push(`<ellipse cx="${x}" cy="${y}" rx="7" ry="4.5" fill="none" stroke="${color}" stroke-width="4" transform="rotate(${(t - 0.5) * 70} ${x} ${y})"/>`); }
     return svg(230, 120, links.join('') + `<path d="M160 70 L164 106" stroke="${color}" stroke-width="4" stroke-dasharray="5 3"/><circle cx="165" cy="110" r="7" fill="${color}" stroke="${INK}" stroke-width="2.5"/>`);
   }
+  if (EYEWEAR[shape]) return svg(210, 90, EYEWEAR[shape](color, spec.c3));
   if (shape === 'wireglasses') {
     return svg(210, 80, `<circle cx="62" cy="42" r="30" fill="rgba(200,230,255,.25)" stroke="${color}" stroke-width="5"/><circle cx="148" cy="42" r="30" fill="rgba(200,230,255,.25)" stroke="${color}" stroke-width="5"/><path d="M92 38 Q105 28 118 38 M32 36 L4 28 M178 36 L206 28" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`);
   }
@@ -264,6 +278,7 @@ function draw(spec) {
     return svg(160, 200, `<path d="M30 4 L80 110 L130 4" fill="none" stroke="${color}" stroke-width="12" stroke-linejoin="round"/><rect x="50" y="110" width="60" height="84" rx="6" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="50" y="110" width="60" height="18" rx="6" fill="${color}"/><circle cx="80" cy="152" r="14" fill="#c9b6ff" stroke="${INK}" stroke-width="2"/><path d="M62 180 L98 180" stroke="${INK}" stroke-width="3"/>`);
   }
   let body = part(S.d, fill) + (S.extra || '');
+  if (graphic === 'napoleon') body += `<path d="M84 6 L105 30 L126 6" fill="none" stroke="#e9c46a" stroke-width="4"/>` + [56, 82, 108, 134].map((y) => `<circle cx="88" cy="${y}" r="4.5" fill="#e9c46a" stroke="${INK}" stroke-width="1.5"/><circle cx="122" cy="${y}" r="4.5" fill="#e9c46a" stroke="${INK}" stroke-width="1.5"/>`).join('') + line('M30 170 L8 166 M180 170 L202 166', '#e9c46a', 5);
   if (graphic === 'sailor') body += `<path d="M64 8 L100 58 L136 8 L164 26 L152 52 L118 48 L100 70 L82 48 L48 52 L36 26 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 34 L80 42 M156 34 L120 42" stroke="#fff" stroke-width="3"/><path d="M90 56 L110 56 L116 84 L100 74 L84 84 Z" fill="${c3}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
   if (graphic === 'code') body += `<text x="100" y="${S.h > 150 ? 110 : 84}" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="34" fill="${c2}" stroke="${INK}" stroke-width="1">&lt;/&gt;</text>`;
   if (graphic === 'dumbbell') body += `<g transform="translate(100 ${S.h > 150 ? 100 : 76})" stroke="${INK}" stroke-width="2.5"><path d="M-22 0 H22" stroke="${c2}" stroke-width="5"/><rect x="-32" y="-12" width="10" height="24" rx="2" fill="${c2}"/><rect x="22" y="-12" width="10" height="24" rx="2" fill="${c2}"/></g>`;
@@ -857,6 +872,41 @@ const CATALOG = [
   ['riff-pro-deck', 'props', 'skateboard', '#1b1b1f', { c2: '#5fe0ff', shop: 'riff', price: 360 }, ['skater', 'grunge'], 'pro skate deck'],
   ['riff-racket', 'props', 'racket', '#9be36a', { shop: 'riff', price: 220 }, ['sporty'], 'tennis racket'],
   ['oyin-aso-ebi-fan', 'props', 'handfan', '#d4a017', { c2: '#7a1f3d', shop: 'oyin', price: 240 }, ['afro drip', 'formal'], 'aso-ebi hand fan'],
+  // ─── trend drop: eyewear, polos, henleys and what's big right now ───
+  ['gold-oval-frames', 'accessories', 'ovalframes', '#c9a24a', {}, ['vintage', 'indie', 'office siren'], '90s oval frames'],
+  ['black-square-frames', 'accessories', 'squareframes', '#1b1b1f', {}, ['tech', 'career', 'office siren'], 'bold square frames'],
+  ['brown-aviators', 'accessories', 'aviator', '#c9a24a', { c3: '#6b4226' }, ['vintage', 'street'], 'big aviators'],
+  ['frames-black-cateye', 'accessories', 'cateye', '#1b1b1f', { shop: 'frames', price: 260 }, ['office siren', 'luxe', 'vintage'], 'black cat-eye'],
+  ['frames-tort-cateye', 'accessories', 'cateye', '#7a4a2c', { c3: 'rgba(122,74,44,.35)', shop: 'frames', price: 280 }, ['vintage', 'luxe'], 'tortoise cat-eye'],
+  ['frames-red-cateye', 'accessories', 'cateye', '#d23a3a', { c3: 'rgba(40,20,30,.7)', shop: 'frames', price: 300 }, ['going out', 'coquette'], 'red cat-eye shades'],
+  ['frames-rose-oval', 'accessories', 'ovalframes', '#c9ced8', { c3: 'rgba(255,143,191,.5)', shop: 'frames', price: 220 }, ['y2k', 'soft'], 'rose-tint ovals'],
+  ['frames-espresso-oval', 'accessories', 'ovalframes', '#4a2c1a', { c3: 'rgba(74,44,26,.6)', shop: 'frames', price: 220 }, ['vintage', 'old money'], 'espresso ovals'],
+  ['frames-clear-square', 'accessories', 'squareframes', '#dfe6ee', { shop: 'frames', price: 200 }, ['tech', 'indie'], 'clear square frames'],
+  ['frames-chrome-shield', 'accessories', 'shield', '#c9ced8', { c3: '#9aa6c4', shop: 'frames', price: 380 }, ['street', 'luxe', 'y2k'], 'chrome shield shades'],
+  ['frames-rainbow-shield', 'accessories', 'shield', '#ff8fbf', { c3: '#b98cff', shop: 'frames', price: 360 }, ['y2k', 'going out'], 'rainbow shield shades'],
+  ['frames-olive-aviator', 'accessories', 'aviator', '#1b1b1f', { c3: '#4f6b3a', shop: 'frames', price: 320 }, ['street', 'vintage'], 'olive-lens aviators'],
+  ['frames-blue-aviator', 'accessories', 'aviator', '#c9ced8', { c3: '#3a6fc4', shop: 'frames', price: 320 }, ['sporty', 'going out'], 'blue mirror aviators'],
+  ['white-henley', 'tops', 'henley', '#fbf6ea', {}, ['casual', 'old money'], 'white henley'],
+  ['sage-henley', 'tops', 'henley', '#9cab8a', {}, ['casual', 'indie'], 'sage henley'],
+  ['black-henley', 'tops', 'henley', '#1b1b1f', {}, ['casual', 'grunge'], 'black henley'],
+  ['stripe-polo', 'tops', 'polo', '#24305e', { pattern: 'stripes', c2: '#fbf6ea' }, ['preppy', 'casual'], 'striped polo'],
+  ['butter-polo', 'tops', 'polo', '#f6e7a1', {}, ['preppy', 'soft'], 'butter yellow polo'],
+  ['navy-rugby', 'tops', 'rugby', '#24305e', { pattern: 'stripes', c2: '#2f5a3a' }, ['preppy', 'sporty', 'blokette'], 'rugby shirt'],
+  ['grey-quarter-zip', 'tops', 'quarterzip', '#8a8f9c', {}, ['casual', 'tech', 'career'], 'grey quarter-zip'],
+  ['fleece-quarter-zip', 'tops', 'quarterzip', '#5b6b4a', {}, ['gorpcore', 'cozy'], 'trail fleece quarter-zip'],
+  ['butter-cardigan', 'tops', 'cardigan', '#f6e7a1', {}, ['soft', 'coquette'], 'butter yellow cardigan'],
+  ['striped-trousers', 'bottoms', 'wide', '#efe4cc', { pattern: 'stripes', c2: '#24305e' }, ['casual', 'preppy'], 'striped trousers'],
+  ['plaid-overshirt', 'outerwear', 'jacket', '#8b1e2d', { pattern: 'plaid', c2: '#1b1b1f' }, ['grunge', 'cozy'], 'plaid overshirt'],
+  ['suede-fringe-bag', 'bags', 'fringebag', '#a5713f', {}, ['boho', 'vintage'], 'suede fringe bag'],
+  ['terry-bucket-hat', 'accessories', 'bucket', '#f5f0e1', { pattern: 'cable' }, ['vintage', 'street'], 'terry bucket hat'],
+  ['retro-trainers', 'shoes', 'sneakers', '#e8dcc0', {}, ['sporty', 'vintage'], 'retro trainers'],
+  ['velour-butter-slip', 'dresses', 'dress', '#f6e7a1', { pattern: 'satin', c2: '#fff6cc', shop: 'velour', price: 480 }, ['soft', 'going out'], 'butter satin slip dress'],
+  ['velour-faux-fur', 'outerwear', 'coat', '#c8a27a', { pattern: 'fur', shop: 'velour', price: 860 }, ['luxe', 'cozy'], 'faux fur coat'],
+  ['fiorelli-knit-polo', 'tops', 'polo', '#efe4cc', { pattern: 'cable', shop: 'fiorelli', price: 360 }, ['old money', 'luxe'], 'cream knit polo'],
+  ['fiorelli-napoleon', 'outerwear', 'jacket', '#1b1b2a', { graphic: 'napoleon', shop: 'fiorelli', price: 720 }, ['luxe', 'boho'], 'Napoleon jacket'],
+  ['obliq-leather-wide', 'bottoms', 'wide', '#4a2c1a', { shop: 'obliq', price: 540 }, ['luxe', 'street'], 'brown leather trousers'],
+  ['draft-plaid-henley', 'tops', 'henley', '#5a2a3a', { pattern: 'plaid', c2: '#1b1b1f', shop: 'draft', price: 260 }, ['grunge'], 'plaid henley'],
+  ['lumiere-butter-blazer', 'outerwear', 'blazer', '#f6e7a1', { shop: 'lumiere', price: 640 }, ['luxe', 'office siren'], 'butter yellow blazer'],
   // ─── more seasons ───
   ['harmattan-shawl', 'accessories', 'scarf', '#c46a2b', { pattern: 'cable', season: 'harmattan' }, ['cozy', 'afro drip'], 'harmattan shawl'],
   ['dust-knit-cardi', 'tops', 'cardigan', '#d9b98a', { pattern: 'cable', season: 'harmattan' }, ['cozy', 'soft'], 'sand knit cardigan'],
@@ -951,6 +1001,7 @@ const CATALOG = [
 // draw shape → the closest shape the character knows how to wear
 const WEAR_AS = {
   cargo: 'jeans', vest: 'tank', tracktop: 'jacket', pleated: 'skirt', trackpants: 'jeans', cowboy: 'boots',
+  henley: 'longsleeve', quarterzip: 'turtleneck', rugby: 'longsleeve',
   chainbag: 'shoulder', baguette: 'shoulder', backpack: 'shoulder', bucketbag: 'tote', costume: 'costume',
   kaftan: 'longtop', agbada: 'coat', cardigan: 'crop', blazer: 'jacket', bballtank: 'tank', slippers: 'slides', chef: 'shirt', bomber: 'jacket', oxford: 'loafers', snapback: 'cap', newsboy: 'beret', platformflops: 'slides',
 };
