@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dres Up</string>
+    <string name="title_activity_main">Dres Up</string>
+    <string name="package_name">com.dresup.app</string>
+    <string name="custom_url_scheme">com.dresup.app</string>
+</resources>

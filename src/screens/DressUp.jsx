@@ -1,0 +1,321 @@
+import { useEffect, useRef, useState } from 'react';
+import Icon from '../components/Icon.jsx';
+import Chibi, { EMOTES, EMOTE_IDS } from '../components/Chibi.jsx';
+import { useDialog } from '../components/Dialogs.jsx';
+import { ACTIONS, CATEGORIES, LINES, pick } from '../lib/constants.js';
+import { CANVAS_BGS } from '../lib/theme.js';
+import { shareImage, snapshot } from '../lib/native.js';
+import { BUILTINS } from '../lib/builtins.js';
+import { OCCASIONS, getWeather, styleOutfit, weatherLabel } from '../lib/stylist.js';
+import { themeFor, weekKey } from '../lib/weekly.js';
+import { Options } from '../components/Win.jsx';
+
+// Where each piece sits on the "Real" canvas (percent of canvas), lined up with the mannequin.
+export function defaultBox(item) {
+  const s = item.shape;
+  switch (item.category) {
+    case 'accessories':
+      if (s === 'glasses') return { x: 38, y: 9, w: 24, h: 7, z: 7 };
+      if (s === 'chain') return { x: 39, y: 22, w: 22, h: 12, z: 7 };
+      return { x: 35, y: 1, w: 30, h: 13, z: 7 };
+    case 'outerwear': return { x: 17, y: 18, w: 66, h: 38, z: 5 };
+    case 'tops': return { x: 23, y: 19, w: 54, h: 30, z: 4 };
+    case 'dresses': return { x: 21, y: 18, w: 58, h: 54, z: 4 };
+    case 'bottoms':
+      if (s === 'shorts') return { x: 27, y: 44, w: 46, h: 24, z: 2 };
+      if (s === 'skirt') return { x: 25, y: 44, w: 50, h: 28, z: 2 };
+      return { x: 27, y: 44, w: 46, h: 43, z: 2 };
+    case 'shoes': return { x: 29, y: 85, w: 42, h: 13, z: 3 };
+    case 'bags': return { x: 62, y: 44, w: 33, h: 25, z: 6 };
+    case 'inspo': return { x: 3, y: 3, w: 30, h: 30, z: 9 };
+    case 'costumes': return { x: 14, y: 4, w: 72, h: 92, z: 8 };
+    default: return { x: 30, y: 30, w: 40, h: 30, z: 1 };
+  }
+}
+
+
+function Mannequin() {
+  return (
+    <svg className="mannequin" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <g fill="rgba(120,100,170,.10)" stroke="rgba(120,100,170,.28)" strokeWidth=".4" strokeDasharray="1.2 1">
+        <ellipse cx="50" cy="10" rx="7.5" ry="8" />
+        <path d="M47 18 h6 v3 h-6z" />
+        <path d="M35 22 Q50 18 65 22 L68 44 Q50 47 32 44 Z" />
+        <path d="M33 23 L26 48 L29 49 L37 30Z M67 23 L74 48 L71 49 L63 30Z" />
+        <path d="M33 44 L67 44 L66 86 L54 86 L50 52 L46 86 L34 86 Z" />
+      </g>
+    </svg>
+  );
+}
+
+export default function DressUp({ items, starter = [], avatar, wearingIds, setWearingIds, layout, setLayout, bg, setBg, onSaveFit, onPost, go, notify, setStatus }) {
+  const dialog = useDialog();
+  const [view, setView] = useState('doll');
+  const [cat, setCat] = useState('tops');
+  const [mannequin, setMannequin] = useState(true);
+  const [sel, setSel] = useState(null);
+  const [say, setSay] = useState(null);
+  const [act, setAct] = useState({ a: 'wave', k: 1 });
+  const [mood, setMood] = useState('idle');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [emote, setEmote] = useState(null);
+  const [emoteOpen, setEmoteOpen] = useState(false);
+  const emoteTimer = useRef(null);
+  const canvasRef = useRef(null);
+  const drag = useRef(null);
+  const sayTimer = useRef(null);
+
+  const all = [...items, ...BUILTINS]; // look up every piece, even out-of-season ones you already wear
+  const byId = Object.fromEntries(all.map((i) => [i.id, i]));
+  const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
+  const inCat = items.filter((i) => i.category === cat);
+  const starterInCat = starter.filter((i) => i.category === cat);
+  const boxOf = (item) => layout[item.id] || defaultBox(item);
+
+  useEffect(() => {
+    setStatus(view === 'doll' ? 'Tap a piece on the left to wear it · tap your character' : 'Drag to move · corner to resize · palette = backdrop');
+  }, [view, setStatus]);
+  useEffect(() => () => clearTimeout(sayTimer.current), []);
+
+  function doEmote(e) {
+    setEmoteOpen(false);
+    if (view !== 'doll') setView('doll');
+    setEmote(e);
+    setAct((p) => ({ ...p, k: p.k + 1 }));
+    clearTimeout(emoteTimer.current);
+    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' ? 3200 : 2400);
+  }
+
+  function speak(line, m = 'happy', a = null) {
+    setSay(line);
+    setMood(m);
+    if (a) setAct((p) => ({ a, k: p.k + 1 }));
+    clearTimeout(sayTimer.current);
+    sayTimer.current = setTimeout(() => { setSay(null); setMood('idle'); }, 2600);
+  }
+
+  function toggle(item) {
+    let next;
+    if (wearingIds.includes(item.id)) next = wearing.filter((i) => i.id !== item.id);
+    else {
+      next = wearing.filter((i) => i.category !== item.category || (item.category === 'accessories' && i.shape !== item.shape));
+      if (item.category === 'inspo') speak('Ooh, inspo! Let me hold that for you 📸', 'wow', 'jump');
+      if (item.category === 'dresses') next = next.filter((i) => i.category !== 'tops' && i.category !== 'bottoms');
+      if (item.category === 'tops' || item.category === 'bottoms') next = next.filter((i) => i.category !== 'dresses');
+      next = [...next, item];
+    }
+    setWearingIds(next.map((i) => i.id));
+    const n = next.length;
+    speak(pick(n === 0 ? LINES.hello : n < 3 ? LINES.few : LINES.full), n >= 3 ? 'wow' : 'happy', n >= 3 ? 'spin' : 'jump');
+  }
+
+  const [styleOpen, setStyleOpen] = useState(false);
+  const [occasion, setOccasion] = useState('any');
+  const [weather, setWeather] = useState(null);
+  const [wxState, setWxState] = useState('idle'); // idle | loading | ok | off
+
+  async function loadWeather() {
+    setWxState('loading');
+    try {
+      setWeather(await getWeather());
+      setWxState('ok');
+    } catch {
+      setWxState('off');
+    }
+  }
+
+  function shuffle() {
+    const extraTags = occasion === 'challenge' ? themeFor(weekKey()).tags : [];
+    const { out, why } = styleOutfit(items, starter, { occasion: occasion === 'challenge' ? 'any' : occasion, weather, extraTags });
+    setWearingIds(out.map((i) => i.id));
+    setLayout({});
+    speak(why ? `Styled for ${why} ✦` : pick(LINES.full), 'love', 'dance');
+  }
+
+  async function save() {
+    if (!wearing.length) return notify('Put something on first!');
+    const name = await dialog.prompt('Name this fit:', `Fit ${new Date().toLocaleDateString()}`, { title: 'Save As', icon: 'save' });
+    if (name === null) return;
+    const boxes = Object.fromEntries(wearingIds.filter((id) => layout[id]).map((id) => [id, layout[id]]));
+    await onSaveFit(name.trim() || 'Untitled fit', wearingIds, { boxes, bg });
+    speak(pick(['Saved! I feel so good 🥹', 'Into the lookbook it goes!', 'Satisfaction up! ⬆']), 'love', 'jump');
+  }
+
+  async function capture() {
+    setSel(null);
+    await new Promise((r) => setTimeout(r, 60));
+    return snapshot(canvasRef.current);
+  }
+
+  async function share(where) {
+    setShareOpen(false);
+    if (!wearing.length) return notify('Put something on first!');
+    try {
+      const blob = await capture();
+      if (where === 'outside') {
+        const res = await shareImage(blob, `dresup-fit-${Date.now()}.png`);
+        if (res === 'downloaded') notify('Fit image downloaded ✦');
+      } else {
+        onPost({ kind: where, blob, itemIds: wearingIds });
+      }
+    } catch (e) {
+      notify(`Couldn't share: ${e.message || e}`);
+    }
+  }
+
+  // ── drag + resize on the Real canvas
+  function down(e, item, mode) {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setSel(item.id);
+    const maxZ = Math.max(0, ...wearing.map((i) => boxOf(i).z || 0));
+    const start = { ...boxOf(item), z: mode === 'move' ? maxZ + 1 : boxOf(item).z };
+    drag.current = { id: item.id, mode, sx: e.clientX, sy: e.clientY, start, r: canvasRef.current.getBoundingClientRect() };
+    setLayout((l) => ({ ...l, [item.id]: start }));
+  }
+  function move(e) {
+    const d = drag.current;
+    if (!d) return;
+    const dx = ((e.clientX - d.sx) / d.r.width) * 100;
+    const dy = ((e.clientY - d.sy) / d.r.height) * 100;
+    let b;
+    if (d.mode === 'move') b = { ...d.start, x: d.start.x + dx, y: d.start.y + dy };
+    else {
+      const f = Math.max(0.25, Math.min(3, (d.start.w + dx) / d.start.w));
+      b = { ...d.start, w: d.start.w * f, h: d.start.h * f };
+    }
+    setLayout((l) => ({ ...l, [d.id]: b }));
+  }
+  const up = () => { drag.current = null; };
+
+  const sparkles = [[8, 10, 0], [84, 16, 0.8], [12, 70, 1.6], [88, 78, 0.4], [50, 4, 2]];
+
+  return (
+    <>
+      <div className="paint">
+        <div className="toolbox" role="tablist" aria-label="Categories">
+          {CATEGORIES.map((c) => (
+            <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)} aria-label={c.label} title={c.label}>
+              <Icon name={c.id} size={28} />
+              {wearing.some((i) => i.category === c.id) && <i className="badge" />}
+            </button>
+          ))}
+          <div className="sep" />
+          <button className={styleOpen ? 'on' : ''} onClick={() => { setStyleOpen((o) => !o); setEmoteOpen(false); if (wxState === 'idle') loadWeather(); }} aria-label="Style me" title="Style me"><Icon name="dice" size={28} /></button>
+          <button className={emoteOpen ? 'on' : ''} onClick={() => { setEmoteOpen((o) => !o); setStyleOpen(false); }} aria-label="Emotes" title="Emotes"><Icon name="heart" size={28} /></button>
+          <button onClick={() => { setWearingIds([]); setLayout({}); speak(pick(LINES.hello), 'idle'); }} aria-label="Clear" title="Clear"><Icon name="trash" size={28} /></button>
+        </div>
+
+        <div className="picker">
+          {inCat.map((item) => (
+            <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)}>
+              <img src={item.url} alt={item.shape || item.category} />
+              {(item.tags || []).includes('wishlist') && <i className="wish" title="Wishlist"><Icon name="star" size={14} /></i>}
+            </button>
+          ))}
+          <button className="pick add" onClick={() => go('snap')} aria-label="Snap a new piece"><Icon name="plus" size={26} /></button>
+          {starterInCat.length > 0 && <span className="pick-label">Starter</span>}
+          {starterInCat.map((item) => (
+            <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)} title={item.name}>
+              <img src={item.url} alt={item.name} />
+            </button>
+          ))}
+        </div>
+
+        <div
+          ref={canvasRef}
+          className="canvas"
+          style={{ background: bg }}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onPointerDown={() => setSel(null)}
+        >
+          {sparkles.map(([x, y, d], i) => <span key={i} className="sparkle" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }}>✦</span>)}
+          {view === 'doll' ? (
+            <button className="doll-wrap" onClick={() => { speak(pick(LINES.poke), 'happy'); doEmote(pick(EMOTE_IDS.filter((e) => !['sleep', 'cry', 'angry'].includes(e)))); }} aria-label="Play with your character">
+              <Chibi avatar={avatar} wearing={wearing} size={210} mood={mood} action={act.a} actionKey={act.k} emote={emote} />
+            </button>
+          ) : (
+            <>
+              {mannequin && <Mannequin />}
+              {!wearing.length && <div className="hint-c">Tap clothes on the left to put them on the canvas ✦</div>}
+              {[...wearing].sort((a, b) => (boxOf(a).z || 0) - (boxOf(b).z || 0)).map((item) => {
+                const b = boxOf(item);
+                return (
+                  <div
+                    key={item.id}
+                    className={`piece ${sel === item.id ? 'sel' : ''}`}
+                    style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, zIndex: b.z }}
+                    onPointerDown={(e) => down(e, item, 'move')}
+                  >
+                    <img src={item.url} alt={item.category} draggable={false} />
+                    {sel === item.id && <span className="handle" onPointerDown={(e) => down(e, item, 'resize')} />}
+                  </div>
+                );
+              })}
+            </>
+          )}
+          {say && <div className="say">“{say}”</div>}
+          <div className="wm">made in dres up ✦</div>
+        </div>
+      </div>
+
+      <div className="palette">
+        <div className="cur" style={{ background: bg }} />
+        <div className="colors">
+          {CANVAS_BGS.map((c) => <button key={c} className={bg === c ? 'on' : ''} style={{ background: c }} onClick={() => setBg(c)} aria-label="Backdrop colour" />)}
+        </div>
+        <input type="color" className="sw" aria-label="Custom backdrop colour" onChange={(e) => setBg(e.target.value)} />
+      </div>
+
+      <div className="action-row">
+        <button className={`b sm ${view === 'doll' ? 'go' : ''}`} onClick={() => setView('doll')}><Icon name="me" size={18} /> Doll</button>
+        <button className={`b sm ${view === 'real' ? 'go' : ''}`} onClick={() => setView('real')}><Icon name="gallery" size={18} /> Real</button>
+        <button className="b sm" onClick={() => (wearing.length ? setShareOpen(true) : notify('Put something on first!'))}><Icon name="share" size={18} /> Share</button>
+        <button className="b sm pink" onClick={save}><Icon name="save" size={18} /> Save</button>
+      </div>
+      {styleOpen && (
+        <div className="style-panel">
+          <div className="row" style={{ flexWrap: 'nowrap' }}>
+            <span className="label grow">
+              {wxState === 'ok' ? `Weather: ${weatherLabel(weather)}` : wxState === 'loading' ? 'Checking the weather…' : wxState === 'off' ? 'Weather off (allow location for weather tips)' : ''}
+            </span>
+            {wxState === 'off' && <button className="b sm" onClick={loadWeather}>Retry</button>}
+          </div>
+          <Options
+            options={[...OCCASIONS.map((o) => ({ value: o.id, label: o.label })), { value: 'challenge', label: `👑 ${themeFor(weekKey()).name}` }]}
+            value={occasion}
+            onChange={setOccasion}
+          />
+          <button className="b pink wide" onClick={shuffle}><Icon name="dice" size={18} /> Style me</button>
+        </div>
+      )}
+      {emoteOpen && (
+        <div className="emotes" role="group" aria-label="Emotes" style={{ flex: 'none' }}>
+          {Object.entries(EMOTES).map(([id, e]) => <button key={id} className="b sm" onClick={() => doEmote(id)}>{e.label}</button>)}
+        </div>
+      )}
+      {shareOpen && (
+        <div className="dlg-backdrop" onClick={() => setShareOpen(false)}>
+          <div className="win dlg" onClick={(e) => e.stopPropagation()}>
+            <header className="win-title"><Icon name="share" size={18} /><span className="win-title-text">Share this fit</span></header>
+            <div className="dlg-body" style={{ display: 'grid', gap: 8 }}>
+              <button className="b go wide" onClick={() => share('fit')}><Icon name="globe" size={18} /> Post to DresUp Net</button>
+              <button className="b pink wide" onClick={() => share('check')}><Icon name="flame" size={18} /> Post as today's Fit Check</button>
+              <button className="b wide" onClick={() => { setShareOpen(false); onPost({ kind: 'dm', itemIds: wearingIds }); }}><Icon name="mail" size={18} /> Send to a friend</button>
+              <button className="b wide" onClick={() => share('challenge')}><Icon name="crown" size={18} /> Enter {themeFor(weekKey()).name}</button>
+              <button className="b wide" onClick={() => share('outside')}><Icon name="share" size={18} /> Share outside (story, chats…)</button>
+              <button className="b wide" onClick={() => setShareOpen(false)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {view === 'real' && (
+        <label className="check" style={{ flex: 'none' }}>
+          <input type="checkbox" checked={mannequin} onChange={(e) => setMannequin(e.target.checked)} /> Show mannequin guide
+        </label>
+      )}
+    </>
+  );
+}

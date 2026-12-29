@@ -1,0 +1,11 @@
+{
+  "appId": "com.dresup.app",
+  "appName": "Dres Up",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0b0a19"
+  },
+  "plugins": {
+    "StatusBar": { "overlaysWebView": false, "style": "DARK", "backgroundColor": "#6f6ae6" }
+  }
+}
