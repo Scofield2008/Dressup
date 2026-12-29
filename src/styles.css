@@ -525,3 +525,56 @@ textarea.field { resize: vertical; font-size: 15px; }
 .msg .x { font-size: 11px; text-decoration: underline; color: var(--muted); }
 .fit-card { display: flex; gap: 6px; align-items: center; }
 .chat-input { display: flex; gap: 6px; align-items: center; flex: none; }
+
+/* ─── swag emotes ─── */
+.chibi [data-action=dab] { animation: dab 2s ease-in-out; }
+.chibi [data-action=dab] .c-arm-l { animation: dabL 2s ease-in-out; }
+.chibi [data-action=dab] .c-arm-r { animation: dabR 2s ease-in-out; }
+.chibi [data-action=dab] .c-head, .chibi [data-action=dab] .c-head-back { animation: dabHead 2s ease-in-out; }
+@keyframes dab { 15%, 85% { transform: rotate(-4deg); } }
+@keyframes dabL { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(118deg); } }
+@keyframes dabR { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(132deg); } }
+@keyframes dabHead { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-16deg) translate(-6px, 6px); } }
+
+.chibi [data-action=flex] { animation: flexBody 2s ease-in-out; }
+.chibi [data-action=flex] .c-arm-l { animation: flexL 2s ease-in-out; }
+.chibi [data-action=flex] .c-arm-r { animation: flexR 2s ease-in-out; }
+@keyframes flexBody { 15%, 85% { transform: scale(1.04, .97); } }
+@keyframes flexL { 0%, 100% { transform: rotate(0); } 15%, 45%, 75% { transform: rotate(100deg); } 30%, 60%, 85% { transform: rotate(118deg); } }
+@keyframes flexR { 0%, 100% { transform: rotate(0); } 15%, 45%, 75% { transform: rotate(-100deg); } 30%, 60%, 85% { transform: rotate(-118deg); } }
+
+.chibi [data-action=chill] .c-arm-l { animation: chillL 2.4s ease-in-out; }
+.chibi [data-action=chill] .c-arm-r { animation: chillR 2.4s ease-in-out; }
+.chibi [data-action=chill] { animation: chillBody 2.4s ease-in-out; }
+@keyframes chillL { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-42deg); } }
+@keyframes chillR { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(42deg); } }
+@keyframes chillBody { 15%, 85% { transform: rotate(2deg); } }
+
+.chibi [data-action=nod] .c-head, .chibi [data-action=nod] .c-head-back { animation: nodYes 1.8s ease-in-out; }
+@keyframes nodYes { 0%, 100% { transform: rotate(0); } 15%, 45%, 75% { transform: translateY(5px) rotate(3deg); } 30%, 60%, 90% { transform: translateY(-1px); } }
+
+.chibi [data-action=shrug] { animation: shrugUp 1.8s ease-in-out; }
+.chibi [data-action=shrug] .c-arm-l { animation: shrugL 1.8s ease-in-out; }
+.chibi [data-action=shrug] .c-arm-r { animation: shrugR 1.8s ease-in-out; }
+.chibi [data-action=shrug] .c-head, .chibi [data-action=shrug] .c-head-back { animation: shrugHead 1.8s ease-in-out; }
+@keyframes shrugUp { 20%, 70% { transform: translateY(-3px); } }
+@keyframes shrugL { 0%, 100% { transform: rotate(0); } 20%, 70% { transform: rotate(32deg); } }
+@keyframes shrugR { 0%, 100% { transform: rotate(0); } 20%, 70% { transform: rotate(-32deg); } }
+@keyframes shrugHead { 20%, 70% { transform: rotate(-8deg); } }
+
+.chibi [data-action=salute] .c-arm-r { animation: salute 2s ease-in-out; }
+@keyframes salute { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-146deg); } }
+
+.chibi [data-action=fingerguns] .c-arm-r { animation: gunR 1.8s ease-in-out; }
+.chibi [data-action=fingerguns] .c-arm-l { animation: gunL 1.8s ease-in-out; }
+@keyframes gunR { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-78deg); } 35%, 65% { transform: rotate(-90deg); } }
+@keyframes gunL { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(70deg); } 45%, 75% { transform: rotate(84deg); } }
+
+.chibi [data-action=legwork] { animation: legworkBody 2.2s ease-in-out; }
+.chibi [data-action=legwork] .c-leg-l { animation: kickL 2.2s ease-in-out; }
+.chibi [data-action=legwork] .c-leg-r { animation: kickR 2.2s ease-in-out; }
+.chibi [data-action=legwork] .c-arm-l { animation: swingA .55s ease-in-out 4; }
+.chibi [data-action=legwork] .c-arm-r { animation: swingA .55s ease-in-out 4 reverse; }
+@keyframes legworkBody { 12.5%, 37.5%, 62.5%, 87.5% { transform: translateY(-5px) rotate(-3deg); } 25%, 50%, 75% { transform: translateY(0) rotate(3deg); } }
+@keyframes kickL { 0%, 25%, 50%, 75%, 100% { transform: rotate(0); } 12.5%, 62.5% { transform: rotate(28deg); } }
+@keyframes kickR { 0%, 25%, 50%, 75%, 100% { transform: rotate(0); } 37.5%, 87.5% { transform: rotate(-28deg); } }
