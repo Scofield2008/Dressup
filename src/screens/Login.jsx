@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Window } from '../components/Win.jsx';
 import { db } from '../lib/db.js';
@@ -11,6 +11,22 @@ function passwordProblem(pw) {
 }
 const USERNAME = /^[a-z0-9_.]{3,20}$/;
 
+// Supabase's own wording is technical; say what happened and what to do.
+function friendly(err) {
+  const m = String(err?.message || err || '');
+  const code = err?.code || '';
+  if (/failed to fetch|network|load failed|fetch/i.test(m)) return "Can't reach Dres Up right now. Check your internet and try again. If it keeps happening, the server may be waking up: give it a minute.";
+  if (code === 'over_email_send_rate_limit' || /only request this after|rate limit/i.test(m)) {
+    const s = m.match(/after (\d+) seconds?/)?.[1];
+    return `Too many emails in a row. Wait ${s ? `${s} seconds` : 'a minute'} and try again.`;
+  }
+  if (code === 'over_request_rate_limit') return 'Too many tries. Wait a minute and try again.';
+  if (code === 'weak_password' || /password should/i.test(m)) return 'That password is too easy to guess. Try a longer one.';
+  if (/invalid email|unable to validate email/i.test(m)) return "That email address doesn't look right.";
+  return m || 'Something went wrong. Try again.';
+}
+const COOLDOWN = 60;
+
 export default function Login() {
   const [mode, setMode] = useState('signin'); // signin | signup | code | forgot | reset
   const [form, setForm] = useState({ username: '', email: '', password: '', code: '' });
@@ -20,6 +36,13 @@ export default function Login() {
   const [info, setInfo] = useState('');
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: k === 'username' ? e.target.value.toLowerCase().replace(/\s/g, '') : e.target.value }));
   const go = (m) => { setMode(m); setError(''); setInfo(''); };
+  // "send a new code" waits out Supabase's 60-second limit instead of failing
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!wait) return;
+    const t = setTimeout(() => setWait((w) => Math.max(0, w - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
   async function run(fn) {
     setBusy(true);
@@ -27,7 +50,7 @@ export default function Login() {
     try {
       await fn();
     } catch (err) {
-      setError(err.message);
+      setError(friendly(err));
     }
     setBusy(false);
   }
@@ -43,6 +66,7 @@ export default function Login() {
           if (err.code === 'email_not_confirmed') {
             await db.resendCode(email).catch(() => {});
             go('code');
+            setWait(COOLDOWN);
             setInfo(`We sent a new 6-digit code to ${email}.`);
             return;
           }
@@ -58,6 +82,7 @@ export default function Login() {
         const r = await db.signUp({ email, password: form.password, username: form.username });
         if (r.needsCode) {
           go('code');
+          setWait(COOLDOWN);
           setInfo(`We sent a 6-digit code to ${email}. Check spam too.`);
         }
       });
@@ -71,6 +96,7 @@ export default function Login() {
       return run(async () => {
         await db.sendPasswordReset(email);
         go('reset');
+        setWait(COOLDOWN);
         setInfo(`If ${email} has an account, a reset code is on its way.`);
       });
     }
@@ -128,7 +154,15 @@ export default function Login() {
           )}
           {(mode === 'code' || mode === 'reset') && (
             <label className="label">6-digit code
-              <input className="field code-field" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={form.code} onChange={set('code')} required placeholder="••••••" />
+              <input className="field code-field" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={form.code} required placeholder="••••••"
+                onChange={(e) => {
+                  set('code')(e);
+                  // the whole code is in: confirm straight away (sign-up only; a reset still needs the new password)
+                  if (mode === 'code' && !busy && /^\d{6}$/.test(e.target.value.replace(/\s/g, ''))) {
+                    const email = form.email.trim().toLowerCase();
+                    run(() => db.verifyCode(email, e.target.value, 'signup'));
+                  }
+                }} />
             </label>
           )}
           {mode === 'signin' && pwField('Password', 'current-password')}
@@ -140,7 +174,9 @@ export default function Login() {
           {error && <p className="error">{error}</p>}
 
           <button className="b go default wide" disabled={busy}>
-            {busy ? '…' : { signin: 'OK', signup: 'Create account', code: 'Confirm', forgot: 'Send code', reset: 'Save new password' }[mode]}
+            {busy
+              ? { signin: 'Logging on…', signup: 'Creating your account…', code: 'Checking the code…', forgot: 'Sending…', reset: 'Saving…' }[mode]
+              : { signin: 'OK', signup: 'Create account', code: 'Confirm', forgot: 'Send code', reset: 'Save new password' }[mode]}
           </button>
 
           <div className="row">
@@ -153,7 +189,7 @@ export default function Login() {
             {mode === 'signup' && <button type="button" className="b sm grow" onClick={() => go('signin')}>I have an account</button>}
             {mode === 'code' && (
               <>
-                <button type="button" className="b sm grow" disabled={busy} onClick={() => run(async () => { await db.resendCode(form.email.trim().toLowerCase()); setInfo('New code sent. It can take a minute.'); })}>Send a new code</button>
+                <button type="button" className="b sm grow" disabled={busy || wait > 0} onClick={() => run(async () => { await db.resendCode(form.email.trim().toLowerCase()); setWait(COOLDOWN); setInfo('New code sent. It can take a minute, so check spam too.'); })}>{wait > 0 ? `New code in ${wait}s` : 'Send a new code'}</button>
                 <button type="button" className="b sm grow" onClick={() => go('signin')}>Back to log in</button>
               </>
             )}
