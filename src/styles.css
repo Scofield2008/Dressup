@@ -768,6 +768,17 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 .season i.rise { top: auto; bottom: -20px; color: #ff8fbf; text-shadow: 0 0 6px rgba(255, 143, 191, .8); animation: seasonRise linear infinite; }
 @keyframes seasonFall { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(14px, 50vh) rotate(90deg); } to { transform: translate(-6px, 105vh) rotate(180deg); } }
 @keyframes seasonRise { from { transform: translate(0, 0); opacity: 0; } 15% { opacity: .85; } to { transform: translate(12px, -105vh); opacity: 0; } }
+/* season colours */
+.season-harmattan .haze { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(232, 180, 110, .28), rgba(214, 160, 96, .12) 60%, transparent); }
+.season i.drift { top: auto; left: -10px !important; color: #e8c08a; text-shadow: 0 0 4px rgba(200, 140, 70, .6); animation: seasonDrift linear infinite; }
+.season-harmattan i.drift:nth-child(odd) { bottom: 30%; } .season-harmattan i.drift:nth-child(3n) { bottom: 55%; } .season-harmattan i.drift:nth-child(3n+1) { bottom: 75%; }
+@keyframes seasonDrift { from { transform: translate(0, 0); } 50% { transform: translate(50vw, -18px); } to { transform: translate(105vw, 10px); } }
+.season-womens i { color: #c9a2ff; text-shadow: 0 0 6px rgba(138, 108, 240, .7); }
+.season-bloom i { color: #ffb3d1; text-shadow: 0 0 6px rgba(255, 143, 191, .7); }
+.season-festival i:nth-child(3n) { color: #ff5cc8; } .season-festival i:nth-child(3n+1) { color: #5fe0ff; } .season-festival i:nth-child(3n+2) { color: #ffe066; }
+.season-festival i { text-shadow: none; font-size: 9px !important; }
+.season-cozy i, .season-spooky i { text-shadow: none; }
+.season-summer::after { content: ''; position: absolute; top: -80px; right: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 224, 102, .55), rgba(255, 173, 74, .18) 50%, transparent 70%); }
 @media (prefers-reduced-motion: reduce) { .season i { display: none; } .season .bulb { animation: none; } }
 
 /* update banner + what's new */
@@ -929,3 +940,10 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 /* Send coins to a friend */
 .gift-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding: 12px; border: 2px dashed #d4a017; border-radius: 10px; background: #fff8dc; color: #35263a; }
 .gift-box input { width: 100%; }
+
+/* "How to fill your closet" guide */
+.fill-guide { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; padding: 10px; border: 2px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--panel, #fff)); }
+.fill-ways { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.fill-way { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 2px solid var(--ink, #35263a); border-radius: 8px; background: var(--panel, #fff); color: inherit; text-align: left; cursor: pointer; }
+.fill-way span { display: flex; flex-direction: column; gap: 2px; }
+.fill-way small { opacity: .75; line-height: 1.3; }

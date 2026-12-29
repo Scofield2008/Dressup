@@ -1,4 +1,5 @@
 import { tapItem } from '../lib/outfit.js';
+import { wearSound } from '../lib/sfx.js';
 import { questEvent } from '../lib/economy.js';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
@@ -108,6 +109,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
   function toggle(item) {
     const next = tapItem(wearing, item);
     setWearingIds(next.map((i) => i.id));
+    if (next.includes(item)) wearSound(item);
     const n = next.length;
     if (item.category === 'inspo' && next.includes(item)) return speak('Ooh, inspo! Let me hold that for you 📸', 'wow', 'jump');
     speak(pick(n === 0 ? LINES.hello : n < 3 ? LINES.few : LINES.full), n >= 3 ? 'wow' : 'happy', n >= 3 ? 'spin' : 'jump');

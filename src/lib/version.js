@@ -18,6 +18,18 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.8.0',
+    title: "What's new in DressUp 1.8",
+    items: [
+      ['bags', 'Bags, bags, bags', 'Padlock bags (croc too), micro bags, saddle bags, pearl clutches and a gym duffel. Plus foam clogs with charms.'],
+      ['star', 'Characters', 'New looks in Icon Collections: Gym Bro, Software Engineer, Agbero, Magical Girl, School Idol, Anime Hero and more.'],
+      ['me', 'Anime style', 'Anime and sparkle eyes, plus Anime Spikes, Twin Tails and Hime Cut hair. Find them in Character.'],
+      ['sparkle', 'A season most months', 'Harmattan starts 7 January, then Women\'s Month, Bloom, Festival Szn, Back to School and Cozy Szn, each with its own drop.'],
+      ['speaker', 'More sounds', 'Clothes clink, zip and click as you dress. Coins, the till, the doorbell and messages have sounds too, with their own volume.'],
+      ['home', 'Floors and a closet guide', '7 new floors for your room, and a "Fill it" guide in My Closet.'],
+    ],
+  },
+  {
     version: '1.7.0',
     title: "What's new in DressUp 1.7",
     items: [

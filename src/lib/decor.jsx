@@ -128,6 +128,55 @@ export const FLOORS = [
       {Array.from({ length: 17 }, (_, i) => <path key={`v${i}`} d={`M${i * 20} 0 L${(i * 20 - 160) * 1.6 + 160} ${ROOM_H - WALL_H}`} stroke="#5fe0ff" strokeWidth="1.5" opacity=".6" />)}
     </>
   ) },
+  { id: 'decor-floor-herringbone', name: 'Herringbone parquet', price: 200, draw: () => (
+    <>
+      <rect width={ROOM_W} height={ROOM_H - WALL_H} fill="#c9935e" />
+      {Array.from({ length: 6 }, (_, r) => Array.from({ length: 17 }, (_, c) => (
+        <path key={`${r}-${c}`} d={c % 2 ? `M${c * 20} ${r * 16} l20 8 v8 l-20 -8 z` : `M${c * 20} ${r * 16 + 8} l20 -8 v8 l-20 8 z`} fill={(r + c) % 3 ? '#b98652' : '#d7a874'} stroke="#8a5f38" strokeWidth=".8" />
+      )))}
+    </>
+  ) },
+  { id: 'decor-floor-terrazzo', name: 'Terrazzo', price: 180, draw: () => (
+    <>
+      <rect width={ROOM_W} height={ROOM_H - WALL_H} fill="#f2ece3" />
+      {Array.from({ length: 90 }, (_, i) => <ellipse key={i} cx={(i * 47) % ROOM_W} cy={(i * 29) % (ROOM_H - WALL_H)} rx={2 + (i % 3)} ry={1.4 + (i % 2)} transform={`rotate(${i * 37} ${(i * 47) % ROOM_W} ${(i * 29) % (ROOM_H - WALL_H)})`} fill={['#ff8fbf', '#7fb8ff', '#ffd06b', '#9be36a', '#35263a'][i % 5]} opacity=".8" />)}
+    </>
+  ) },
+  { id: 'decor-floor-cloud', name: 'Cloud carpet', price: 220, draw: () => (
+    <>
+      <rect width={ROOM_W} height={ROOM_H - WALL_H} fill="#a9d8ff" />
+      {Array.from({ length: 9 }, (_, i) => <g key={i} fill="#fff" opacity=".9" transform={`translate(${(i * 71) % ROOM_W} ${12 + (i % 3) * 28})`}><circle r="10" /><circle cx="12" cy="-4" r="13" /><circle cx="26" r="10" /><rect x="0" y="0" width="26" height="10" /></g>)}
+    </>
+  ) },
+  { id: 'decor-floor-turf', name: 'Astro turf', price: 160, draw: () => (
+    <>
+      <rect width={ROOM_W} height={ROOM_H - WALL_H} fill="#4fae4a" />
+      {Array.from({ length: 160 }, (_, i) => <path key={i} d={`M${(i * 13) % ROOM_W} ${(Math.floor(i / 25) * 15) + 8} l1.5 -5`} stroke={i % 2 ? '#6fcf62' : '#3d9238'} strokeWidth="1.6" />)}
+      <path d={`M0 44 H${ROOM_W}`} stroke="#fff" strokeWidth="3" opacity=".8" />
+    </>
+  ) },
+  { id: 'decor-floor-rainbow', name: 'Rainbow tiles', price: 200, draw: () => (
+    <>
+      {Array.from({ length: 5 }, (_, r) => Array.from({ length: 16 }, (_, c) => <rect key={`${r}-${c}`} x={c * 20} y={r * 18} width="20" height="18" fill={['#ff8fbf', '#ffad4a', '#ffe066', '#9be36a', '#7fb8ff', '#c9b6ff'][(r + c) % 6]} stroke="#fff" strokeWidth="1.5" />))}
+    </>
+  ) },
+  { id: 'decor-floor-ankara', name: 'Ankara mat', price: 240, draw: () => (
+    <>
+      <rect width={ROOM_W} height={ROOM_H - WALL_H} fill="#d4a017" />
+      {Array.from({ length: 4 }, (_, r) => Array.from({ length: 11 }, (_, c) => (
+        <g key={`${r}-${c}`} transform={`translate(${c * 30 + (r % 2) * 15} ${r * 24 + 10})`}>
+          <circle r="9" fill="#7a1f3d" /><circle r="5.5" fill="#2f5a3a" /><circle r="2.2" fill="#f5e6c8" />
+        </g>
+      )))}
+    </>
+  ) },
+  { id: 'decor-floor-velvet', name: 'Velvet carpet', price: 260, draw: () => (
+    <>
+      <rect width={ROOM_W} height={ROOM_H - WALL_H} fill="#7a1f3d" />
+      <rect x="10" y="6" width={ROOM_W - 20} height={ROOM_H - WALL_H - 12} fill="none" stroke="#e9c46a" strokeWidth="3" />
+      <rect x="18" y="12" width={ROOM_W - 36} height={ROOM_H - WALL_H - 24} fill="none" stroke="#e9c46a" strokeWidth="1" />
+    </>
+  ) },
   { id: 'decor-floor-pink', name: 'Pink tiles', price: 100, draw: () => tiles('#ffd6e6', '#ffc2da') },
   { id: 'decor-floor-checker', name: 'Checker floor', price: 140, draw: () => tiles('#fbfbf8', '#1b1b1f', 22) },
   { id: 'decor-floor-dark', name: 'Dark wood', price: 120, draw: () => boards('#6b4226', '#4f2f1a') },

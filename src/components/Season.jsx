@@ -5,8 +5,15 @@ export function seasonFor(d = new Date()) {
   const m = d.getMonth() + 1;
   const day = d.getDate();
   if (m === 12 || (m === 1 && day <= 6)) return { id: 'december', label: 'Detty December' };
+  if (m === 1) return { id: 'harmattan', label: 'Harmattan' };
+  if (m === 3) return { id: 'womens', label: "Women's Month" };
+  if (m === 4) return { id: 'bloom', label: 'Bloom' };
+  if (m === 5) return { id: 'festival', label: 'Festival Szn' };
+  if (m >= 6 && m <= 8) return { id: 'summer', label: 'Summer' };
   if (m === 2 && day >= 7 && day <= 15) return { id: 'valentine', label: "Valentine's week" };
   if ((m === 9 && day >= 28) || (m === 10 && day <= 7)) return { id: 'independence', label: 'Independence Day' };
+  if (m === 10 || (m === 11 && day <= 2)) return { id: 'spooky', label: 'Spooky Szn' };
+  if (m === 11) return { id: 'cozy', label: 'Cozy Szn' };
   return null;
 }
 
@@ -44,15 +51,22 @@ function Bunting() {
   );
 }
 
+// what floats across the desktop each season (null = nothing)
+const FALL = { december: '✦', valentine: '♥', harmattan: '•', womens: '✿', bloom: '❀', festival: '■', spooky: '🦇', cozy: '🍂', summer: null };
+
 export default function Season({ on = true }) {
   const s = on ? seasonFor() : null;
   if (!s) return null;
-  const fall = s.id === 'december' ? '✦' : s.id === 'valentine' ? '♥' : null;
+  const fall = FALL[s.id] || null;
+  const rise = s.id === 'valentine';
+  const drift = s.id === 'harmattan';
   return (
     <div className={`season season-${s.id}`} aria-hidden="true">
-      {s.id === 'independence' ? <Bunting /> : <Lights />}
-      {fall && Array.from({ length: 12 }, (_, i) => (
-        <i key={i} className={s.id === 'valentine' ? 'rise' : 'fall'} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 1.7) % 9}s`, animationDuration: `${9 + (i % 4) * 2}s`, fontSize: `${10 + (i % 3) * 5}px` }}>{fall}</i>
+      {s.id === 'independence' && <Bunting />}
+      {(s.id === 'december' || s.id === 'valentine' || s.id === 'festival') && <Lights />}
+      {drift && <div className="haze" />}
+      {fall && Array.from({ length: drift ? 22 : 12 }, (_, i) => (
+        <i key={i} className={rise ? 'rise' : drift ? 'drift' : 'fall'} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 1.7) % 9}s`, animationDuration: `${9 + (i % 4) * 2}s`, fontSize: `${10 + (i % 3) * 5}px` }}>{fall}</i>
       ))}
     </div>
   );

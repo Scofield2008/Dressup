@@ -24,7 +24,7 @@ import Boot from './screens/Boot.jsx';
 import { MeContext } from './components/Empty.jsx';
 import { UpdateBanner, WhatsNew } from './components/Updates.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
-import { tap, winOpen, winClose, ding } from './lib/sfx.js';
+import { tap, winOpen, winClose, ding, coin, doorbell } from './lib/sfx.js';
 import { emitLive, NOTE_TEXT, useLive } from './lib/live.js';
 import { COIN, QUEST_COINS, questDay, questEvent, todaysQuests, trackQuest } from './lib/economy.js';
 
@@ -266,6 +266,7 @@ export default function App() {
       setWallet((w) => (w ? { ...w, coins } : w));
       if (amount > 0) {
         setCoinPop({ amount, k: Date.now() });
+        coin();
         db.wallet().then(setWallet).catch(() => {});
       }
     };
@@ -406,7 +407,7 @@ export default function App() {
         openPerson={openPerson}
         clearOpenPerson={clearOpenPerson}
         openChat={(person) => { setChatWith(person); open('messenger'); }}
-        onVisitRoom={(person) => { setRoomVisit(person); open('room'); }}
+        onVisitRoom={(person) => { doorbell(); setRoomVisit(person); open('room'); }}
       />
     ),
     daily: <Daily me={me} wallet={wallet} quests={todaysQuests(user.id, { social: isCloud })} refresh={refreshEconomy} go={open} notify={notify} />,

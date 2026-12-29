@@ -10,7 +10,7 @@ import { DECOR, ROOM_W, WALL_H, ROOM_H } from '../lib/decor.jsx';
 import { BOUTIQUES, COIN, questEvent } from '../lib/economy.js';
 import { db } from '../lib/db.js';
 import { putOn } from '../lib/outfit.js';
-import { cheer } from '../lib/sfx.js';
+import { cheer, kaching } from '../lib/sfx.js';
 
 export function DecorThumb({ d, size = 64 }) {
   if (d.kind === 'wall') return <svg viewBox={`0 0 ${ROOM_W} ${WALL_H}`} width={size} height={size} preserveAspectRatio="xMidYMid slice" aria-hidden="true">{d.draw()}</svg>;
@@ -40,7 +40,7 @@ export default function Mall({ avatar, wearing, wallet, owned, refresh, onWear, 
     setBusy(true);
     try {
       await db.buy(it.id);
-      cheer(1);
+      kaching(); cheer(0.8);
       questEvent('buy');
       notify(`${it.name} is yours ✦`);
       await refresh();

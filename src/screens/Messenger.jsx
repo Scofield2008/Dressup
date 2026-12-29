@@ -1,5 +1,6 @@
 // DressUp Messenger: friends-only 1:1 chat, live, with fit sharing.
 import { useEffect, useRef, useState } from 'react';
+import { swoosh } from '../lib/sfx.js';
 import { questEvent } from '../lib/economy.js';
 import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
@@ -69,6 +70,7 @@ function Chat({ me, friend, online, myItems, wearingIds, onBack, setStatus, noti
     try {
       const m = await db.sendMessage(friend.id, payload);
       setMsgs((xs) => [...(xs || []), m]);
+      swoosh();
       setText('');
       questEvent('dm');
     } catch (e) {

@@ -5,11 +5,11 @@ export const CATEGORIES = [
   { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie', 'puffer', 'coat', 'hivis', 'waistcoat', 'cardi', 'sweatervest'] },
   { id: 'legwear', label: 'Legwear', shapes: ['tights', 'fishnets', 'kneesocks', 'legwarmers'] },
   { id: 'belts', label: 'Belts', shapes: ['belt', 'chainbelt'] },
-  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'hightop', 'chunky', 'boots', 'fluffy', 'platform', 'tabi', 'heels', 'flats', 'maryjanes', 'loafers', 'slides'] },
-  { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote'] },
+  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'hightop', 'chunky', 'boots', 'fluffy', 'platform', 'tabi', 'heels', 'flats', 'maryjanes', 'loafers', 'slides', 'clogs'] },
+  { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote', 'padlock', 'microbag', 'saddle', 'clutch', 'duffel'] },
   { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'wireglasses', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears', 'gele', 'fila', 'tie', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap', 'stethoscope', 'lanyard', 'bowtie', 'ushanka', 'fedora', 'tophat', 'cowboyhat', 'visor', 'headwrap', 'crown', 'halo'] },
   { id: 'jewelry', label: 'Jewelry', shapes: ['hoops', 'studs', 'drops', 'nosering', 'grillz', 'watch', 'bracelet', 'rings', 'cuban', 'cross', 'choker'] },
-  { id: 'props', label: 'Props', shapes: ['skateboard', 'eguitar', 'acoustic', 'keytar', 'camera', 'mic', 'basketball', 'racket', 'bouquet', 'handfan', 'boombox'], builtinOnly: true },
+  { id: 'props', label: 'Props', shapes: ['skateboard', 'eguitar', 'acoustic', 'keytar', 'camera', 'mic', 'basketball', 'racket', 'bouquet', 'handfan', 'boombox', 'laptop', 'dumbbell', 'shaker', 'cashfan', 'wand', 'coffee'], builtinOnly: true },
   { id: 'costumes', label: 'Costumes', shapes: ['costume'], builtinOnly: true },
   { id: 'inspo', label: 'Inspo', shapes: ['photo'] },
 ];
@@ -24,7 +24,7 @@ export const BROW_COLORS = ['#2b1d18', '#1b1b1f', '#4a2e1f', '#6b4226', '#9a6b3c
 export const BUILDS = ['slim', 'regular', 'broad', 'chubby'];
 export const JAWS = ['round', 'soft', 'square'];
 export const BROWS = ['thin', 'regular', 'thick'];
-export const EYES = ['round', 'sharp', 'lashes', 'dot', 'sleepy'];
+export const EYES = ['round', 'sharp', 'lashes', 'dot', 'sleepy', 'anime', 'sparkle'];
 export const FRAMES = ['masc', 'femme', 'neutral'];
 
 export const DEFAULT_AVATAR = { name: 'Me', skin: SKINS[3], hair: 'short', hairColor: HAIR_COLORS[0], eyes: 'round' };

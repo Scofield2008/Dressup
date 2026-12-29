@@ -71,6 +71,12 @@ export function themeFor(key) {
 // from/to are MM-DD; a drop can wrap over New Year.
 export const DROPS = [
   { id: 'detty-december', name: 'Detty December', from: '11-15', to: '01-07', blurb: 'Sequins, velvet and party shine for the season.' },
+  { id: 'harmattan', name: 'Harmattan', from: '01-07', to: '01-31', blurb: 'Dusty mornings, warm earth tones, shawls and knits. New year, new fits.' },
+  { id: 'womens-month', name: "Women's Month", from: '03-01', to: '03-31', blurb: 'Power blazers, purple and gold. Dress like the boss you are.' },
+  { id: 'bloom', name: 'Bloom', from: '04-01', to: '04-30', blurb: 'Florals, petal pinks and soft cardigans. Everything is growing.' },
+  { id: 'festival', name: 'Festival Szn', from: '05-01', to: '05-31', blurb: 'Crochet, glitter, tie-dye and heart shades. See you at the front.' },
+  { id: 'back-to-school', name: 'Back to School', from: '09-01', to: '09-24', blurb: 'Plaid, sweater vests and a fresh backpack. First-day fit loading.' },
+  { id: 'cozy', name: 'Cozy Szn', from: '11-01', to: '11-30', blurb: 'Cable knits, corduroy and fluffy boots. Blanket weather.' },
   { id: 'valentine', name: "Valentine's", from: '02-01', to: '02-15', blurb: 'Hearts, satin and all things pink and red.' },
   { id: 'summer', name: 'Summer', from: '06-01', to: '08-31', blurb: 'Sundresses, swim shorts and holiday fits.' },
   { id: 'naija-independence', name: 'Naija @ Independence', from: '09-25', to: '10-07', blurb: 'Green-white-green everything.' },

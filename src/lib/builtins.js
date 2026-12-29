@@ -149,6 +149,12 @@ const SHAPES = {
   chunky: { w: 230, h: 120, d: 'M10 64 Q12 30 42 26 L80 22 Q96 50 132 58 L196 70 Q222 76 220 94 L220 98 L10 98 Z', extra: `<path d="M8 84 L222 84 L222 112 L8 112 Z" fill="#f5f5f2" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M8 98 L222 98" stroke="#c9b6ff" stroke-width="5"/>` + line('M84 34 L100 30 M92 42 L108 38 M100 50 L116 46', INK, 2.5) + `<path d="M30 40 Q60 60 70 70" stroke="#fff" stroke-width="6" fill="none" opacity=".5"/>` },
   platform: { w: 180, h: 210, d: 'M40 4 L112 4 L114 126 Q170 136 176 170 L176 180 L36 180 Z', extra: `<path d="M30 178 L180 178 L180 206 L30 206 Z" fill="#1b1b1f" stroke="${INK}" stroke-width="3"/>` + [24, 44, 64, 84, 104].map((y) => `<circle cx="104" cy="${y}" r="2.4" fill="#ccc"/>`).join('') },
   flats: { w: 200, h: 90, d: 'M8 60 Q20 34 70 40 Q140 46 190 62 Q198 74 186 80 L20 80 Q6 76 8 60 Z', extra: `<path d="M60 44 l-12 -8 l2 14 z M60 44 l12 -8 l-2 14 z" fill="#fff" stroke="${INK}" stroke-width="2"/>` },
+  padlock: { w: 200, h: 180, d: 'M30 70 L170 70 L182 172 L18 172 Z', extra: line('M68 70 Q68 26 100 26 Q132 26 132 70', INK, 7) + `<path d="M26 70 L174 70 L168 106 L32 106 Z" fill="#000" opacity=".16" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>` + line('M62 72 L62 116 M138 72 L138 116', INK, 5) + `<path d="M92 112 Q92 100 100 100 Q108 100 108 112" fill="none" stroke="#e9c46a" stroke-width="4"/><rect x="86" y="110" width="28" height="22" rx="3" fill="#e9c46a" stroke="${INK}" stroke-width="2.5"/><circle cx="100" cy="121" r="3" fill="${INK}"/>` },
+  microbag: { w: 200, h: 180, d: 'M68 104 L132 104 L136 166 L64 166 Z', extra: line('M80 104 Q80 70 100 70 Q120 70 120 104', INK, 4) + `<path d="M66 104 L134 104 L132 124 L68 124 Z" fill="#000" opacity=".16"/><circle cx="100" cy="126" r="4" fill="#e9c46a" stroke="${INK}" stroke-width="1.5"/>` },
+  saddle: { w: 200, h: 176, d: 'M30 62 L170 62 Q190 124 152 162 Q100 180 48 162 Q10 124 30 62 Z', extra: line('M40 64 Q100 -24 160 64', INK, 6) + `<path d="M30 62 L170 62 Q168 112 100 120 Q32 112 30 62 Z" fill="#000" opacity=".15" stroke="${INK}" stroke-width="2.5"/><rect x="90" y="108" width="20" height="16" rx="3" fill="#e9c46a" stroke="${INK}" stroke-width="2"/>` },
+  clutch: { w: 210, h: 110, d: 'M10 34 Q10 20 26 20 L184 20 Q200 20 200 34 L200 90 Q200 104 184 104 L26 104 Q10 104 10 90 Z', extra: Array.from({ length: 14 }, (_, i) => `<circle cx="${22 + i * 12.4}" cy="22" r="6" fill="#fbf6ea" stroke="${INK}" stroke-width="1.5"/>`).join('') + `<rect x="92" y="52" width="26" height="16" rx="8" fill="#e9c46a" stroke="${INK}" stroke-width="2"/>` },
+  duffel: { w: 220, h: 130, d: 'M20 52 Q20 36 40 36 L180 36 Q200 36 200 52 L200 120 L20 120 Z', extra: line('M72 36 Q72 4 110 4 Q148 4 148 36', INK, 6) + line('M30 50 L190 50', '#e9c46a', 3, 'stroke-dasharray="6 4"') + `<rect x="20" y="80" width="180" height="14" fill="${'#ffffff'}" opacity=".85" stroke="${INK}" stroke-width="2"/>` },
+  clogs: { w: 210, h: 110, d: 'M10 96 Q4 58 40 46 Q92 30 150 44 Q200 56 204 96 Z', extra: line('M10 96 L204 96', INK, 5) + [[70, 54], [96, 48], [122, 50], [148, 56], [84, 68], [110, 64], [136, 68]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#000" opacity=".28"/>`).join('') + `<path d="M18 74 Q6 96 30 98" fill="none" stroke="${INK}" stroke-width="5"/>` + [[88, 58, '#ffe066'], [116, 56, '#ff8fbf'], [140, 62, '#7fb8ff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="8" fill="${c}" stroke="${INK}" stroke-width="2"/><circle cx="${x - 2}" cy="${y - 2}" r="2.4" fill="#fff"/>`).join('') },
   slides: { w: 210, h: 90, d: 'M8 66 Q8 56 20 56 L190 56 Q204 56 204 66 L204 78 L8 78 Z', extra: `<path d="M40 56 Q40 22 100 22 Q160 22 160 56 Z" fill="#000" opacity=".25" stroke="${INK}" stroke-width="3"/>` },
   cowboy: { w: 190, h: 210, d: 'M40 4 L118 4 L112 130 Q170 140 186 186 L186 196 L36 196 L34 160 Z', extra: line('M52 24 Q78 60 104 24 M56 50 Q78 84 100 50', '#e9c46a', 2) + `<path d="M36 186 L186 186 L186 196 L36 196 Z" fill="#000" opacity=".4"/><path d="M36 196 L52 196 L48 208 L36 208 Z" fill="#3a2a2a"/>` },
   chainbag: { w: 200, h: 176, d: 'M24 76 Q24 62 40 62 L160 62 Q176 62 176 76 L176 158 Q176 172 160 172 L40 172 Q24 172 24 158 Z', extra: `<path d="M44 64 Q100 -24 156 64" fill="none" stroke="#e9c46a" stroke-width="5" stroke-dasharray="6 3"/>` + `<path d="M24 76 Q24 62 40 62 L160 62 Q176 62 176 76 L176 108 Q100 124 24 108 Z" fill="#000" opacity=".15"/>` + `<rect x="88" y="104" width="24" height="16" rx="4" fill="#e9c46a" stroke="${INK}" stroke-width="2"/>` },
@@ -258,6 +264,11 @@ function draw(spec) {
     return svg(160, 200, `<path d="M30 4 L80 110 L130 4" fill="none" stroke="${color}" stroke-width="12" stroke-linejoin="round"/><rect x="50" y="110" width="60" height="84" rx="6" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="50" y="110" width="60" height="18" rx="6" fill="${color}"/><circle cx="80" cy="152" r="14" fill="#c9b6ff" stroke="${INK}" stroke-width="2"/><path d="M62 180 L98 180" stroke="${INK}" stroke-width="3"/>`);
   }
   let body = part(S.d, fill) + (S.extra || '');
+  if (graphic === 'sailor') body += `<path d="M64 8 L100 58 L136 8 L164 26 L152 52 L118 48 L100 70 L82 48 L48 52 L36 26 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 34 L80 42 M156 34 L120 42" stroke="#fff" stroke-width="3"/><path d="M90 56 L110 56 L116 84 L100 74 L84 84 Z" fill="${c3}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if (graphic === 'code') body += `<text x="100" y="${S.h > 150 ? 110 : 84}" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="34" fill="${c2}" stroke="${INK}" stroke-width="1">&lt;/&gt;</text>`;
+  if (graphic === 'dumbbell') body += `<g transform="translate(100 ${S.h > 150 ? 100 : 76})" stroke="${INK}" stroke-width="2.5"><path d="M-22 0 H22" stroke="${c2}" stroke-width="5"/><rect x="-32" y="-12" width="10" height="24" rx="2" fill="${c2}"/><rect x="22" y="-12" width="10" height="24" rx="2" fill="${c2}"/></g>`;
+  if (graphic === 'bigbow') body += `<g transform="translate(${S.w / 2} 46)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M0 0 L-34 -18 Q-40 0 -34 18 Z M0 0 L34 -18 Q40 0 34 18 Z" fill="${c2}"/><path d="M-4 4 L-14 40 L-4 34 Z M4 4 L14 40 L4 34 Z" fill="${c2}"/><circle r="8" fill="${c3}"/></g>`;
+  if (graphic === 'gakuran') body += `<path d="M84 4 L126 4 L124 22 L86 22 Z" fill="${color}" stroke="${INK}" stroke-width="2.5"/>` + [52, 84, 116, 148].map((y) => `<circle cx="105" cy="${y}" r="5" fill="#e9c46a" stroke="${INK}" stroke-width="1.5"/>`).join('');
   if (graphic === 'collar') body += `<path d="M74 6 Q70 30 98 28 L100 16 Z M126 6 Q130 30 102 28 L100 16 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
   if (graphic === 'chestnum') body += `<text x="100" y="${S.h > 150 ? 112 : 84}" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="30" fill="${c2}" stroke="${INK}" stroke-width="1.5">${number || '01'}</text>`;
   if (graphic === 'crest') body += `<path d="M126 70 L146 70 L146 86 Q136 98 126 86 Z" fill="${c2}" stroke="${INK}" stroke-width="2"/><path d="M130 78 L142 78" stroke="${INK}" stroke-width="2"/>`;
@@ -846,6 +857,69 @@ const CATALOG = [
   ['riff-pro-deck', 'props', 'skateboard', '#1b1b1f', { c2: '#5fe0ff', shop: 'riff', price: 360 }, ['skater', 'grunge'], 'pro skate deck'],
   ['riff-racket', 'props', 'racket', '#9be36a', { shop: 'riff', price: 220 }, ['sporty'], 'tennis racket'],
   ['oyin-aso-ebi-fan', 'props', 'handfan', '#d4a017', { c2: '#7a1f3d', shop: 'oyin', price: 240 }, ['afro drip', 'formal'], 'aso-ebi hand fan'],
+  // ─── more seasons ───
+  ['harmattan-shawl', 'accessories', 'scarf', '#c46a2b', { pattern: 'cable', season: 'harmattan' }, ['cozy', 'afro drip'], 'harmattan shawl'],
+  ['dust-knit-cardi', 'tops', 'cardigan', '#d9b98a', { pattern: 'cable', season: 'harmattan' }, ['cozy', 'soft'], 'sand knit cardigan'],
+  ['earth-kaftan', 'tops', 'kaftan', '#b5532b', { season: 'harmattan' }, ['afro drip', 'cozy'], 'terracotta kaftan'],
+  ['oat-cable-socks', 'legwear', 'kneesocks', '#e9dcc0', { pattern: 'cable', season: 'harmattan' }, ['cozy'], 'oat cable socks'],
+  ['suede-ankle-boots', 'shoes', 'boots', '#a5713f', { season: 'harmattan' }, ['cozy', 'vintage'], 'suede boots'],
+  ['power-blazer', 'outerwear', 'blazer', '#5a2a8a', { season: 'womens-month' }, ['career', 'luxe'], 'purple power blazer'],
+  ['purple-wide-trousers', 'bottoms', 'wide', '#5a2a8a', { season: 'womens-month' }, ['career'], 'purple trousers'],
+  ['her-star-tee', 'tops', 'tee', '#efe4ff', { graphic: 'star', c2: '#e9c46a', season: 'womens-month' }, ['casual'], 'gold star tee'],
+  ['floral-sundress', 'dresses', 'dress', '#ffd6e6', { pattern: 'floral', c2: '#ff5c93', c3: '#4fae4a', season: 'bloom' }, ['soft', 'cottagecore'], 'floral sundress'],
+  ['petal-cardi', 'tops', 'cardigan', '#ffc2da', { season: 'bloom' }, ['soft'], 'petal cardigan'],
+  ['petal-flats', 'shoes', 'flats', '#ff9ec4', { season: 'bloom' }, ['soft', 'coquette'], 'petal flats'],
+  ['crochet-top', 'tops', 'crop', '#f5e6c8', { pattern: 'net', c2: '#c69a63', season: 'festival' }, ['boho', 'going out'], 'crochet top'],
+  ['glitter-shorts', 'bottoms', 'shorts', '#c9b6ff', { pattern: 'sequin', c2: '#ffffff', season: 'festival' }, ['going out', 'y2k'], 'glitter shorts'],
+  ['tiedye-bucket', 'accessories', 'bucket', '#ff8fbf', { pattern: 'tiedye', c2: '#7fb8ff', season: 'festival' }, ['y2k', 'boho'], 'tie-dye bucket hat'],
+  ['school-sweatervest', 'outerwear', 'sweatervest', '#24305e', { season: 'back-to-school' }, ['preppy'], 'navy sweater vest'],
+  ['school-plaid-skirt', 'bottoms', 'pleated', '#8b1e2d', { pattern: 'plaid', c2: '#24305e', season: 'back-to-school' }, ['preppy', 'anime'], 'plaid school skirt'],
+  ['school-backpack', 'bags', 'backpack', '#e8475b', { season: 'back-to-school' }, ['preppy', 'casual'], 'school backpack'],
+  ['cable-turtleneck', 'tops', 'turtleneck', '#8a6a4a', { pattern: 'cable', season: 'cozy' }, ['cozy'], 'cable turtleneck'],
+  ['cord-wide-pants', 'bottoms', 'wide', '#a8744a', { pattern: 'cord', season: 'cozy' }, ['cozy', 'vintage'], 'corduroy trousers'],
+  ['cozy-fluffy-boots', 'shoes', 'fluffy', '#d8c3a5', { season: 'cozy' }, ['cozy'], 'fluffy boots'],
+  // ─── Phase 7: bags ───
+  ['tan-padlock-bag', 'bags', 'padlock', '#c68a4e', {}, ['luxe', 'old money'], 'tan padlock bag'],
+  ['black-micro-bag', 'bags', 'microbag', '#1b1b1f', {}, ['luxe', 'going out'], 'micro bag'],
+  ['denim-saddle-bag', 'bags', 'saddle', '#4a6a9a', { pattern: 'denim' }, ['y2k', 'casual'], 'denim saddle bag'],
+  ['gym-duffel', 'bags', 'duffel', '#1b1b1f', {}, ['sporty'], 'gym duffel'],
+  ['lumiere-croc-padlock', 'bags', 'padlock', '#7a1f3d', { pattern: 'croc', c2: '#4e1227', shop: 'lumiere', price: 950 }, ['luxe', 'old money'], 'croc padlock bag'],
+  ['lumiere-pearl-clutch', 'bags', 'clutch', '#f5efe2', { shop: 'lumiere', price: 520 }, ['luxe', 'formal'], 'pearl clutch'],
+  ['velour-black-padlock', 'bags', 'padlock', '#1b1b1f', { shop: 'velour', price: 780 }, ['luxe', 'going out'], 'black padlock bag'],
+  ['velour-gold-micro', 'bags', 'microbag', '#e9c46a', { pattern: 'metallic', c2: '#fff1b0', shop: 'velour', price: 420 }, ['luxe', 'going out'], 'gold micro bag'],
+  ['fiorelli-mono-saddle', 'bags', 'saddle', '#6b4a2c', { pattern: 'mono', c2: '#e9d7b0', shop: 'fiorelli', price: 680 }, ['luxe', 'vintage'], 'monogram saddle bag'],
+  ['kiki-holo-micro', 'bags', 'microbag', '#c9b6ff', { pattern: 'metallic', c2: '#aeefff', shop: 'kiki', price: 360 }, ['y2k'], 'holo micro bag'],
+  ['oyin-ankara-clutch', 'bags', 'clutch', '#d4a017', { pattern: 'ankara', c2: '#7a1f3d', c3: '#2f5a3a', shop: 'oyin', price: 400 }, ['afro drip', 'formal'], 'ankara clutch'],
+  ['obliq-croc-duffel', 'bags', 'duffel', '#2b2238', { pattern: 'croc', c2: '#1b1b1f', shop: 'obliq', price: 640 }, ['luxe', 'street'], 'croc weekender'],
+  // foam clogs
+  ['lilac-clogs', 'shoes', 'clogs', '#c9b6ff', {}, ['casual', 'y2k'], 'lilac foam clogs'],
+  ['black-clogs', 'shoes', 'clogs', '#2b2b33', {}, ['casual', 'street'], 'black foam clogs'],
+  ['mint-clogs', 'shoes', 'clogs', '#9ee6c4', {}, ['casual', 'soft'], 'mint foam clogs'],
+  ['kiki-glitter-clogs', 'shoes', 'clogs', '#ff8fbf', { pattern: 'sequin', c2: '#ffd1f0', shop: 'kiki', price: 300 }, ['y2k', 'going out'], 'glitter clogs'],
+  ['obliq-platform-clogs', 'shoes', 'clogs', '#e8e8ec', { shop: 'obliq', price: 420 }, ['street', 'luxe'], 'platform foam clogs'],
+  // anime (our own designs)
+  ['sailor-top', 'tops', 'shirt', '#fbfbf8', { graphic: 'sailor', c2: '#24305e', c3: '#d23a3a' }, ['anime', 'soft'], 'sailor-collar top'],
+  ['navy-pleated', 'bottoms', 'pleated', '#24305e', {}, ['anime', 'preppy'], 'navy pleated skirt'],
+  ['magical-dress', 'dresses', 'dress', '#ffb3d1', { graphic: 'bigbow', c2: '#ffe066', c3: '#ff5c93' }, ['anime', 'soft', 'costume'], 'magical girl dress'],
+  ['gakuran-jacket', 'outerwear', 'jacket', '#1b1b2a', { graphic: 'gakuran' }, ['anime', 'formal'], 'high-collar school jacket'],
+  ['hero-jumpsuit', 'dresses', 'jumpsuit', '#2f5fd0', { c2: '#ffe066' }, ['anime', 'sporty', 'costume'], 'hero training suit'],
+  ['star-wand', 'props', 'wand', '#ffe066', { c2: '#ff8fbf' }, ['anime', 'soft'], 'magic star wand'],
+  // gym bro
+  ['gym-stringer', 'tops', 'tank', '#2b2b33', { graphic: 'dumbbell', c2: '#e8475b' }, ['sporty', 'gym'], 'gym stringer'],
+  ['gym-shorts', 'bottoms', 'shorts', '#1b1b1f', {}, ['sporty', 'gym'], 'gym shorts'],
+  ['lifting-belt', 'belts', 'belt', '#1b1b1f', {}, ['sporty', 'gym'], 'lifting belt'],
+  ['protein-shaker', 'props', 'shaker', '#7fb8ff', {}, ['sporty', 'gym'], 'protein shaker'],
+  ['dumbbell', 'props', 'dumbbell', '#6b6b78', {}, ['sporty', 'gym'], 'dumbbell'],
+  // software engineer
+  ['dev-hoodie', 'outerwear', 'hoodie', '#3a3a46', { c2: '#9be36a' }, ['casual', 'tech'], 'dev hoodie'],
+  ['code-tee', 'tops', 'tee', '#1b1b1f', { graphic: 'code', c2: '#9be36a' }, ['casual', 'tech'], 'code tee'],
+  ['laptop', 'props', 'laptop', '#c9ced8', {}, ['tech', 'career'], 'laptop'],
+  ['coffee-cup', 'props', 'coffee', '#fbfbf8', { c2: '#a5602f' }, ['tech', 'casual'], 'iced coffee'],
+  // agbero (Lagos motor park energy)
+  ['agbero-singlet', 'tops', 'tank', '#f5f0e1', {}, ['street', 'agbero'], 'white singlet'],
+  ['agbero-cap', 'accessories', 'cap', '#d4a017', { pattern: 'ankara', c2: '#2f5a3a', c3: '#7a1f3d' }, ['street', 'agbero'], 'ankara cap'],
+  ['agbero-towel', 'accessories', 'scarf', '#fbfbf8', { pattern: 'stripes', c2: '#e8475b' }, ['street', 'agbero'], 'shoulder towel'],
+  ['cash-fan', 'props', 'cashfan', '#7fbf6a', { c2: '#8a6cf0' }, ['street', 'agbero', 'going out'], 'fan of cash'],
   // free props for everyone
   ['street-skateboard', 'props', 'skateboard', '#ff5a6a', { c2: '#ffe066' }, ['skater', 'street'], 'skateboard'],
   ['karaoke-mic', 'props', 'mic', '#c9ced8', {}, ['going out'], 'microphone'],

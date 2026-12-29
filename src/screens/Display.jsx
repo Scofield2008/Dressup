@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { hanger } from '../lib/sfx.js';
 import { seasonFor } from '../components/Season.jsx';
 import Icon from '../components/Icon.jsx';
 import { Group, Tabs } from '../components/Win.jsx';
@@ -52,7 +53,7 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
               <input type="checkbox" checked={music.on} onChange={(e) => setM({ on: e.target.checked })} /> Background music
             </label>
             <label className="check">
-              <input type="checkbox" checked={music.fx !== false} onChange={(e) => setM({ fx: e.target.checked })} /> Sound effects (taps, windows, pop-ups, cameras)
+              <input type="checkbox" checked={music.fx !== false} onChange={(e) => setM({ fx: e.target.checked })} /> Sound effects (taps, clothes, coins, cameras, doorbell)
             </label>
             <Group label="Track">
               <div className="theme-list">
@@ -63,8 +64,11 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
                 ))}
               </div>
             </Group>
-            <Group label="Volume">
+            <Group label="Music volume">
               <input type="range" min="0" max="1" step="0.05" value={music.volume} onChange={(e) => setM({ volume: Number(e.target.value) })} style={{ width: '100%' }} aria-label="Music volume" />
+            </Group>
+            <Group label="Sound effects volume">
+              <input type="range" min="0" max="1" step="0.05" value={music.fxVolume ?? music.volume} disabled={music.fx === false} onChange={(e) => setM({ fxVolume: Number(e.target.value) })} onPointerUp={() => hanger()} onKeyUp={() => hanger()} style={{ width: '100%' }} aria-label="Sound effects volume" />
             </Group>
             <p className="muted">All tracks are original DressUp chiptunes, made for the app.</p>
           </>
@@ -73,7 +77,7 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
           <>
             <label className="check">
               <input type="checkbox" checked={theme.seasonal !== false} onChange={(e) => setTheme({ ...theme, seasonal: e.target.checked })} />
-              Seasonal decorations{seasonFor() ? ` (now: ${seasonFor().label})` : ' (fairy lights in December, hearts in February, bunting for Independence Day)'}
+              Seasonal decorations{seasonFor() ? ` (now: ${seasonFor().label})` : ' (a new look most months: Harmattan dust, spring petals, festival confetti, fairy lights in December)'}
             </label>
             <Group label="Pattern">
               <div className="pattern-list">

@@ -47,6 +47,30 @@ export const PROPS = {
     at: 'hand', box: [28, 160, 66, 60],
     svg: (c, c2) => g(`<path d="M66 214 L32 182 A46 46 0 0 1 84 166 Z" fill="${c}"/><path d="M32 182 A46 46 0 0 1 84 166" fill="none" stroke="${c2}" stroke-width="4"/><path d="M66 214 L42 172 M66 214 L56 166 M66 214 L71 164" stroke-width="1.2" opacity=".6" fill="none"/>`),
   },
+  laptop: {
+    at: 'hand', box: [34, 162, 68, 64],
+    svg: (c) => g(`<path d="M40 176 L84 168 L88 206 L44 214 Z" fill="#1b1b1f"/><path d="M45 180 L80 174 L83 200 L48 206 Z" fill="#24305e" stroke-width="0"/><text x="64" y="194" font-family="Courier New, monospace" font-size="10" font-weight="900" fill="#9be36a" stroke-width="0" transform="rotate(-9 64 194)">&lt;/&gt;</text><path d="M44 214 L88 206 L98 214 L52 224 Z" fill="${c}"/>`),
+  },
+  dumbbell: {
+    at: 'hand', box: [32, 196, 68, 36],
+    svg: (c) => g(`<path d="M44 214 H88" stroke="#9aa0aa" stroke-width="5" fill="none"/><rect x="36" y="200" width="12" height="28" rx="3" fill="${c}"/><rect x="84" y="200" width="12" height="28" rx="3" fill="${c}"/>`),
+  },
+  shaker: {
+    at: 'hand', box: [48, 168, 36, 58],
+    svg: (c) => g(`<rect x="57" y="184" width="18" height="38" rx="4" fill="${c}"/><rect x="57" y="176" width="18" height="9" rx="2" fill="#1b1b1f"/><rect x="62" y="171" width="8" height="6" rx="2" fill="#1b1b1f"/><path d="M60 198 H72 M60 206 H72" stroke="#fff" stroke-width="1.5"/>`),
+  },
+  cashfan: {
+    at: 'hand', box: [24, 162, 64, 60],
+    svg: (c, c2) => g([-70, -52, -34, -16, 2].map((r, i) => `<g transform="rotate(${r} 66 214)"><rect x="66" y="207" width="34" height="15" rx="1.5" fill="${i % 2 ? c2 : c}" stroke-width="1.6"/><rect x="71" y="210" width="24" height="9" fill="none" stroke="#fff" stroke-width="1" opacity=".8"/><circle cx="83" cy="214.5" r="3" fill="#fff" opacity=".7" stroke-width="0"/></g>`).join('')),
+  },
+  wand: {
+    at: 'hand', box: [24, 150, 50, 70],
+    svg: (c, c2) => g(`<path d="M66 214 L44 174" stroke="${c2}" stroke-width="4.5" fill="none"/><path d="M42 156 L46.5 166.5 L58 168 L49.5 175 L52 186 L42 180 L32 186 L34.5 175 L26 168 L37.5 166.5 Z" fill="${c}"/><path d="M50 182 Q60 190 54 198" stroke="${c2}" stroke-width="2" fill="none"/>`),
+  },
+  coffee: {
+    at: 'hand', box: [50, 180, 34, 46],
+    svg: (c, c2) => g(`<path d="M56 194 H78 L75 222 H59 Z" fill="${c}"/><path d="M57.5 200 H76.5 L74.5 218 H59.5 Z" fill="${c2}" stroke-width="0" opacity=".85"/><rect x="54" y="190" width="26" height="6" rx="2" fill="#fff"/><path d="M70 190 L74 180" stroke-width="2.5"/>`),
+  },
   boombox: {
     at: 'hand', box: [22, 196, 70, 60],
     svg: (c, c2) => g(`<path d="M40 214 Q57 198 74 214" fill="none" stroke-width="4"/><rect x="26" y="212" width="62" height="38" rx="5" fill="${c}"/><circle cx="41" cy="234" r="10" fill="${INK}"/><circle cx="73" cy="234" r="10" fill="${INK}"/><circle cx="41" cy="234" r="4" fill="${c2}"/><circle cx="73" cy="234" r="4" fill="${c2}"/><rect x="51" y="220" width="12" height="8" fill="#aeefff"/>`),

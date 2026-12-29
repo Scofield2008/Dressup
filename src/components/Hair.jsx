@@ -29,6 +29,9 @@ export const HAIR_STYLES = [
   { id: 'long', label: 'Long' },
   { id: 'silk-press', label: 'Silk Press' },
   { id: 'bald', label: 'Bald' },
+  { id: 'anime-spiky', label: 'Anime Spikes' },
+  { id: 'twintails', label: 'Twin Tails' },
+  { id: 'hime', label: 'Hime Cut' },
 ];
 export const SIDES = ['none', 'low fade', 'mid fade', 'high fade', 'taper', 'shaved'];
 export const PARTS = ['none', 'side', 'middle', 'design'];
@@ -292,6 +295,17 @@ export function HairBack({ a, uid }) {
   }
   if (hw === 'bonnet') return <circle cx="100" cy="64" r="72" fill={a.headwearColor || '#c9b6ff'} {...sw} />;
   switch (h) {
+    case 'anime-spiky':
+      return <path d="M40 100 L18 86 L36 74 L16 52 L44 50 L40 100 Z M160 100 L182 86 L164 74 L184 52 L156 50 L160 100 Z" fill={d} {...sw} />;
+    case 'twintails':
+      return (
+        <g>
+          <path d="M46 54 Q6 72 12 142 Q16 192 34 222 Q34 176 40 142 Q46 100 58 64 Z" fill={d} {...sw} />
+          <path d="M154 54 Q194 72 188 142 Q184 192 166 222 Q166 176 160 142 Q154 100 142 64 Z" fill={d} {...sw} />
+        </g>
+      );
+    case 'hime':
+      return <path d="M38 94 C34 26 166 26 162 94 L166 210 L34 210 Z" fill={d} {...sw} />;
     case 'long':
       return <path d="M38 94 C34 26 166 26 162 94 L170 204 Q140 216 100 212 Q60 216 30 204 Z" fill={d} {...sw} />;
     case 'silk-press':
@@ -587,6 +601,20 @@ export function HairFront({ a, uid, hat }) {
       break;
     case 'curly':
       pieces.push(<TexturedCap key="t" uid={uid} name="cu" d={capPath({ t: 16, hairline: 60, templeY: 112, bumpy: 6, seed: 19 })} c={c} size={4} gap={8.5} seed={21} />);
+      break;
+    case 'anime-spiky':
+      pieces.push(<path key="b" d="M40 100 C34 62 42 44 52 36 L42 8 L68 26 L74 -6 L92 20 L104 -12 L116 18 L134 -6 L136 26 L162 10 L150 42 C164 60 164 80 160 100 C154 76 142 66 130 61 L124 86 L112 64 L100 88 L90 64 L78 84 L72 62 C58 68 46 80 40 100 Z" fill={c} {...sw} />);
+      pieces.push(<path key="hl" d="M62 34 L72 18 M96 22 L104 4 M126 24 L132 10" stroke={HI} strokeWidth="4" fill="none" strokeLinecap="round" />);
+      break;
+    case 'twintails':
+      pieces.push(<path key="f" d={FRINGE} fill={c} {...sw} />);
+      pieces.push(<path key="hl" d="M66 40 Q90 28 118 33" stroke={HI} strokeWidth="5" fill="none" strokeLinecap="round" />);
+      pieces.push(<g key="ties">{[48, 152].map((x) => <circle key={x} cx={x} cy="58" r="6.5" fill="#ff5c93" {...sw} strokeWidth="2" />)}</g>);
+      break;
+    case 'hime':
+      pieces.push(<path key="b" d="M40 98 C34 10 166 10 160 98 L160 84 L40 84 Z" fill={c} {...sw} />);
+      pieces.push(<path key="s" d="M38 84 L36 140 L56 140 L56 86 Z M162 84 L164 140 L144 140 L144 86 Z" fill={c} {...sw} />);
+      pieces.push(<path key="hl" d="M60 44 Q82 30 112 32" stroke={HI} strokeWidth="5" fill="none" strokeLinecap="round" />);
       break;
     case 'long':
       pieces.push(<path key="s" d="M40 100 L34 168 Q44 132 52 104 Z M160 100 L166 168 Q156 132 148 104 Z" fill={c} {...sw} />);

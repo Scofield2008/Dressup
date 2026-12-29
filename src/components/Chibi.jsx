@@ -204,6 +204,27 @@ function Eyes({ style, mood }) {
             <path d={`M${x - 9} 100 Q${x} 96 ${x + 9} 100`} stroke={dark} strokeWidth="3" fill="none" strokeLinecap="round" />
           </g>
         );
+      case 'anime': // tall, glossy anime eyes (our own drawing)
+        return (
+          <g>
+            <ellipse cx={x} cy="101" rx="9" ry="12.5" fill="#fff" stroke={dark} strokeWidth="2" />
+            <ellipse cx={x} cy="103" rx="7" ry="10" fill="#6b4ab8" />
+            <ellipse cx={x} cy="106" rx="5.4" ry="5" fill="#9b7ef0" />
+            <ellipse cx={x} cy="103" rx="3.4" ry="5.2" fill={dark} />
+            <ellipse cx={x + 3} cy="97" rx="3" ry="3.8" fill="#fff" />
+            <circle cx={x - 3} cy="108" r="1.6" fill="#fff" />
+            <path d={`M${x - 11} 94 Q${x} 84 ${x + 11} 94 L${x + 13} 91`} stroke={dark} strokeWidth="3.4" fill="none" strokeLinecap="round" />
+          </g>
+        );
+      case 'sparkle':
+        return (
+          <g>
+            <ellipse cx={x} cy="102" rx="8" ry="10.5" fill={dark} />
+            <path d={`M${x + 2} 93 L${x + 3.4} 97 L${x + 7.4} 98.4 L${x + 3.4} 99.8 L${x + 2} 104 L${x + 0.6} 99.8 L${x - 3.4} 98.4 L${x + 0.6} 97 Z`} fill="#fff" />
+            <circle cx={x - 3} cy="107" r="1.8" fill="#fff" />
+            <circle cx={x + 3} cy="108" r="1" fill="#fff" opacity=".8" />
+          </g>
+        );
       case 'lashes':
         return (
           <g>
@@ -347,6 +368,16 @@ function Shoe({ side, item }) {
         <path d={`M${x - 10} 292 h26`} stroke="#1b1b1f" strokeWidth="3" />
         <path d={`M${x - 6} 281 L${x + 9} 279`} stroke={shade(c, -0.25)} strokeWidth="3" />
         <circle cx={x + 9} cy="279.5" r="1.8" fill="#e9c46a" strokeWidth="1" />
+      </>
+    );
+  } else if (shape === 'clogs') {
+    body = (
+      <>
+        <path d={`M${x - 11} 292 L${x - 11} 280 Q${x - 10} 270 ${x + 1} 270 Q${x + 18} 270 ${x + 23} 286 L${x + 23} 292 Z`} fill={c} />
+        <path d={`M${x - 11} 292 h34`} stroke={shade(c, -0.3)} strokeWidth="3" />
+        {[[x - 2, 276], [x + 5, 275], [x + 12, 279], [x + 2, 282]].map(([cx, cy]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.3" fill="rgba(0,0,0,.3)" stroke="none" />)}
+        <circle cx={x + 8} cy="283" r="2.6" fill="#ffe066" strokeWidth="1.2" />
+        <path d={`M${x - 11} 280 q-3 7 3 10`} fill="none" />
       </>
     );
   } else if (shape === 'slides') {

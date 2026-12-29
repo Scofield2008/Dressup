@@ -129,10 +129,36 @@ export function Files({ items, onOpen }) {
   );
 }
 
+// Five ways to get more clothes, shown while a closet is still small (and any time from the toolbar).
+const FILL_WAYS = [
+  { app: 'snap', icon: 'camera', title: 'Snap your real clothes', text: 'Take a photo of something you own. The background is cut out and it becomes a piece you can wear.' },
+  { app: 'mall', icon: 'mall', title: 'Shop the Mall', text: 'Spend coins at the designer boutiques. Earn coins from games and Daily Rewards.' },
+  { app: 'mystery', icon: 'gift', title: 'Open a Mystery Box', text: 'Win rare pieces nobody else has yet.' },
+  { app: 'icons', icon: 'star', title: 'Wear a whole look', text: 'Icon Collections has ready-made fits: music icons, anime, gym bro, agbero and more.' },
+  { filter: 'starter', icon: 'sparkle', title: 'Remix a starter piece', text: 'Open any starter piece and tap "Make it mine" to change its colour or print.' },
+];
+function FillGuide({ go, onFilter, onClose }) {
+  return (
+    <section className="fill-guide">
+      <div className="row"><b className="label grow">How to fill your closet</b><button className="b sm" onClick={onClose} aria-label="Hide the guide">Hide</button></div>
+      <div className="fill-ways">
+        {FILL_WAYS.map((w) => (
+          <button key={w.title} className="fill-way" onClick={() => (w.app ? go?.(w.app) : onFilter(w.filter))}>
+            <Icon name={w.icon} size={28} />
+            <span><b>{w.title}</b><small>{w.text}</small></span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Closet({ items, starter = [], onUpdate, onDelete, onWear, onAdd, go, readOnly = false, setStatus }) {
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
   const [starterCat, setStarterCat] = useState('all');
+  const [guide, setGuide] = useState(() => !readOnly && items.length < 6 && localStorage.getItem('dresup.closetGuide') !== 'hidden');
+  const hideGuide = () => { localStorage.setItem('dresup.closetGuide', 'hidden'); setGuide(false); };
   const shown =
     filter === 'all' ? items
       : filter === 'drop' ? starter.filter((i) => i.season)
@@ -153,7 +179,9 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
         {!readOnly && <button className={`tool ${filter === 'wishlist' ? 'on' : ''}`} onClick={() => setFilter('wishlist')}><Icon name="star" size={24} />Wishlist</button>}
         {!readOnly && starter.some((i) => i.season) && <button className={`tool ${filter === 'drop' ? 'on' : ''}`} onClick={() => setFilter('drop')}><Icon name="star" size={24} />Drop</button>}
         {!readOnly && starter.length > 0 && <button className={`tool ${filter === 'starter' ? 'on' : ''}`} onClick={() => setFilter('starter')}><Icon name="sparkle" size={24} />Starter</button>}
+        {!readOnly && <button className={`tool ${guide ? 'on' : ''}`} onClick={() => setGuide((g) => !g)}><Icon name="question" size={24} />Fill it</button>}
       </div>
+      {guide && <FillGuide go={go} onFilter={(f) => { setFilter(f); hideGuide(); }} onClose={hideGuide} />}
       {filter === 'starter' && (
         <Options
           options={[{ value: 'all', label: 'All' }, ...CATEGORIES.filter((c) => c.id !== 'inspo').map((c) => ({ value: c.id, label: c.label, icon: c.id }))]}
