@@ -1,4 +1,5 @@
 import { useLive } from '../lib/live.js';
+import { questEvent } from '../lib/economy.js';
 import { useCallback, useEffect, useState } from 'react';
 import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
@@ -70,6 +71,7 @@ export function PostCard({ post, me, onChange, onDelete, notify, openProfile }) 
     onChange({ ...post, reactions: { ...post.reactions, [emoji]: { count: r.count + (on ? 1 : -1), mine: on } } });
     try {
       await db.react(post.id, emoji, on);
+      if (on) questEvent('react');
     } catch (e) {
       notify(e.message);
       onChange(post);

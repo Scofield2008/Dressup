@@ -1,6 +1,7 @@
 // Red Carpet mode: walk the carpet in your current fit, pose for the paparazzi, earn fame,
 // then turn the moment into a magazine cover you can save or post to DressUp Net.
 import { useEffect, useRef, useState } from 'react';
+import { earn, questEvent } from '../lib/economy.js';
 import Chibi, { EMOTES } from '../components/Chibi.jsx';
 import Icon from '../components/Icon.jsx';
 import { RANKS, rankFor, walkFame, wearingLine, SHOUTS, coverLines } from '../lib/fame.js';
@@ -76,6 +77,8 @@ export default function RedCarpet({ profile, avatar, wearing, onSaveProfile, onP
       if (after.index > before) later(() => { fanfare(); notify(`You're ${after.name} now ✦`); }, 900);
       try {
         await onSaveProfile({ ...profile, avatar: { ...avatar, stats: { ...st, fame: next, walks: (st.walks || 0) + 1, lastWalk: todayKey() } } });
+        earn('walk');
+        questEvent('walk');
       } catch (e) {
         notify(e.message);
       }

@@ -22,7 +22,7 @@ function Person({ p, children, onOpen }) {
   );
 }
 
-export function Profile({ person, me, friendship, onBack, onUnfriend, notify, onMessage }) {
+export function Profile({ person, me, friendship, onBack, onUnfriend, notify, onMessage, onVisitRoom }) {
   const [tab, setTab] = useState('posts');
   const [styling, setStyling] = useState(false);
   const [items, setItems] = useState(null);
@@ -46,6 +46,7 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify, on
           {(person.avatar?.badges || []).length > 0 && <div className="row">{person.avatar.badges.map((b) => <span key={b.key} className="badge-check"><Icon name="crown" size={12} /> {b.name}</span>)}</div>}
           {friendship && onMessage && <button className="b sm go" onClick={() => onMessage(person)}><Icon name="mail" size={16} /> Message</button>}
           {friendship && <button className="b sm pink" onClick={() => setStyling(true)}><Icon name="dress" size={16} /> Style them</button>}
+          {friendship && onVisitRoom && <button className="b sm" onClick={() => onVisitRoom({ ...person, wearingItems: wearing })}><Icon name="home" size={16} /> Visit room</button>}
           {friendship && onUnfriend && (
             <button className="b sm" onClick={onUnfriend}>Unfriend</button>
           )}
@@ -62,7 +63,7 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify, on
   );
 }
 
-export default function Friends({ me, notify, setStatus, onCounts, openPerson, clearOpenPerson, openChat }) {
+export default function Friends({ me, notify, setStatus, onCounts, openPerson, clearOpenPerson, openChat, onVisitRoom }) {
   const dialog = useDialog();
   const [tab, setTab] = useState('friends');
   const [data, setData] = useState({ friends: [], incoming: [], outgoing: [] });
@@ -120,6 +121,7 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
         friendship={relation(open.id) === 'friend'}
         notify={notify}
         onMessage={openChat}
+        onVisitRoom={onVisitRoom}
         onBack={() => setOpen(null)}
         onUnfriend={async () => {
           if (await dialog.confirm(`Unfriend @${open.username}?`, { icon: 'warn', ok: 'Unfriend' })) {

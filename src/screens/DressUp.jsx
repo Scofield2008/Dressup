@@ -1,4 +1,5 @@
 import { tapItem } from '../lib/outfit.js';
+import { questEvent } from '../lib/economy.js';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Chibi, { EMOTES, EMOTE_IDS } from '../components/Chibi.jsx';
@@ -90,6 +91,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
     if (view !== 'doll') setView('doll');
     setEmote(e);
     setAct((p) => ({ ...p, k: p.k + 1 }));
+    questEvent('emote', { id: e });
     clearTimeout(emoteTimer.current);
     emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' || EMOTES[e]?.pose ? 3300 : 2400);
   }

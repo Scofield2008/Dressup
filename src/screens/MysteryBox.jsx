@@ -1,5 +1,6 @@
 // Daily Mystery Box: one free box a day with a rare piece you can't get anywhere else.
 import { useState } from 'react';
+import { questEvent } from '../lib/economy.js';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { RARE_POOL } from '../lib/builtins.js';
@@ -34,6 +35,7 @@ export default function MysteryBox({ profile, onSaveProfile, onWear, notify }) {
     };
     try {
       await onSaveProfile({ ...profile, avatar });
+      questEvent('box');
     } catch (e) {
       notify(e.message);
     }

@@ -30,6 +30,8 @@ jobs:
       - run: npm ci
       - name: Known vulnerabilities in dependencies (report only)
         run: npm audit --omit=dev --audit-level=high || echo "::warning::npm audit found issues, see the log above"
+      - name: Mall prices match the catalogue
+        run: node scripts/shop-sql.mjs --check
       - name: Build the web app
         run: npm run build
       - uses: supabase/setup-cli@v1
