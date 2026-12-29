@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Supabase + model downloads are not touched.
-const CACHE = 'dresup-v13';
+const CACHE = 'dresup-v14';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -20,7 +20,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
 
   // Pages + settings: always try the network first so updates show up.
-  if (url.pathname === '/version.json') return; // always straight from the network
+  if (url.pathname === '/version.json' || url.pathname.startsWith('/bundles/')) return; // network only (app update files)
   if (e.request.mode === 'navigate' || url.pathname === '/config.js') {
     e.respondWith(
       fetch(e.request)

@@ -99,7 +99,7 @@ jobs:
           cache: gradle
       - run: npm ci
       - run: npm run build
-      - run: npx cap sync android
+      - run: npm run android:sync # leaves the website-only update zips out of the APK
       - name: Build
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -130,13 +130,20 @@ jobs:
           name: DressUp-apk
           path: ${{ runner.temp }}/DressUp.apk
           retention-days: 14
-      - name: Publish a GitHub Release with the APK
+      - name: Publish a GitHub Release when a new APK is needed
+        # Installed apps update themselves from the website, so a new APK is only published when the
+        # native side changes (bump "dressup.minNative" in package.json).
         if: env.SIGNED == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v${VERSION_NAME}-build.${VERSION_CODE}"
+          NATIVE="$(node -p "require('./package.json').dressup.minNative")"
+          TAG="app-v${NATIVE}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "APK $NATIVE already published; phones get this update over the air."
+            exit 0
+          fi
           gh release create "$TAG" "$RUNNER_TEMP/DressUp.apk" \
-            --title "DressUp ${VERSION_NAME} (build ${VERSION_CODE})" \
-            --notes "Automatic build from ${GITHUB_SHA::7}. On your phone: download DressUp.apk and open it to install or update." \
+            --title "DressUp app ${NATIVE}" \
+            --notes "Install this once. After that the app updates itself whenever the website updates." \
             --latest
