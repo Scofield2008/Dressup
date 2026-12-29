@@ -817,7 +817,7 @@ export default function Chibi({
   const torso = masc ? MASC_TORSO : TORSO;
   const armOut = masc ? 6 : 0; // arms sit wider on broad shoulders
   const blush = avatar.blush ?? !masc;
-  const cls = ['chibi', still ? 'still' : '', walking ? 'walking' : '', className].join(' ');
+  const cls = ['chibi', crop === 'head' ? 'head-only' : '', still ? 'still' : '', walking ? 'walking' : '', className].join(' ');
 
   const arm = (side) => {
     const x = side === 'l' ? 57 : 125;
