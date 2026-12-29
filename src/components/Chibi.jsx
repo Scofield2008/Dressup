@@ -250,6 +250,7 @@ const TORSO = 'M74 150 Q100 141 126 150 L129 208 L71 208 Z';
 const MASC_TORSO = 'M66 151 Q100 139 134 151 L128 208 L72 208 Z';
 const TANK = 'M78 150 L88 150 Q100 160 112 150 L122 150 L127 208 L73 208 Z';
 const CROP = 'M74 150 Q100 141 126 150 L127 188 L73 188 Z';
+const HALTER = 'M90 147 L110 147 L125 172 L127 208 L73 208 L75 172 Z';
 const LONGTOP = 'M74 150 Q100 141 126 150 L133 250 L67 250 Z';
 const sleeve = (x, long) => `M${x} 150 h18 v${long ? 56 : 26} a9 9 0 0 1 -18 0 Z`;
 
@@ -310,6 +311,15 @@ function Shoe({ side, item }) {
       <>
         <path d={`M${x - 10} 280 Q${x + 10} 278 ${x + 16} ${shape === 'flats' ? 290 : 292} L${x - 6} 292 Z`} fill={c} />
         {shape === 'heels' && <path d={`M${x - 9} 286 L${x - 9} 294`} />}
+      </>
+    );
+  } else if (shape === 'maryjanes') {
+    body = (
+      <>
+        <path d={`M${x - 10} 279 Q${x + 10} 277 ${x + 16} 288 L${x + 16} 292 L${x - 10} 292 Z`} fill={c} />
+        <path d={`M${x - 10} 292 h26`} stroke="#1b1b1f" strokeWidth="3" />
+        <path d={`M${x - 6} 281 L${x + 9} 279`} stroke={shade(c, -0.25)} strokeWidth="3" />
+        <circle cx={x + 9} cy="279.5" r="1.8" fill="#e9c46a" strokeWidth="1" />
       </>
     );
   } else if (shape === 'slides') {
@@ -607,6 +617,14 @@ function Accessory({ item, uid }) {
           <path d="M94 100 L106 100" stroke={c} strokeWidth="4" />
         </g>
       );
+    case 'wireglasses':
+      return (
+        <g fill="rgba(255,255,255,.12)">
+          <circle cx="78" cy="101" r="13" stroke={c} strokeWidth="2.2" />
+          <circle cx="122" cy="101" r="13" stroke={c} strokeWidth="2.2" />
+          <path d="M91 99 Q100 94 109 99 M65 98 L44 94 M135 98 L156 94" stroke={c} strokeWidth="2" fill="none" strokeLinecap="round" />
+        </g>
+      );
     case 'chain':
     case 'pearls':
     case 'scarf':
@@ -745,6 +763,62 @@ function Mustache({ kind, c }) {
 }
 
 /* ─────────────── character ─────────────── */
+/* ─────────────── legwear & belts ─────────────── */
+// tights / fishnets / socks sit on the skin under trousers; leg warmers bunch up over everything.
+function Legwear({ item, side, uid, over }) {
+  if (!item) return null;
+  const x = side === 'l' ? 81 : 102;
+  const c = item.color || '#1b1b1f';
+  const c2 = item.draw?.c2 || '#ffffff';
+  const striped = item.draw?.pattern === 'stripes';
+  if (item.shape === 'legwarmers') {
+    if (!over) return null;
+    return (
+      <g {...sw} strokeWidth="2">
+        <path d={`M${x - 2} 246 Q${x + 8.5} 242 ${x + 19} 246 L${x + 20} 280 Q${x + 8.5} 284 ${x - 3} 280 Z`} fill={c} />
+        <path d={`M${x - 1} 256 Q${x + 8.5} 260 ${x + 19} 256 M${x - 2} 268 Q${x + 8.5} 272 ${x + 20} 268`} fill="none" stroke={shade(c, -0.2)} strokeWidth="1.6" />
+      </g>
+    );
+  }
+  if (over) return null;
+  const top = item.shape === 'kneesocks' ? 242 : 200;
+  const fill = item.shape === 'fishnets' ? `url(#${uid}-net)` : striped ? `url(#${uid}-sock)` : c;
+  return (
+    <g>
+      <rect x={x} y={top} width="17" height={284 - top} rx={top > 200 ? 3 : 7} fill={fill} opacity={item.shape === 'tights' ? 0.88 : 1} {...sw} />
+      {item.shape === 'kneesocks' && <path d={`M${x + 1} ${top + 5} h15`} stroke={striped ? c : c2} strokeWidth="3" />}
+    </g>
+  );
+}
+
+function Belt({ item }) {
+  const c = item.color || '#1b1b1f';
+  const c2 = item.draw?.c2 || '#c9ced8';
+  const buckle = item.draw?.buckle;
+  if (item.shape === 'chainbelt') {
+    return (
+      <g fill="none" strokeLinecap="round">
+        <path d="M74 202 Q100 216 126 202" stroke={c} strokeWidth="3.4" strokeDasharray="4 2.5" />
+        <path d="M112 209 L114 224" stroke={c} strokeWidth="2.6" strokeDasharray="3 2" />
+        <circle cx="114" cy="226" r="2.8" fill={c} stroke={INK} strokeWidth="1" />
+      </g>
+    );
+  }
+  return (
+    <g>
+      <path d="M74 199 L126 199 L126 207 L74 207 Z" fill={c} {...sw} strokeWidth="1.8" />
+      {buckle === 'studs' && [80, 88, 112, 120].map((bx) => <circle key={bx} cx={bx} cy="203" r="1.6" fill={c2} />)}
+      {buckle === 'butterfly' ? (
+        <g transform="translate(100 203)" fill={c2} stroke={INK} strokeWidth="1.2"><path d="M0 0 C-3 -8 -10 -7 -9 -1 C-9 3 -4 5 0 0 Z M0 0 C3 -8 10 -7 9 -1 C9 3 4 5 0 0 Z" /></g>
+      ) : buckle === 'star' ? (
+        <path d="M100 196.5 L102 201 L107 201.5 L103 204.5 L104.5 209.5 L100 206.8 L95.5 209.5 L97 204.5 L93 201.5 L98 201 Z" fill={c2} stroke={INK} strokeWidth="1.2" />
+      ) : (
+        <rect x="94" y="197.5" width="12" height="11" rx="2" fill="none" stroke={c2} strokeWidth="2.6" />
+      )}
+    </g>
+  );
+}
+
 export default function Chibi({
   avatar = DEFAULT_AVATAR,
   wearing = [],
@@ -791,6 +865,8 @@ export default function Chibi({
     dress = null;
   }
   const bag = by('bags');
+  const legwear = by('legwear');
+  const belt = by('belts');
   const accs = wearing.filter((i) => i && i.category === 'accessories');
   const jewels = wearing.filter((i) => i && i.category === 'jewelry');
   const J = (...shapes) => jewels.filter((j) => shapes.includes(j.shape));
@@ -812,7 +888,7 @@ export default function Chibi({
   const Bt = bottom || defaultBottom;
   const long = ['longsleeve', 'shirt', 'longtop', 'turtleneck'].includes(T?.shape);
   const skirtLike = Bt?.shape === 'skirt' || Bt?.shape === 'maxi';
-  const noSleeves = T?.shape === 'tank' || T?.shape === 'corset';
+  const noSleeves = T?.shape === 'tank' || T?.shape === 'corset' || T?.shape === 'halter';
   const masc = avatar.frame === 'masc';
   const torso = masc ? MASC_TORSO : TORSO;
   const armOut = masc ? 6 : 0; // arms sit wider on broad shoulders
@@ -830,7 +906,7 @@ export default function Chibi({
           <Fabric uid={uid} name={`sl${side}`} d={sleeve(x, long)} item={top} box={topBox(T)} color={T.color} />
         )}
         {dress && <Fabric uid={uid} name={`dsl${side}`} d={sleeve(x, false)} item={dress} box={{ x: 56, y: 144, w: 88, h: 114 }} />}
-        {outer && outer.shape !== 'hivis' && outer.shape !== 'waistcoat' && <Fabric uid={uid} name={`osl${side}`} d={outer.shape === 'puffer' ? `M${x - 5} 146 h28 v60 a14 14 0 0 1 -28 0 Z` : `M${x - 2} 148 h22 v60 a11 11 0 0 1 -22 0 Z`} item={outer} box={{ x: 52, y: 144, w: 96, h: 80 }} />}
+        {outer && !['hivis', 'waistcoat', 'sweatervest'].includes(outer.shape) && <Fabric uid={uid} name={`osl${side}`} d={outer.shape === 'puffer' ? `M${x - 5} 146 h28 v60 a14 14 0 0 1 -28 0 Z` : `M${x - 2} 148 h22 v60 a11 11 0 0 1 -22 0 Z`} item={outer} box={{ x: 52, y: 144, w: 96, h: 80 }} />}
         {side === 'l' && inspo && (
           <g transform="rotate(-10 66 230)" className="c-polaroid">
             <rect x="38" y="200" width="50" height="60" rx="2" fill="#fffdf6" {...sw} strokeWidth="1.8" />
@@ -865,9 +941,11 @@ export default function Chibi({
     return (
       <g className={`c-leg-${side}`}>
         <rect x={masc ? (side === 'l' ? x - 1 : x) : x} y="198" width={masc ? 18 : 17} height="86" rx="7" fill={skin} {...sw} />
+        <Legwear item={legwear} side={side} uid={uid} />
         {!dress && Bt && !skirtLike && (
           <Fabric uid={uid} name={`leg${side}`} d={legPant(side, Bt)} item={bottom} box={bottomBox(Bt)} color={Bt.color} />
         )}
+        <Legwear item={legwear} side={side} uid={uid} over />
         <Shoe side={side} item={shoes} />
       </g>
     );
@@ -887,6 +965,18 @@ export default function Chibi({
           <stop offset="0.7" stopColor="#000" stopOpacity="0" />
           <stop offset="1" stopColor="#000" stopOpacity="0.16" />
         </linearGradient>
+        {legwear && (
+          <>
+            <pattern id={`${uid}-net`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="5" height="5" fill={skin} />
+              <path d="M0 0 H5 M0 0 V5" stroke={legwear.color || '#1b1b1f'} strokeWidth="1.1" />
+            </pattern>
+            <pattern id={`${uid}-sock`} width="6" height="7" patternUnits="userSpaceOnUse">
+              <rect width="6" height="7" fill={legwear.color || '#1b1b1f'} />
+              <rect y="3.5" width="6" height="3.5" fill={legwear.draw?.c2 || '#ffffff'} />
+            </pattern>
+          </>
+        )}
         <filter id={`${uid}-drop`} x="-20%" y="-20%" width="140%" height="140%">
           <feDropShadow dx="0" dy="2" stdDeviation="1.5" floodColor="#35263a" floodOpacity="0.35" />
         </filter>
@@ -918,8 +1008,9 @@ export default function Chibi({
                 {Bt?.shape === 'skirt' && <Fabric uid={uid} name="skirt" d="M74 198 L126 198 L138 250 Q100 258 62 250 Z" item={bottom} box={bottomBox(Bt)} />}
                 {Bt?.shape === 'maxi' && <Fabric uid={uid} name="skirt" d="M74 198 L126 198 L144 282 Q100 290 56 282 Z" item={bottom} box={bottomBox(Bt)} color={Bt.color} />}
                 {Bt && !skirtLike && <Fabric uid={uid} name="hip" d="M75 196 L125 196 L124 214 L76 214 Z" item={bottom} box={bottomBox(Bt)} color={Bt.color} />}
-                {T && <Fabric uid={uid} name="top" d={noSleeves ? TANK : T.shape === 'crop' ? CROP : T.shape === 'longtop' ? LONGTOP : torso} item={top} box={topBox(T)} color={T.color} />}
+                {T && <Fabric uid={uid} name="top" d={T.shape === 'halter' ? HALTER : noSleeves ? TANK : T.shape === 'crop' ? CROP : T.shape === 'longtop' ? LONGTOP : torso} item={top} box={topBox(T)} color={T.color} />}
                 {T && !noSleeves && <path d="M88 147 Q100 157 112 147" fill="none" {...sw} />}
+                {T?.shape === 'halter' && <path d="M90 148 L96 138 M110 148 L104 138" stroke={T.color} strokeWidth="4" strokeLinecap="round" />}
                 {T?.shape === 'corset' && <path d="M96 160 L104 168 M104 160 L96 168 M96 172 L104 180 M104 172 L96 180 M96 184 L104 192 M104 184 L96 192" stroke={INK} strokeWidth="1.6" />}
                 {T?.shape === 'shirt' && <path d="M100 152 L100 208 M96 164 h0 M96 178 h0 M96 192 h0" stroke={INK} strokeWidth="2" strokeLinecap="round" />}
                 {T?.shape === 'polo' && <path d="M88 147 L94 160 L100 152 L106 160 L112 147" fill="#fff" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />}
@@ -935,13 +1026,22 @@ export default function Chibi({
                 {[86, 114].map((x) => <circle key={x} cx={x} cy="170" r="2.6" fill="#e9c46a" stroke={INK} strokeWidth="1" />)}
               </>
             )}
+            {belt && <Belt item={belt} />}
             {accs.filter((a) => NECK.includes(a.shape)).map((a) => <NeckPiece key={a.id || a.shape} item={a} />)}
             {J('cuban', 'cross').map((j) => <NeckJewel key={j.id || j.shape} item={j} />)}
             {outer && (
               <>
                 {(() => {
                   const closed = outer.shape === 'hoodie' || outer.shape === 'puffer';
-                  const end = outer.shape === 'coat' ? 258 : outer.shape === 'waistcoat' ? 212 : 220;
+                  if (outer.shape === 'sweatervest') {
+                    return (
+                      <>
+                        <Fabric uid={uid} name="outL" d="M73 148 L89 146 L100 170 L111 146 L127 148 L128 212 L72 212 Z" item={outer} box={{ x: 66, y: 144, w: 68, h: 72 }} />
+                        <path d="M73 206 L127 206" stroke={INK} strokeWidth="1.4" opacity=".5" />
+                      </>
+                    );
+                  }
+                  const end = outer.shape === 'coat' ? 258 : outer.shape === 'cardi' ? 236 : outer.shape === 'waistcoat' ? 212 : 220;
                   if (outer.shape === 'waistcoat') {
                     const box = { x: 66, y: 144, w: 68, h: 72 };
                     return (

@@ -84,6 +84,16 @@ export default function App() {
   const winRef = useRef(null);
   const [challengeReq, setChallengeReq] = useState(null);
   const [dropShown, setDropShown] = useState(null);
+  const closeDrop = () => {
+    try { localStorage.setItem(`dresup.drop.${dropShown?.id}`, '1'); } catch { /* ignore */ }
+    setDropShown(null);
+  };
+  useEffect(() => {
+    if (!dropShown) return undefined;
+    const onKey = (e) => e.key === 'Escape' && closeDrop();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const [openPerson, setOpenPerson] = useState(null);
   const [composeRequest, setComposeRequest] = useState(null);
 
@@ -468,14 +478,17 @@ export default function App() {
       </footer>
 
       {dropShown && !win && (
-        <div className="dlg-backdrop" onClick={() => { try { localStorage.setItem(`dresup.drop.${dropShown.id}`, '1'); } catch { /* ignore */ } setDropShown(null); }}>
-          <div className="win dlg" onClick={(e) => e.stopPropagation()}>
-            <header className="win-title"><Icon name="sparkle" size={18} /><span className="win-title-text">New drop!</span></header>
+        <div className="dlg-backdrop" onClick={closeDrop}>
+          <div className="win dlg" role="dialog" aria-modal="true" aria-label="New drop" onClick={(e) => e.stopPropagation()}>
+            <header className="win-title"><Icon name="sparkle" size={18} /><span className="win-title-text">New drop!</span>
+              <div className="win-ctrls"><button className="win-ctrl close" onClick={closeDrop} aria-label="Close"><Icon name="close" size={14} /></button></div>
+            </header>
             <div className="dlg-body" style={{ display: 'grid', gap: 8 }}>
               <h3 className="label" style={{ fontSize: 22, margin: 0 }}>{dropShown.name} ✦</h3>
               <p>{dropShown.blurb} Only here for a limited time.</p>
               <div className="drop-art">{BUILTINS.filter((b) => b.season === dropShown.id).map((b) => <img key={b.id} src={b.url} alt={b.name} title={b.name} />)}</div>
-              <button className="b pink wide" onClick={() => { try { localStorage.setItem(`dresup.drop.${dropShown.id}`, '1'); } catch { /* ignore */ } setDropShown(null); open('dress'); }}>Try it on</button>
+              <button className="b pink wide" onClick={() => { closeDrop(); open('dress'); }}>Try it on</button>
+              <button className="b wide" onClick={closeDrop}>Maybe later</button>
             </div>
           </div>
         </div>

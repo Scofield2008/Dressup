@@ -13,11 +13,13 @@ export default function Collections({ avatar, onWear, onHair, notify }) {
   const shown = COLLECTIONS.filter((c) => (c.group || 'music') === tab);
   return (
     <>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'music', label: 'Music icons', icon: 'speaker' }, { id: 'screen', label: 'Screen & Runway', icon: 'star' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'music', label: 'Music icons', icon: 'speaker' }, { id: 'screen', label: 'Screen & Runway', icon: 'star' }, { id: 'aesthetic', label: 'Aesthetics', icon: 'sparkle' }]} />
       <p className="muted">
         {tab === 'music'
           ? "Capsule wardrobes inspired by music stars' signature styles. Tap one to wear the whole look."
-          : 'Looks inspired by films, series, runways and fashion magazines. Tap one to wear the whole look.'}
+          : tab === 'aesthetic'
+            ? 'Whole aesthetics: Y2K, grunge, indie, coquette, emo, skater and cottagecore. Tap one to wear it.'
+            : 'Looks inspired by films, series, runways and fashion magazines. Tap one to wear the whole look.'}
       </p>
       {shown.map((c) => {
         const pieces = piecesOf(c);

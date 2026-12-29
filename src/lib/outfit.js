@@ -7,6 +7,8 @@ const HATS = ['cap', 'beanie', 'bucket', 'beret', 'gele', 'fila', 'balaclava', '
 const GROUPS = {
   accessories: [HATS, ['glasses', 'heartshades', 'wireglasses'], ['tie', 'bowtie'], ['headphones'], ['scarf'], ['halo']],
   jewelry: [['hoops', 'studs', 'drops'], ['nosering'], ['grillz'], ['watch']],
+  // tights or socks, plus leg warmers over them
+  legwear: [['tights', 'fishnets', 'kneesocks'], ['legwarmers']],
 };
 
 function clashes(a, b) {
