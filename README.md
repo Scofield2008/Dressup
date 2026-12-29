@@ -22,6 +22,10 @@ Runs as a website (installable on iPhone with *Add to Home Screen*) and as an An
 - **More to wear (v1.1).** Formal wear (tuxes, waistcoats, bow ties, turtlenecks), more streetwear, hats (ushanka, fedora, top hat, cowboy hat, headwrap, crown and more) and a jewelry section: earrings, nose ring, grillz, chains, watches, bracelets and rings.
 - **Music (v1.1).** Original chiptune background tracks, with a mute button in the tray and a Sound tab in Display settings.
 
+## Security
+
+Privacy is enforced by the database, not the app, and checked by attack tests that try to break in. See [SECURITY.md](SECURITY.md).
+
 ## Tech
 
 | Area | Stack |

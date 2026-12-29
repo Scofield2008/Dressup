@@ -173,9 +173,9 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
 
         {tab === 'add' && (
           <>
-            <input className="field" placeholder="Search @username" value={q} autoCapitalize="none" autoCorrect="off" onChange={(e) => setQ(e.target.value)} />
+            <input className="field" placeholder="Their exact @username" value={q} autoCapitalize="none" autoCorrect="off" onChange={(e) => setQ(e.target.value)} />
             <span className="muted">Your username is @{me.username}. Share it so friends can add you.</span>
-            {q.trim().length >= 2 && results.length === 0 && <span className="muted">No one found.</span>}
+            {q.trim().length >= 3 && results.length === 0 && <span className="muted">No one with that exact username yet.</span>}
             {results.map((p) => {
               const rel = relation(p.id);
               return (
