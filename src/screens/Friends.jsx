@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { Tabs } from '../components/Win.jsx';
@@ -145,11 +146,10 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
             <button className="b sm" onClick={() => setOpen(f.profile)}>View</button>
           </Person>
         )) : (
-          <div className="empty" style={{ padding: 16 }}>
-            No friends yet.
+          <Empty emote="wave" title="No friends yet" style={{ padding: 16 }}>
             <button className="b go" onClick={() => setTab('add')}><Icon name="search" size={18} /> Find by @username</button>
             <span className="muted">Your username: @{me.username}</span>
-          </div>
+          </Empty>
         ))}
 
         {tab === 'requests' && (

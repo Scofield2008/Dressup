@@ -477,8 +477,9 @@ textarea.field { resize: vertical; font-size: 15px; }
 .chibi [data-action=sleep] .c-head, .chibi [data-action=sleep] .c-head-back { animation: nod 3s ease-in-out; }
 @keyframes nod { 20%, 90% { transform: rotate(10deg) translateY(3px); } }
 
-.emotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 5px; }
-.emotes .b { min-height: 32px; padding: 4px 6px; font-size: 12.5px; }
+.emotes { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); gap: 5px; overflow-x: auto; padding: 2px 2px 6px; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); scrollbar-width: none; }
+.emotes::-webkit-scrollbar { display: none; }
+.emotes .b { min-height: 32px; padding: 4px 10px; font-size: 12.5px; white-space: nowrap; scroll-snap-align: start; }
 
 /* ─── challenges / inbox ─── */
 .challenge-hero { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 4px; flex: none;
@@ -746,3 +747,20 @@ textarea.field { resize: vertical; font-size: 15px; }
 .bt-entry-theme { padding: 1px 6px; border-radius: 3px; background: #2b2238; color: #ffe08a; font: 600 10px var(--px); text-align: center; }
 .bt-entry-name { font: 700 12px var(--px); }
 .bt-friend span { max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty-me { gap: 8px; padding: 18px 10px 24px; font-weight: 700; }
+.empty-stage { position: relative; display: grid; place-items: end center; width: 150px; height: 128px; padding-bottom: 6px;
+  background: radial-gradient(60% 14% at 50% 94%, rgba(43, 34, 56, .16), transparent 70%), radial-gradient(70% 70% at 50% 55%, var(--face2, #efeaff), transparent 72%); }
+.empty-title { font: 600 17px var(--px); color: var(--ink); }
+
+/* seasonal decorations */
+.season { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.season-lights, .season-bunting { position: absolute; left: 0; right: 0; bottom: calc(var(--task-h) + var(--safe-b) - 10px); width: 100%; height: 40px; }
+.season-bunting { height: 22px; bottom: calc(var(--task-h) + var(--safe-b) - 3px); }
+.season .bulb { animation: bulbGlow 2.1s ease-in-out infinite; }
+@keyframes bulbGlow { 0%, 100% { opacity: 1; filter: drop-shadow(0 0 1.5px currentColor); } 50% { opacity: .45; } }
+.season i { position: absolute; top: -20px; color: #fff; font-style: normal; text-shadow: 0 0 6px rgba(201, 182, 255, .9); opacity: .85; }
+.season i.fall { animation: seasonFall linear infinite; }
+.season i.rise { top: auto; bottom: -20px; color: #ff8fbf; text-shadow: 0 0 6px rgba(255, 143, 191, .8); animation: seasonRise linear infinite; }
+@keyframes seasonFall { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(14px, 50vh) rotate(90deg); } to { transform: translate(-6px, 105vh) rotate(180deg); } }
+@keyframes seasonRise { from { transform: translate(0, 0); opacity: 0; } 15% { opacity: .85; } to { transform: translate(12px, -105vh); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .season i { display: none; } .season .bulb { animation: none; } }

@@ -1,3 +1,4 @@
+import Season from '../components/Season.jsx';
 import Icon from '../components/Icon.jsx';
 import Pet from '../components/Pet.jsx';
 import { LINES, pick } from '../lib/constants.js';
@@ -21,9 +22,10 @@ export const APPS = [
   { id: 'inbox', icon: 'chat', label: 'Notifications', file: 'Notifications', hidden: true },
 ];
 
-export default function Desktop({ avatar, wearing, items, open, dark, badges = {} }) {
+export default function Desktop({ avatar, wearing, items, open, dark, badges = {}, seasonal = true }) {
   return (
     <div className={`desktop ${dark ? 'desk-dark' : ''}`}>
+      <Season on={seasonal} />
       <div className="desk-icons">
         {APPS.filter((a) => !a.hidden).map((a) => (
           <button key={a.id} className="desk-icon" style={{ position: 'relative' }} onClick={() => open(a.id)}>

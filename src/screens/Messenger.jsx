@@ -1,5 +1,6 @@
 // DresUp Messenger: friends-only 1:1 chat, live, with fit sharing.
 import { useEffect, useRef, useState } from 'react';
+import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
@@ -185,7 +186,7 @@ export default function Messenger({ me, online, myItems, wearingIds, pendingShar
         </div>
       )}
       {convos === null && <p className="muted">Signing on…</p>}
-      {convos?.length === 0 && <div className="empty"><Icon name="friends" size={48} />Add friends first. Then you can chat here.</div>}
+      {convos?.length === 0 && <Empty emote="chill" title="No chats yet">Add friends first. Then you can chat here.</Empty>}
       {convos && convos.length > 0 && (
         <div className="buddies">
           <span className="group-title">▾ Online ({on.length})</span>

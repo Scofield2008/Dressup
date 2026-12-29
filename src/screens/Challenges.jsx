@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import Composer from '../components/Composer.jsx';
@@ -85,7 +86,7 @@ export default function Challenges({ me, profile, onSaveProfile, notify, setStat
       )}
 
       {entries === null && <p className="muted">Loading entries…</p>}
-      {entries?.length === 0 && <div className="empty"><Icon name="crown" size={48} />No entries yet. Be the first!</div>}
+      {entries?.length === 0 && <Empty emote="cheer" title="No entries yet">Be the first!</Empty>}
       {entries?.map((p, i) => (
         <div key={p.id} className="entry">
           <span className="rank">{MEDALS[i] || `#${i + 1}`} <small>{votes(p)} vote(s)</small></span>

@@ -28,8 +28,10 @@ import MysteryBox from './screens/MysteryBox.jsx';
 import StyleRush from './screens/StyleRush.jsx';
 import RedCarpet from './screens/RedCarpet.jsx';
 import Battles from './screens/Battles.jsx';
+import { MeContext } from './components/Empty.jsx';
 import Collections from './screens/Collections.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
+import { tap, winOpen, winClose, ding } from './lib/sfx.js';
 
 const appById = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
@@ -85,12 +87,14 @@ export default function App() {
   const clearCompose = useCallback(() => setComposeRequest(null), []);
   const notify = useCallback((msg) => {
     setToast(msg);
+    if (msg) ding();
     clearTimeout(notify.t);
     notify.t = setTimeout(() => setToast(''), 3000);
   }, []);
 
   // windows + phone back button
   const open = useCallback((id) => {
+    winOpen();
     setStartOpen(false);
     setStatus('');
     if (history.state?.win) history.replaceState({ win: id }, '');
@@ -98,8 +102,15 @@ export default function App() {
     setWin(id);
   }, []);
   const close = useCallback(() => {
+    winClose();
     if (history.state?.win) history.back();
     else setWin(null);
+  }, []);
+  // a soft tick on every button tap
+  useEffect(() => {
+    const onDown = (e) => { if (e.target.closest?.('button, .desk-icon, [role=tab]')) tap(); };
+    window.addEventListener('pointerdown', onDown);
+    return () => window.removeEventListener('pointerdown', onDown);
   }, []);
   useEffect(() => {
     const onPop = (e) => setWin(e.state?.win || null);
@@ -361,7 +372,8 @@ export default function App() {
 
   return (
     <DialogProvider>
-      <Desktop avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={{ friends: requests, messenger: dmUnread }} />
+      <MeContext.Provider value={{ avatar, wearing }}>
+      <Desktop avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={{ friends: requests, messenger: dmUnread }} seasonal={theme.seasonal !== false} />
       <InstallHint />
 
       {app && (
@@ -445,6 +457,7 @@ export default function App() {
 
       {toast && <div className="toast" role="status"><Icon name="info" size={20} />{toast}</div>}
       {showBoot}
+      </MeContext.Provider>
     </DialogProvider>
   );
 }
