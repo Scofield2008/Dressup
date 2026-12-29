@@ -15,6 +15,8 @@ export const APPS = [
   { id: 'carpet', icon: 'carpet', label: 'Red Carpet', file: 'red_carpet.exe' },
   { id: 'mystery', icon: 'gift', label: 'Mystery Box', file: 'mystery_box.exe' },
   { id: 'rush', icon: 'timer', label: 'Style Rush', file: 'style_rush.exe' },
+  { id: 'runway', icon: 'runway', label: 'Runway Rhythm', file: 'runway_rhythm.exe' },
+  { id: 'quiz', icon: 'dna', label: 'Style DNA', file: 'style_dna.exe' },
   { id: 'icons', icon: 'star', label: 'Icon Collections', file: 'C:\\Icon Collections' },
   { id: 'mall', icon: 'mall', label: 'DressUp Mall', file: 'mall.exe — DressUp Mall' },
   { id: 'room', icon: 'home', label: 'My Room', file: 'C:\\My Room' },
@@ -23,6 +25,7 @@ export const APPS = [
   { id: 'friends', icon: 'friends', label: 'Friends', file: 'friends.exe' },
   { id: 'display', icon: 'monitor', label: 'Display', file: 'Display Properties' },
   { id: 'inbox', icon: 'chat', label: 'Notifications', file: 'Notifications', hidden: true },
+  { id: 'rival', icon: 'vs', label: 'Rival Showdown', file: 'rival_showdown.exe', hidden: true },
 ];
 
 export default function Desktop({ avatar, wearing, items, open, dark, badges = {}, seasonal = true, covered = false }) {

@@ -18,6 +18,16 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.6.0',
+    title: "What's new in DressUp 1.6",
+    items: [
+      ['runway', 'Runway Rhythm', 'Walk the runway to the beat: tap left, right and POSE in time with 4 songs, from Easy to Hard.'],
+      ['star', 'The judges', 'Madame Céleste, DJ Pixel and Auntie Bisi score your fits out of 10 and tell you what they think.'],
+      ['vs', 'Rival Showdown', 'Face Roxy Rivet on a theme. She gets better every time you beat her. Find her in Fit Battles.'],
+      ['dna', 'Style DNA', 'A 12-question quiz with 16 style types of our own. Your type shows on your profile.'],
+    ],
+  },
+  {
     version: '1.5.0',
     title: "What's new in DressUp 1.5",
     items: [

@@ -385,3 +385,17 @@ test('friends can visit your room', async () => {
   const { data } = await vfriend.client.from('rooms').select('layout').eq('user_id', victim.id);
   assert.equal(data[0]?.layout.wall, 'decor-wall-cream');
 });
+
+test('phone games pay a little, a few times a day; the quiz pays once ever', async () => {
+  const { mallory } = users;
+  const runs = [];
+  for (let i = 0; i < 5; i++) runs.push((await rpc(mallory, 'earn', { src: 'runway', score: 999 })).data.amount);
+  assert.deepEqual(runs, [20, 20, 20, 0, 0], 'runway: clamped score, 3 paid runs a day');
+  const wins = [];
+  for (let i = 0; i < 5; i++) wins.push((await rpc(mallory, 'earn', { src: 'rival', score: 9999 })).data.amount);
+  assert.deepEqual(wins, [30, 30, 30, 0, 0], 'rival: fixed amount whatever the app says, 3 a day');
+  const q1 = await rpc(mallory, 'earn', { src: 'quiz', ref: 'dna' });
+  const q2 = await rpc(mallory, 'earn', { src: 'quiz', ref: 'something-else' });
+  assert.equal(q1.data.amount, 50);
+  assert.equal(q2.data.amount, 0, 'a different ref must not pay the quiz again');
+});

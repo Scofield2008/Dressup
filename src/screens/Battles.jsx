@@ -110,10 +110,18 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
     setBusyId(null);
   }
 
-  if (!isCloud) return <div className="empty"><Icon name="vs" size={48} />Fit battles need friends. Connect Supabase to play.</div>;
+  const rivalCard = (
+    <button className="rival-card" onClick={() => go('rival')}>
+      <Icon name="vs" size={28} />
+      <span className="grow"><b>Rival Showdown</b><br /><small>Face Roxy Rivet in front of the judges. Works offline.</small></span>
+      <b className="rival-go">Play ›</b>
+    </button>
+  );
+  if (!isCloud) return <>{rivalCard}<div className="empty"><Icon name="vs" size={48} />Battles with friends need Supabase. Roxy is always ready, though.</div></>;
 
   return (
     <>
+      {rivalCard}
       <section className="challenge-hero battle-hero">
         <Icon name="vs" size={44} />
         <div>

@@ -214,6 +214,31 @@ export function setVolume(v) {
   if (master) master.gain.value = 0.12 * v;
 }
 
+/* ───── Runway Rhythm: play one song from the top, on a clock the game can read ───── */
+// The game needs to know exactly when each beat is heard, so it uses the same audio clock.
+export function startSong(track) {
+  ensure();
+  if (ctx.state === 'suspended') ctx.resume();
+  clearInterval(timer);
+  current = track % TRACKS.length;
+  step = 0;
+  nextTime = ctx.currentTime + 1.2; // a short breath before the first beat
+  playing = true;
+  timer = setInterval(schedule, 25);
+  return nextTime;
+}
+/** Seconds on the audio clock, shifted for the speaker's delay (what you actually hear). */
+export function songClock() {
+  if (!ctx) return 0;
+  return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
+}
+/** Stop the song and go back to the background music (if it's switched on). */
+export function endSong() {
+  stop();
+  const s = loadSettings();
+  if (s.on) play(s.track);
+}
+
 // Start music on the first tap (browsers block sound until you touch the screen),
 // and pause it when the app goes to the background.
 export function initMusic() {

@@ -9,6 +9,7 @@ import { db, isCloud } from '../lib/db.js';
 import { Files } from './Closet.jsx';
 import { PostCard } from './Feed.jsx';
 import StyleFriend from '../components/StyleFriend.jsx';
+import { DnaBadge } from './Quiz.jsx';
 
 function Person({ p, children, onOpen }) {
   return (
@@ -42,6 +43,7 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify, on
           <b className="label" style={{ fontSize: 20 }}>{person.avatar?.name || person.username}</b>
           <span className="muted">@{person.username}</span>
           {person.mood && <span className="mood">Mood: {person.mood}</span>}
+          {person.avatar?.styleType && <div className="row"><DnaBadge code={person.avatar.styleType} /></div>}
           {person.bio && <p>{person.bio}</p>}
           {(person.avatar?.badges || []).length > 0 && <div className="row">{person.avatar.badges.map((b) => <span key={b.key} className="badge-check"><Icon name="crown" size={12} /> {b.name}</span>)}</div>}
           {friendship && onMessage && <button className="b sm go" onClick={() => onMessage(person)}><Icon name="mail" size={16} /> Message</button>}

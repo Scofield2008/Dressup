@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { TYPES } from '../lib/styleDNA.js';
 import { VERSION, BUILD } from '../lib/version.js';
 import Icon from '../components/Icon.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
@@ -181,7 +182,10 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
                 ))}
               </div>
             </Group>
+            <div className="stat"><span>Style DNA</span><span className="v">{TYPES[profile.avatar?.styleType]?.name || 'Take the quiz!'}</span></div>
             <div className="stat"><span>Style Rush best</span><span className="v">{profile.avatar?.stats?.rushBest || 0}</span></div>
+            <div className="stat"><span>Runway Rhythm best</span><span className="v">{profile.avatar?.stats?.runwayBest || 0}</span></div>
+            <div className="stat"><span>vs Roxy</span><span className="v">{profile.avatar?.stats?.rival ? `${profile.avatar.stats.rival.w || 0} won · ${profile.avatar.stats.rival.l || 0} lost` : 'Not yet!'}</span></div>
             <div className="stat"><span>Rare pieces</span><span className="v">{(profile.avatar?.unlocked || []).length}</span></div>
             <div className="stat"><span>Crowns</span><span className="v">{(profile.avatar?.badges || []).length ? profile.avatar.badges.map((b) => `👑 ${b.name}`).join(', ') : 'Win a weekly challenge!'}</span></div>
           </>

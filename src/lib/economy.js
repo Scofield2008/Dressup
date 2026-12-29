@@ -7,7 +7,7 @@
 import { db } from './db.js';
 
 export const COIN = '¢';
-const WHY = { walk: 'Red Carpet walk', rush: 'Style Rush', post: 'posting', battle: 'battle win', vote: 'voting', quest: 'quest', daily: 'daily bonus' };
+const WHY = { runway: 'Runway Rhythm', rival: 'beating Roxy', quiz: 'Style DNA', walk: 'Red Carpet walk', rush: 'Style Rush', post: 'posting', battle: 'battle win', vote: 'voting', quest: 'quest', daily: 'daily bonus' };
 
 /** Earn coins for an activity. Never throws: earning is a bonus, not part of the action. */
 export async function earn(src, ref = null, score = 0) {
@@ -42,6 +42,8 @@ export const QUESTS = [
   { id: 'save-fit', text: 'Save a fit', on: 'save', app: 'dress' },
   { id: 'decorate', text: 'Decorate your room', on: 'room', app: 'room' },
   { id: 'drama-pose', text: 'Strike a dramatic pose', on: 'emote', test: (d) => DRAMA.has(d.id), app: 'dress' },
+  { id: 'runway-70', text: 'Score 70+ in Runway Rhythm', on: 'runway', test: (d) => d.score >= 70, app: 'runway' },
+  { id: 'beat-roxy', text: 'Beat Roxy Rivet in a showdown', on: 'rival', app: 'rival' },
 ];
 export const QUEST_COINS = 25;
 export const questDay = (d = new Date()) => d.toISOString().slice(0, 10); // the database's day (UTC)

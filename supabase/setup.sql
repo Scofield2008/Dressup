@@ -751,6 +751,14 @@ begin
     amt := 10; cap := 5; ref := null;
   elsif src = 'rush' then
     amt := greatest(0, least(coalesce(score, 0), 100)) / 5; cap := 3; ref := null;
+  -- games played on the phone (the runway walk, the rival) can't be checked here,
+  -- so they pay little and only a few times a day
+  elsif src = 'runway' then
+    amt := greatest(0, least(coalesce(score, 0), 100)) / 5; cap := 3; ref := null;
+  elsif src = 'rival' then
+    amt := 30; cap := 3; ref := null;
+  elsif src = 'quiz' then
+    amt := 50; cap := null; ref := 'dna'; -- once ever
   elsif src = 'quest' then
     if ref is null or ref !~ '^[a-z0-9-]{1,30}$' then raise exception 'Unknown quest'; end if;
     ref := today::text || ':' || ref; amt := 25; cap := 3;

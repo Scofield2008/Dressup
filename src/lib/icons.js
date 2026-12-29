@@ -1040,3 +1040,42 @@ ICONS.mute = [
   '................',
   '................',
 ];
+
+// a music note on a spotlight (Runway Rhythm)
+ICONS.runway = [
+  '................',
+  '.......kkkkkk...',
+  '.......kPPPPk...',
+  '.......kkkkPk...',
+  '.......k...Pk...',
+  '.......k...Pk...',
+  '.......k...Pk...',
+  '....kkkk.kkPk...',
+  '...kPPPk.kPPk...',
+  '...kPPPk.kPPk...',
+  '....kkk..kkk....',
+  '..yyyyyyyyyyyy..',
+  '.yyyyyyyyyyyyyy.',
+  'kkkkkkkkkkkkkkkk',
+  '.kddddddddddddk.',
+  '..kkkkkkkkkkkk..',
+];
+// a double helix (Style DNA)
+ICONS.dna = [
+  '................',
+  '...kk......kk...',
+  '...kPk....kbk...',
+  '....kPkkkkbk....',
+  '.....kPyybk.....',
+  '......kPbk......',
+  '.....kbkkPk.....',
+  '....kbyyyyPk....',
+  '....kbk..kPk....',
+  '....kbyyyyPk....',
+  '.....kbkkPk.....',
+  '......kbPk......',
+  '.....kbyyPk.....',
+  '....kbkkkkPk....',
+  '...kbk....kPk...',
+  '...kk......kk...',
+];
