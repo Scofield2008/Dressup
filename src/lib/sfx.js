@@ -1,12 +1,12 @@
 // Little synthesized sound effects (no audio files): camera shutters, crowd cheers, a fanfare.
-// They follow the music mute switch in the tray.
+// They have their own switch (Display → Sound → Sound effects), separate from the music.
 import { loadSettings } from './music.js';
 
 let ctx = null;
 let out = null;
 function ready() {
   const s = loadSettings();
-  if (!s.on) return false;
+  if (s.fx === false) return false;
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
@@ -91,4 +91,53 @@ export function fanfare() {
   const t = ctx.currentTime;
   [523, 659, 784, 1047].forEach((f, i) => beep(f, t + i * 0.11, 0.22, 0.12));
   beep(1047, t + 0.48, 0.5, 0.1, 'triangle');
+}
+
+// ── interface sounds: short and quiet, Y2K-desktop style ──
+let lastTap = 0;
+/** Soft tick when you tap a button. */
+export function tap() {
+  const n = performance.now();
+  if (n - lastTap < 60 || !ready()) return;
+  lastTap = n;
+  const t = ctx.currentTime;
+  beep(1750, t, 0.025, 0.05, 'triangle');
+  noiseBurst(t, 0.012, { freq: 5000, q: 1, vol: 0.12 });
+}
+/** Rising pop when a window opens. */
+export function winOpen() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(420, t);
+  o.frequency.exponentialRampToValueAtTime(980, t + 0.09);
+  g.gain.setValueAtTime(0.13, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + 0.15);
+}
+/** Falling pop when a window closes. */
+export function winClose() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(820, t);
+  o.frequency.exponentialRampToValueAtTime(330, t + 0.1);
+  g.gain.setValueAtTime(0.11, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + 0.14);
+}
+/** Two-note chime for a pop-up message. */
+export function ding() {
+  if (!ready()) return;
+  const t = ctx.currentTime;
+  beep(1318, t, 0.18, 0.07, 'sine');
+  beep(1760, t + 0.09, 0.28, 0.06, 'sine');
 }

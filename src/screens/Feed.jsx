@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import Composer from '../components/Composer.jsx';
@@ -169,10 +170,9 @@ export default function Feed({ me, notify, setStatus, go, openProfile, composeRe
 
       {posts === null && <p className="muted">Loading the feed…</p>}
       {posts?.length === 0 && (
-        <div className="empty">
-          <Icon name="globe" size={48} />
-          {isCloud ? 'Nothing here yet. Add friends and post your first fit!' : 'Post your first fit! (Connect Supabase to see friends here too.)'}
-        </div>
+        <Empty emote="shy" title="It's quiet in here…">
+          {isCloud ? 'Add friends and post your first fit!' : 'Post your first fit! (Connect Supabase to see friends here too.)'}
+        </Empty>
       )}
       {posts?.map((p) => <PostCard key={p.id} post={p} me={me} onChange={update} onDelete={remove} notify={notify} openProfile={openProfile} />)}
       {more && (

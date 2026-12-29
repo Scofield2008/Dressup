@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { Group, Options, Swatches, Window } from '../components/Win.jsx';
@@ -166,11 +167,9 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
       </div>
       {items.length === 0 && filter !== 'starter' && filter !== 'drop' ? (
         <div className="files">
-          <div className="empty">
-            <Icon name="folder" size={48} />
-            This folder is empty.
+          <Empty emote="shrug" title="This folder is empty">
             {!readOnly && <button className="b go" onClick={() => go('snap')}><Icon name="camera" size={18} /> Snap your first piece</button>}
-          </div>
+          </Empty>
         </div>
       ) : (
         <Files items={shown} onOpen={setOpen} />
@@ -185,11 +184,9 @@ export function Fits({ items, outfits, avatar, onLoad, onDelete, go }) {
   const byId = Object.fromEntries(items.map((i) => [i.id, i]));
   if (!outfits.length) {
     return (
-      <div className="empty">
-        <Icon name="folder" size={48} />
-        No saved fits yet.
+      <Empty emote="pose" title="No saved fits yet">
         <button className="b go" onClick={() => go('dress')}><Icon name="dress" size={18} /> Style one now</button>
-      </div>
+      </Empty>
     );
   }
   return outfits.map((o) => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { seasonFor } from '../components/Season.jsx';
 import Icon from '../components/Icon.jsx';
 import { Group, Tabs } from '../components/Win.jsx';
 import { PATTERNS, THEMES, patternCss } from '../lib/theme.js';
@@ -50,6 +51,9 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
             <label className="check">
               <input type="checkbox" checked={music.on} onChange={(e) => setM({ on: e.target.checked })} /> Background music
             </label>
+            <label className="check">
+              <input type="checkbox" checked={music.fx !== false} onChange={(e) => setM({ fx: e.target.checked })} /> Sound effects (taps, windows, pop-ups, cameras)
+            </label>
             <Group label="Track">
               <div className="theme-list">
                 {TRACKS.map((t, i) => (
@@ -67,6 +71,10 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
         )}
         {tab === 'wall' && (
           <>
+            <label className="check">
+              <input type="checkbox" checked={theme.seasonal !== false} onChange={(e) => setTheme({ ...theme, seasonal: e.target.checked })} />
+              Seasonal decorations{seasonFor() ? ` (now: ${seasonFor().label})` : ' (fairy lights in December, hearts in February, bunting for Independence Day)'}
+            </label>
             <Group label="Pattern">
               <div className="pattern-list">
                 {PATTERNS.map((p) => (

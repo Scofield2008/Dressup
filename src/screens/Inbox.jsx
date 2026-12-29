@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { db, isCloud } from '../lib/db.js';
@@ -55,7 +56,7 @@ export default function Inbox({ me, allItems, go, onWear, onSaveFit, onRead, not
   if (!isCloud) return <div className="empty"><Icon name="chat" size={48} />Notifications need the cloud closet (Supabase). Daily Fit Check reminders still work on the Android app.</div>;
   if (open) return <StyledView n={open} me={me} allItems={allItems} onWear={onWear} onSaveFit={onSaveFit} onBack={() => setOpen(null)} notify={notify} />;
   if (list === null) return <p className="muted">Loading…</p>;
-  if (!list.length) return <div className="empty"><Icon name="chat" size={48} />No notifications yet. Post a fit and add friends!</div>;
+  if (!list.length) return <Empty emote="sleep" title="All quiet">No notifications yet. Post a fit and add friends!</Empty>;
   return list.map((n) => (
     <div key={n.id} className={`notif ${n.read ? '' : 'unread'}`}>
       <Chibi avatar={n.actor?.avatar} size={36} crop="head" still />

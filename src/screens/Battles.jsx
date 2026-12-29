@@ -2,6 +2,7 @@
 // The database counts the votes, keeps them secret until the end, and stops players voting for themselves.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Chibi from '../components/Chibi.jsx';
+import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import { Group } from '../components/Win.jsx';
 import { db, isCloud } from '../lib/db.js';
@@ -159,7 +160,7 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
         </Group>
       )}
 
-      {list?.length === 0 && <div className="empty"><Icon name="vs" size={48} />No battles yet. Start one!</div>}
+      {list?.length === 0 && <Empty emote="flex" title="No battles yet">Start one. Who's got the best fit?</Empty>}
 
       {entryFor && (
         <EntryDialog
