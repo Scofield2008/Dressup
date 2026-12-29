@@ -917,3 +917,15 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 .quiz-q h3 { margin: 0; }
 .quiz-a { min-height: 52px; text-align: left; white-space: normal; }
 .dna-badge { background: #f3e9ff; }
+
+/* Runway difficulty picker */
+.rw-diffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.rw-diff { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid var(--ink, #35263a); border-radius: 8px; background: var(--panel, #fff); color: inherit; font: 700 13px var(--px); cursor: pointer; }
+.rw-diff small { font: 500 11px var(--ui, sans-serif); opacity: .75; }
+.rw-diff.d1 { background: #e3f7e8; } .rw-diff.d2 { background: #e2efff; } .rw-diff.d3 { background: #fff0d6; } .rw-diff.d4 { background: #ffe0ef; }
+.rw-diff.on { box-shadow: 0 0 0 3px var(--accent); transform: translateY(-1px); }
+.rw-diff:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(.6); }
+
+/* Send coins to a friend */
+.gift-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding: 12px; border: 2px dashed #d4a017; border-radius: 10px; background: #fff8dc; color: #35263a; }
+.gift-box input { width: 100%; }

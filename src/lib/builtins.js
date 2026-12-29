@@ -1,6 +1,7 @@
 // Built-in "Starter Pack" wardrobe: drawn clothes everyone has, so you can play before snapping anything.
 // Each item gets a flat-lay SVG image, which is also used as the fabric on the character.
 import { colorName } from './image.js';
+import { PROPS, propThumb } from './props.js';
 import { activeDrops } from './weekly.js';
 
 const INK = '#2b2238';
@@ -67,6 +68,8 @@ function patternDef(pattern, c, c2, c3) {
       return `<pattern id="p" width="30" height="24" patternUnits="userSpaceOnUse"><rect width="30" height="24" fill="${c3}"/><g fill="${c}"><rect x="1" y="1" width="13" height="10" rx="3"/><rect x="16" y="1" width="13" height="10" rx="4"/><rect x="-6" y="13" width="13" height="10" rx="3"/><rect x="9" y="13" width="13" height="10" rx="4"/><rect x="24" y="13" width="13" height="10" rx="3"/></g><g fill="#fff" opacity=".18"><rect x="3" y="2" width="6" height="2" rx="1"/><rect x="18" y="2" width="6" height="2" rx="1"/><rect x="11" y="14" width="6" height="2" rx="1"/></g></pattern>`;
     case 'paisley':
       return `<pattern id="p" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="${c}"/>${[[12, 14, 0], [34, 34, 180]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 -10 C10 -10 12 4 4 9 C-4 13 -10 6 -6 0 C-3 -4 2 -3 2 0" fill="${c2}" stroke="${c3}" stroke-width="1.4"/><circle cx="-1" cy="2" r="2.4" fill="${c3}"/><circle cx="-1" cy="2" r="1" fill="${c}"/></g>`).join('')}<g fill="${c2}"><circle cx="34" cy="10" r="2"/><circle cx="10" cy="34" r="2"/><circle cx="22" cy="22" r="1.4"/></g></pattern>`;
+    case 'mono': // our own monogram: two linked rings and a little four-point star
+      return `<pattern id="p" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="${c}"/><g fill="none" stroke="${c2}" stroke-width="1.6"><circle cx="5.5" cy="7" r="3.6"/><circle cx="9.5" cy="7" r="3.6"/></g><path d="M20 15 L21.3 18.7 L25 20 L21.3 21.3 L20 25 L18.7 21.3 L15 20 L18.7 18.7 Z" fill="${c2}"/></pattern>`;
     case 'baroque':
       return `<pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="${c}"/><g fill="none" stroke="${c2}" stroke-width="2.4" stroke-linecap="round"><path d="M24 8 C14 8 10 18 18 22 C24 25 26 16 20 16"/><path d="M24 8 C34 8 38 18 30 22 C24 25 22 16 28 16"/><path d="M24 40 C14 40 10 30 18 26 M24 40 C34 40 38 30 30 26"/><path d="M0 0 C6 6 6 10 0 14 M48 0 C42 6 42 10 48 14 M0 48 C6 42 6 38 0 34 M48 48 C42 42 42 38 48 34"/></g><path d="M24 20 L28 24 L24 28 L20 24Z" fill="${c3}"/><rect x="0" y="0" width="48" height="48" fill="none" stroke="${c2}" stroke-width="1.2" opacity=".6"/></pattern>`;
     case 'lace':
@@ -238,6 +241,7 @@ function draw(spec) {
     return svg(180, 160, beads.join(''));
   }
   if (shape === 'costume') return costumeCard(spec.costume);
+  if (PROPS[shape]) return propThumb(shape, color, c2);
   if (shape === 'chainbelt') {
     const links = [];
     for (let i = 0; i <= 20; i++) { const t = i / 20; const x = 14 + t * 202; const y = 24 + Math.sin(t * Math.PI) * 50; links.push(`<ellipse cx="${x}" cy="${y}" rx="7" ry="4.5" fill="none" stroke="${color}" stroke-width="4" transform="rotate(${(t - 0.5) * 70} ${x} ${y})"/>`); }
@@ -809,6 +813,44 @@ const CATALOG = [
   ['draft-tartan-kilt', 'bottoms', 'pleated', '#2f6b45', { pattern: 'plaid', c2: '#1b1b1f', c3: '#f2d64b', shop: 'draft', price: 300 }, ['grunge', 'emo'], 'tartan kilt'],
   ['draft-skull-tee', 'tops', 'tee', '#f5f5f2', { graphic: 'skull', c2: '#1b1b1f', shop: 'draft', price: 220 }, ['grunge', 'street'], 'bleached skull tee'],
   ['draft-heavy-chain', 'jewelry', 'cuban', '#c9ced8', { shop: 'draft', price: 350 }, ['grunge', 'street'], 'heavy silver chain'],
+  // HAUS OBLIQ: oversized, deconstructed luxury streetwear (our own house)
+  ['obliq-giant-hoodie', 'outerwear', 'hoodie', '#1b1b1f', { shop: 'obliq', price: 620 }, ['street', 'luxe'], 'oversized hoodie'],
+  ['obliq-shrug-puffer', 'outerwear', 'puffer', '#e8e8ec', { pattern: 'metallic', c2: '#9aa0aa', shop: 'obliq', price: 880 }, ['street', 'luxe'], 'giant shrug puffer'],
+  ['obliq-runners', 'shoes', 'chunky', '#d8d2c4', { shop: 'obliq', price: 560 }, ['street', 'luxe'], 'distressed chunky runners'],
+  ['obliq-sock-boots', 'shoes', 'boots', '#1b1b1f', { shop: 'obliq', price: 520 }, ['luxe', 'going out'], 'knit sock boots'],
+  ['obliq-puddle-jeans', 'bottoms', 'wide', '#4a6a9a', { pattern: 'denim', shop: 'obliq', price: 420 }, ['street', 'grunge'], 'puddle-hem baggy jeans'],
+  ['obliq-track-jacket', 'outerwear', 'tracktop', '#2b2238', { c2: '#c9ced8', shop: 'obliq', price: 480 }, ['street', 'sporty'], 'oversized track jacket'],
+  ['obliq-shield-shades', 'accessories', 'glasses', '#1b1b1f', { shop: 'obliq', price: 300 }, ['luxe', 'street'], 'shield wrap shades'],
+  ['obliq-bin-bag-tote', 'bags', 'tote', '#1b1b1f', { pattern: 'satin', c2: '#3a3a46', shop: 'obliq', price: 390 }, ['luxe', 'street'], 'shiny bin-bag tote'],
+  ['obliq-utility-maxi', 'bottoms', 'maxi', '#5b5b4a', { shop: 'obliq', price: 380 }, ['street', 'grunge'], 'utility maxi skirt'],
+  ['obliq-00-tee', 'tops', 'tee', '#f5f5f2', { graphic: 'chestnum', number: '00', c2: '#1b1b1f', shop: 'obliq', price: 280 }, ['street', 'luxe'], 'boxy "00" tee'],
+  ['obliq-worn-cap', 'accessories', 'cap', '#1b1b1f', { shop: 'obliq', price: 200 }, ['street', 'skater'], 'worn-in cap'],
+  // Casa Fiorelli: Italian maximalism, florals, brocade and our own monogram (our own house)
+  ['fiorelli-floral-blazer', 'outerwear', 'blazer', '#2f5a3a', { pattern: 'floral', c2: '#ff8fbf', c3: '#f2d64b', shop: 'fiorelli', price: 760 }, ['luxe', 'formal'], 'floral brocade blazer'],
+  ['fiorelli-baroque-shirt', 'tops', 'shirt', '#f2e3c6', { pattern: 'baroque', c2: '#c9a24a', c3: '#7a1f3d', shop: 'fiorelli', price: 420 }, ['luxe', 'going out'], 'baroque silk shirt'],
+  ['fiorelli-mono-tote', 'bags', 'tote', '#6b4a2c', { pattern: 'mono', c2: '#e9d7b0', shop: 'fiorelli', price: 640 }, ['luxe'], 'monogram canvas tote'],
+  ['fiorelli-mono-flares', 'bottoms', 'flares', '#e9d7b0', { pattern: 'mono', c2: '#6b4a2c', shop: 'fiorelli', price: 520 }, ['luxe', 'vintage'], 'monogram flares'],
+  ['fiorelli-velvet-loafers', 'shoes', 'loafers', '#7a1f3d', { pattern: 'velour', shop: 'fiorelli', price: 460 }, ['luxe', 'formal'], 'velvet loafers'],
+  ['fiorelli-jacquard-gown', 'dresses', 'gown', '#c9b6ff', { pattern: 'floral', c2: '#ff8fbf', c3: '#4fae4a', shop: 'fiorelli', price: 980 }, ['luxe', 'formal'], 'floral jacquard gown'],
+  ['fiorelli-pearl-hoops', 'jewelry', 'hoops', '#f2d64b', { shop: 'fiorelli', price: 280 }, ['luxe'], 'gold pearl hoops'],
+  ['fiorelli-paisley-scarf', 'accessories', 'scarf', '#e2508e', { pattern: 'paisley', c2: '#f2d64b', shop: 'fiorelli', price: 300 }, ['luxe', 'vintage'], 'paisley silk scarf'],
+  ['fiorelli-round-shades', 'accessories', 'wireglasses', '#c9a24a', { shop: 'fiorelli', price: 260 }, ['luxe', 'vintage'], 'tinted round shades'],
+  ['fiorelli-pastel-blazer', 'outerwear', 'blazer', '#ffd6e6', { shop: 'fiorelli', price: 600 }, ['luxe', 'career'], 'pastel tailored blazer'],
+  // Riff & Roll: instruments, boards and gear to hold
+  ['riff-electric-guitar', 'props', 'eguitar', '#e2508e', { c2: '#fff6f9', shop: 'riff', price: 650 }, ['grunge', 'emo', 'going out'], 'electric guitar'],
+  ['riff-acoustic-guitar', 'props', 'acoustic', '#d9a066', { c2: '#7a4a2c', shop: 'riff', price: 480 }, ['indie', 'cottagecore', 'vintage'], 'acoustic guitar'],
+  ['riff-keytar', 'props', 'keytar', '#5fe0ff', { c2: '#ff5cc8', shop: 'riff', price: 520 }, ['y2k', 'going out'], 'keytar'],
+  ['riff-gold-mic', 'props', 'mic', '#f2d64b', { shop: 'riff', price: 260 }, ['going out', 'luxe'], 'gold mic'],
+  ['riff-boombox', 'props', 'boombox', '#c9ced8', { c2: '#ff5cc8', shop: 'riff', price: 340 }, ['street', 'y2k'], 'boombox'],
+  ['riff-film-camera', 'props', 'camera', '#1b1b1f', { shop: 'riff', price: 300 }, ['indie', 'vintage'], 'film camera'],
+  ['riff-pro-deck', 'props', 'skateboard', '#1b1b1f', { c2: '#5fe0ff', shop: 'riff', price: 360 }, ['skater', 'grunge'], 'pro skate deck'],
+  ['riff-racket', 'props', 'racket', '#9be36a', { shop: 'riff', price: 220 }, ['sporty'], 'tennis racket'],
+  ['oyin-aso-ebi-fan', 'props', 'handfan', '#d4a017', { c2: '#7a1f3d', shop: 'oyin', price: 240 }, ['afro drip', 'formal'], 'aso-ebi hand fan'],
+  // free props for everyone
+  ['street-skateboard', 'props', 'skateboard', '#ff5a6a', { c2: '#ffe066' }, ['skater', 'street'], 'skateboard'],
+  ['karaoke-mic', 'props', 'mic', '#c9ced8', {}, ['going out'], 'microphone'],
+  ['basketball', 'props', 'basketball', '#ff7a1a', {}, ['sporty', 'street'], 'basketball'],
+  ['flower-bouquet', 'props', 'bouquet', '#ff8fbf', { c2: '#ffffff' }, ['soft', 'coquette', 'cottagecore'], 'flower bouquet'],
 
   // ── costumes (original designs) ──
   ['star-captain', 'costumes', 'costume', '#2f5fd0', { costume: { type: 'hero', c1: '#2f5fd0', c2: '#d23a3a', c3: '#d23a3a', emblem: 'star' } }, ['costume', 'hero'], 'Star Captain'],

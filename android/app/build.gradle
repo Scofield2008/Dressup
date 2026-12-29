@@ -9,7 +9,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI sets these; local builds fall back to the values here.
         versionCode((System.getenv("DRESUP_VERSION_CODE") ?: "3") as int)
-        versionName(System.getenv("DRESUP_VERSION_NAME") ?: "1.6.0")
+        versionName(System.getenv("DRESUP_VERSION_NAME") ?: "1.7.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

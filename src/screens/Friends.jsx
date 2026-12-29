@@ -23,9 +23,42 @@ function Person({ p, children, onOpen }) {
   );
 }
 
+function GiftCoins({ friend, notify, onDone }) {
+  const [amount, setAmount] = useState(25);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    setBusy(true);
+    try {
+      const r = await db.giftCoins(friend.id, amount, note.trim());
+      window.dispatchEvent(new CustomEvent('dresup:coins', { detail: { coins: r.coins, amount: 0 } }));
+      notify(`Sent ${amount} coins to @${friend.username} 🪙`);
+      onDone();
+    } catch (e) {
+      notify(e.message);
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="gift-box">
+      <b className="label">Send coins to @{friend.username}</b>
+      <div className="row">
+        {[10, 25, 50, 100, 200].map((n) => <button key={n} className={`b sm ${amount === n ? 'pink' : ''}`} onClick={() => setAmount(n)}>{n}</button>)}
+      </div>
+      <input className="field" maxLength={60} placeholder="Add a note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <div className="row">
+        <button className="b grow" onClick={onDone}>Cancel</button>
+        <button className="b go grow" disabled={busy} onClick={send}>{busy ? 'Sending…' : `Send ${amount} coins`}</button>
+      </div>
+      <small className="muted">Up to 3 gifts and 300 coins a day.</small>
+    </div>
+  );
+}
+
 export function Profile({ person, me, friendship, onBack, onUnfriend, notify, onMessage, onVisitRoom }) {
   const [tab, setTab] = useState('posts');
   const [styling, setStyling] = useState(false);
+  const [gifting, setGifting] = useState(false);
   const [items, setItems] = useState(null);
   const [posts, setPosts] = useState(null);
   useEffect(() => {
@@ -37,6 +70,7 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify, on
   return (
     <>
       <button className="b sm" style={{ alignSelf: 'flex-start' }} onClick={onBack}><Icon name="back" size={16} /> Back</button>
+      {gifting && <GiftCoins friend={person} notify={notify} onDone={() => setGifting(false)} />}
       <section className="profile-card">
         <div className="char-stage"><Chibi avatar={person.avatar} wearing={wearing} size={110} /></div>
         <div className="profile-info">
@@ -48,6 +82,7 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify, on
           {(person.avatar?.badges || []).length > 0 && <div className="row">{person.avatar.badges.map((b) => <span key={b.key} className="badge-check"><Icon name="crown" size={12} /> {b.name}</span>)}</div>}
           {friendship && onMessage && <button className="b sm go" onClick={() => onMessage(person)}><Icon name="mail" size={16} /> Message</button>}
           {friendship && <button className="b sm pink" onClick={() => setStyling(true)}><Icon name="dress" size={16} /> Style them</button>}
+          {friendship && <button className="b sm" onClick={() => setGifting((g) => !g)}><Icon name="coin" size={16} /> Send coins</button>}
           {friendship && onVisitRoom && <button className="b sm" onClick={() => onVisitRoom({ ...person, wearingItems: wearing })}><Icon name="home" size={16} /> Visit room</button>}
           {friendship && onUnfriend && (
             <button className="b sm" onClick={onUnfriend}>Unfriend</button>

@@ -10,7 +10,7 @@ const streakPay = (d) => 20 + 10 * Math.min(d, 7) + (d % 7 === 0 ? 50 : 0);
 const WAYS = [
   { src: 'walk', icon: 'carpet', text: 'Walk the Red Carpet', pay: '10', cap: 5, app: 'carpet' },
   { src: 'rush', icon: 'timer', text: 'Play Style Rush', pay: 'score ÷ 5', cap: 3, app: 'rush' },
-  { src: 'runway', icon: 'runway', text: 'Walk to the beat in Runway Rhythm', pay: 'score ÷ 5', cap: 3, app: 'runway' },
+  { src: 'runway', icon: 'runway', text: 'Walk to the beat in Runway Rhythm (harder pays more)', pay: 'up to 40', cap: 3, app: 'runway' },
   { src: 'rival', icon: 'vs', text: 'Beat Roxy Rivet', pay: '30', cap: 3, app: 'rival' },
   { src: 'post', icon: 'globe', text: 'Post a fit (Fit Check 15, challenge entry 25)', pay: '5', cap: 6, app: 'feed' },
   { src: 'vote', icon: 'vs', text: "Vote in friends' battles", pay: '3', cap: 5, app: 'battle' },

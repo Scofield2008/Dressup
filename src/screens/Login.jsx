@@ -93,18 +93,29 @@ export default function Login() {
       });
     }
     if (mode === 'forgot') {
-      return run(async () => {
-        await db.sendPasswordReset(email);
-        go('reset');
-        setWait(COOLDOWN);
-        setInfo(`If ${email} has an account, a reset code is on its way.`);
-      });
+      // Go straight to the code screen: sending the email can take a few seconds on the server,
+      // and there's no reason to make you watch a spinner while it does.
+      if (!/^\S+@\S+\.\S+$/.test(email)) return setError("That email address doesn't look right.");
+      go('reset');
+      setWait(COOLDOWN);
+      setInfo(`Sending a reset code to ${email}… It usually arrives within a minute. Check spam too.`);
+      db.sendPasswordReset(email)
+        .then(() => setInfo(`If ${email} has an account, a reset code is on its way. Check spam too.`))
+        .catch((err) => { setWait(0); setInfo(''); setError(friendly(err)); });
+      return undefined;
     }
     if (mode === 'reset') {
       const p = passwordProblem(form.password);
       if (p) return setError(p);
       return run(async () => {
-        await db.verifyCode(email, form.code, 'recovery');
+        setInfo('Checking the code…');
+        try {
+          await db.verifyCode(email, form.code, 'recovery');
+        } catch (err) {
+          setInfo('');
+          throw new Error(/expired|invalid/i.test(err.message) ? 'That code is wrong or expired. Tap "Send a new code".' : err.message);
+        }
+        setInfo('Code OK. Saving your new password…');
         await db.setNewPassword(form.password);
       });
     }
@@ -192,6 +203,9 @@ export default function Login() {
                 <button type="button" className="b sm grow" disabled={busy || wait > 0} onClick={() => run(async () => { await db.resendCode(form.email.trim().toLowerCase()); setWait(COOLDOWN); setInfo('New code sent. It can take a minute, so check spam too.'); })}>{wait > 0 ? `New code in ${wait}s` : 'Send a new code'}</button>
                 <button type="button" className="b sm grow" onClick={() => go('signin')}>Back to log in</button>
               </>
+            )}
+            {mode === 'reset' && (
+              <button type="button" className="b sm grow" disabled={busy || wait > 0} onClick={() => run(async () => { await db.sendPasswordReset(form.email.trim().toLowerCase()); setWait(COOLDOWN); setInfo('New code sent. It can take a minute, so check spam too.'); })}>{wait > 0 ? `New code in ${wait}s` : 'Send a new code'}</button>
             )}
             {(mode === 'forgot' || mode === 'reset') && <button type="button" className="b sm grow" onClick={() => go('signin')}>Back to log in</button>}
           </div>

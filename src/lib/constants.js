@@ -9,6 +9,7 @@ export const CATEGORIES = [
   { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote'] },
   { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'wireglasses', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears', 'gele', 'fila', 'tie', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap', 'stethoscope', 'lanyard', 'bowtie', 'ushanka', 'fedora', 'tophat', 'cowboyhat', 'visor', 'headwrap', 'crown', 'halo'] },
   { id: 'jewelry', label: 'Jewelry', shapes: ['hoops', 'studs', 'drops', 'nosering', 'grillz', 'watch', 'bracelet', 'rings', 'cuban', 'cross', 'choker'] },
+  { id: 'props', label: 'Props', shapes: ['skateboard', 'eguitar', 'acoustic', 'keytar', 'camera', 'mic', 'basketball', 'racket', 'bouquet', 'handfan', 'boombox'], builtinOnly: true },
   { id: 'costumes', label: 'Costumes', shapes: ['costume'], builtinOnly: true },
   { id: 'inspo', label: 'Inspo', shapes: ['photo'] },
 ];

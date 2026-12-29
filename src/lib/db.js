@@ -139,6 +139,7 @@ const local = {
   async owned() { return localEconomy.state().owned; },
   async room() { return localEconomy.state().room || null; },
   async saveRoom(layout) { localEconomy.saveRoom(layout); },
+  async giftCoins() { throw new Error('Sending coins needs friends, so it only works online.'); },
   async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
     if (kind === 'check') {
       const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
@@ -346,7 +347,8 @@ const localEconomy = (() => {
       if (!rule) throw new Error('Unknown activity');
       const t = day();
       const r = src === 'quest' ? `${t}:${ref}` : src === 'quiz' ? 'dna' : ['walk', 'rush', 'runway', 'rival'].includes(src) ? null : ref;
-      const amount = src === 'rush' || src === 'runway' ? Math.floor(Math.max(0, Math.min(score || 0, 100)) / 5) : rule[0];
+      const runwayMult = { easy: 2, hard: 6, expert: 8 }[ref] || 4;
+      const amount = src === 'runway' ? Math.floor((Math.floor(Math.max(0, Math.min(score || 0, 100)) / 5) * runwayMult) / 4) : src === 'rush' ? Math.floor(Math.max(0, Math.min(score || 0, 100)) / 5) : rule[0];
       const n = st.log.filter((l) => l.source === src && l.day === t).length;
       if ((rule[1] != null && n >= rule[1]) || (r && st.log.some((l) => l.source === src && l.ref === r))) return { amount: 0, coins: st.coins };
       save({ ...st, coins: st.coins + amount, log: [...st.log, { source: src, ref: r, day: t, amount }].slice(-300) });
@@ -746,6 +748,7 @@ const cloud = {
     return check(await supabase.from('rooms').select('layout').eq('user_id', uid).maybeSingle())?.layout || null;
   },
   async saveRoom(layout) { check(await supabase.rpc('save_room', { layout })); },
+  async giftCoins(toUser, amount, note) { return check(await supabase.rpc('gift_coins', { to_user: toUser, amount, note: note || null })); },
   async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
     const uid = await myId();
     const ext = blob.type === 'image/png' ? 'png' : 'jpg';

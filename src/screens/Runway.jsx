@@ -11,12 +11,15 @@ import { judge } from '../lib/judges.js';
 import { TRACKS, endSong, songClock, startSong } from '../lib/music.js';
 import { cheer, shutter } from '../lib/sfx.js';
 
-const SONGS = [
-  { track: 3, level: 'Easy', diff: 1 },
-  { track: 0, level: 'Normal', diff: 2 },
-  { track: 2, level: 'Normal+', diff: 2 },
-  { track: 1, level: 'Hard', diff: 3 },
+// every song can be played at every level; Expert opens once you score 80+ on Hard
+const SONGS = [3, 0, 2, 4, 7, 1, 6, 5];
+export const DIFFS = [
+  { id: 'easy', n: 1, label: 'Easy', pay: '½×' },
+  { id: 'normal', n: 2, label: 'Normal', pay: '1×' },
+  { id: 'hard', n: 3, label: 'Hard', pay: '1½×' },
+  { id: 'expert', n: 4, label: 'Expert', pay: '2×' },
 ];
+const UNLOCK = 80;
 const BARS = 18; // 2 bars to get ready, then 16 bars of walking
 const LANES = [
   { id: 0, label: 'Left', keys: ['ArrowLeft', 'a', 'j'] },
@@ -24,30 +27,36 @@ const LANES = [
   { id: 2, label: 'Right', keys: ['ArrowRight', 'd', 'l'] },
 ];
 const POSES = ['strike', 'spotlight', 'leanback', 'finalform', 'summon', 'objection'];
-const WIN = { perfect: 0.05, good: 0.1, ok: 0.16 };
+const WINDOWS = { 1: { perfect: 0.06, good: 0.11, ok: 0.17 }, 2: { perfect: 0.05, good: 0.1, ok: 0.16 }, 3: { perfect: 0.045, good: 0.09, ok: 0.14 }, 4: { perfect: 0.035, good: 0.075, ok: 0.12 } };
 const LOOK = 1.6; // seconds of notes you can see coming
 const OFFSET_KEY = 'dresup.runway.offset';
 
-/** Build the note chart from the song's own drums and melody. */
+/** Build the note chart from the song's own drums and melody. song: { track, diff 1–4 } */
 export function chart(song) {
   const tr = TRACKS[song.track];
   const stepDur = 60 / tr.bpm / 4;
+  const d = song.diff;
+  const fast = tr.bpm > 120;
+  const has = (list, i) => (list || []).includes(i);
   const notes = [];
   let foot = 0;
+  const step = (t) => { notes.push({ t, lane: foot ? 2 : 0 }); foot ^= 1; };
   for (let b = 2; b < BARS; b++) {
     const bar = b % 4;
     const phraseEnd = b % 4 === 1;
     for (let i = 0; i < 16; i++) {
       const t = (b * 16 + i) * stepDur;
+      const lead = Array.isArray(tr.lead) ? tr.lead[bar][i] != null : has(tr.drums.hat, i);
       if (b === BARS - 1) { if (i === 0) notes.push({ t, lane: 1 }); continue; }
       if (phraseEnd && i >= 12) { if (i === 12) notes.push({ t, lane: 1 }); continue; }
-      let on = i % 4 === 0;
-      if (!on && i % 2 === 0 && song.diff >= 2) {
-        const lead = Array.isArray(tr.lead) ? tr.lead[bar][i] != null : (tr.drums.hat || []).includes(i);
-        on = lead && (song.diff >= 3 || b % 2 === 1);
-      }
-      if (!on && song.diff >= 3 && i % 2 === 1 && (tr.drums.kick || []).includes(i)) on = true;
-      if (on) { notes.push({ t, lane: foot ? 2 : 0 }); foot ^= 1; }
+      if (d >= 4 && b % 4 === 3 && i === 8) { notes.push({ t, lane: 1 }); continue; } // a pose mid-phrase
+      if (d >= 4 && i === 0 && b % 2 === 0) { notes.push({ t, lane: 0 }, { t, lane: 2 }); continue; } // jump: both feet
+      let on = i % 4 === 0 && (d >= 2 || i % 8 === 0 || !fast);
+      if (!on && i % 2 === 0 && d >= 2) on = lead && (d >= 3 || b % 2 === 1);
+      if (!on && i % 2 === 0 && d >= 4 && fast) on = true;
+      if (!on && i % 2 === 1 && d >= 3 && has(tr.drums.kick, i)) on = true;
+      if (!on && i % 2 === 1 && d >= 4 && !fast && (lead || has(tr.drums.hat, i)) && b % 2 === 0) on = true;
+      if (on) step(t);
     }
   }
   return { notes, end: BARS * 16 * stepDur };
@@ -62,7 +71,13 @@ function grade(n) {
 }
 
 export default function Runway({ avatar, wearing, profile, onSaveProfile, notify, go }) {
-  const [song, setSong] = useState(SONGS[0]);
+  const [track, setTrack] = useState(SONGS[0]);
+  const [diffN, setDiffN] = useState(2);
+  const song = { track, diff: diffN };
+  const diff = DIFFS[diffN - 1];
+  const bests = profile.avatar?.stats?.runway || {};
+  const bestOf = (t, n) => bests[`${t}-${n}`] || 0;
+  const locked = (t, n) => n === 4 && bestOf(t, 3) < UNLOCK;
   const [phase, setPhase] = useState('pick'); // pick | play | done
   const [, setFrame] = useState(0);
   const [result, setResult] = useState(null);
@@ -78,7 +93,7 @@ export default function Runway({ avatar, wearing, profile, onSaveProfile, notify
   function start() {
     const c = chart(song);
     const t0 = startSong(song.track);
-    run.current = { ...c, t0, notes: c.notes.map((n) => ({ ...n, t: n.t + t0, hit: null })), combo: 0, best: 0, counts: { perfect: 0, good: 0, ok: 0, miss: 0 }, dts: [], off: offset() / 1000 };
+    run.current = { ...c, t0, win: WINDOWS[song.diff], key: `${song.track}-${song.diff}`, diffId: diff.id, notes: c.notes.map((n) => ({ ...n, t: n.t + t0, hit: null })), combo: 0, best: 0, counts: { perfect: 0, good: 0, ok: 0, miss: 0 }, dts: [], off: offset() / 1000 };
     setResult(null);
     setPanel(null);
     setPose(null);
@@ -94,11 +109,11 @@ export default function Runway({ avatar, wearing, profile, onSaveProfile, notify
     for (const n of r.notes) {
       if (n.hit || n.lane !== lane) continue;
       const dt = now - n.t;
-      if (dt < -WIN.ok) break; // the rest are further away
-      if (Math.abs(dt) <= WIN.ok && (!best || Math.abs(dt) < Math.abs(best.dt))) best = { n, dt };
+      if (dt < -r.win.ok) break; // the rest are further away
+      if (Math.abs(dt) <= r.win.ok && (!best || Math.abs(dt) < Math.abs(best.dt))) best = { n, dt };
     }
     if (!best) return;
-    const q = Math.abs(best.dt) <= WIN.perfect ? 'perfect' : Math.abs(best.dt) <= WIN.good ? 'good' : 'ok';
+    const q = Math.abs(best.dt) <= r.win.perfect ? 'perfect' : Math.abs(best.dt) <= r.win.good ? 'good' : 'ok';
     best.n.hit = q;
     r.counts[q] += 1;
     r.dts.push(best.dt);
@@ -125,10 +140,12 @@ export default function Runway({ avatar, wearing, profile, onSaveProfile, notify
     setPhase('done');
     run.current = null;
     if (score >= 70) cheer(1.2);
-    earn('runway', null, score);
+    earn('runway', r.diffId, score);
     questEvent('runway', { score });
-    if (score > (st.runwayBest || 0)) {
-      try { await onSaveProfile({ ...profile, avatar: { ...profile.avatar, stats: { ...st, runwayBest: score } } }); } catch { /* best score only */ }
+    const prev = (st.runway || {})[r.key] || 0;
+    if (score > prev || score > (st.runwayBest || 0)) {
+      if (r.diffId === 'hard' && score >= UNLOCK && prev < UNLOCK) notify('Expert unlocked for this song!');
+      try { await onSaveProfile({ ...profile, avatar: { ...profile.avatar, stats: { ...st, runwayBest: Math.max(score, st.runwayBest || 0), runway: { ...(st.runway || {}), [r.key]: Math.max(score, prev) } } } }); } catch { /* best score only */ }
     }
   }
 
@@ -141,7 +158,7 @@ export default function Runway({ avatar, wearing, profile, onSaveProfile, notify
       if (!r) return;
       const now = songClock() - r.off;
       for (const n of r.notes) {
-        if (n.hit || n.t > now - WIN.ok) continue;
+        if (n.hit || n.t > now - r.win.ok) continue;
         n.hit = 'miss';
         r.counts.miss += 1;
         r.combo = 0;
@@ -196,7 +213,7 @@ export default function Runway({ avatar, wearing, profile, onSaveProfile, notify
             </button>
           ))}
           {visible.map((n) => (
-            <i key={n.t} className={`rw-note l${n.lane} ${n.hit === 'miss' ? 'missed' : ''}`} style={{ '--y': (n.t - now) / LOOK }} />
+            <i key={`${n.t}-${n.lane}`} className={`rw-note l${n.lane} ${n.hit === 'miss' ? 'missed' : ''}`} style={{ '--y': (n.t - now) / LOOK }} />
           ))}
           {fx && <b key={fx.k} className={`rw-fx ${fx.text.toLowerCase()}`}>{fx.text}</b>}
         </div>
@@ -207,17 +224,30 @@ export default function Runway({ avatar, wearing, profile, onSaveProfile, notify
           <p className="muted">Tap <b>◀ Left</b> and <b>Right ▶</b> on the beat to walk, and <b>★ POSE</b> at the end of each phrase. On a keyboard, use the arrow keys. Turn your sound on!</p>
           <Group label="Pick a song">
             <div className="rw-songs">
-              {SONGS.map((s) => (
-                <button key={s.track} className={`rw-song ${song === s ? 'on' : ''}`} onClick={() => setSong(s)}>
-                  <b>{TRACKS[s.track].name}</b>
-                  <small>{s.level} · {TRACKS[s.track].bpm} bpm</small>
+              {SONGS.map((t) => (
+                <button key={t} className={`rw-song ${track === t ? 'on' : ''}`} onClick={() => { setTrack(t); if (locked(t, diffN)) setDiffN(3); }}>
+                  <b>{TRACKS[t].name}</b>
+                  <small>{TRACKS[t].bpm} bpm{bestOf(t, diffN) ? ` · best ${bestOf(t, diffN)}` : ''}</small>
                 </button>
               ))}
             </div>
           </Group>
+          <Group label="Difficulty">
+            <div className="rw-diffs">
+              {DIFFS.map((x) => {
+                const lock = locked(track, x.n);
+                return (
+                  <button key={x.id} className={`rw-diff d${x.n} ${diffN === x.n ? 'on' : ''}`} disabled={lock} onClick={() => setDiffN(x.n)} title={lock ? `Score ${UNLOCK}+ on Hard to unlock` : undefined}>
+                    <b>{lock ? '🔒 ' : ''}{x.label}</b>
+                    <small>{lock ? `${UNLOCK}+ on Hard` : `coins ${x.pay}`}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </Group>
           {!wearing.length && <p className="muted">You're not wearing anything. The judges will notice. <button className="b sm" onClick={() => go('dress')}>Get dressed</button></p>}
-          <button className="b go wide" onClick={start}><Icon name="runway" size={18} /> Walk!</button>
-          <p className="muted">Best: {st.runwayBest || 0}</p>
+          <button className="b go wide" onClick={start}><Icon name="runway" size={18} /> Walk! ({TRACKS[track].name}, {diff.label})</button>
+          <p className="muted">Best ever: {st.runwayBest || 0}. Harder levels pay more coins (up to 3 paid walks a day).</p>
         </>
       )}
 
@@ -227,6 +257,7 @@ export default function Runway({ avatar, wearing, profile, onSaveProfile, notify
             <span className="rush-grade">{g}</span>
             <div className="grow">
               <h3>{gText} · {result.score}</h3>
+              <small className="muted">{TRACKS[track].name} · {diff.label}</small>
               <p className="muted">{result.counts.perfect} perfect · {result.counts.good} good · {result.counts.ok} ok · {result.counts.miss} missed · best combo {result.best}</p>
             </div>
           </section>

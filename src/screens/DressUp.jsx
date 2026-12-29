@@ -36,6 +36,7 @@ export function defaultBox(item) {
     case 'legwear': return { x: 30, y: 62, w: 40, h: 26, z: 1 };
     case 'belts': return { x: 28, y: 44, w: 44, h: 6, z: 4 };
     case 'bags': return { x: 62, y: 44, w: 33, h: 25, z: 6 };
+    case 'props': return { x: 4, y: 40, w: 36, h: 40, z: 7 };
     case 'inspo': return { x: 3, y: 3, w: 30, h: 30, z: 9 };
     case 'costumes': return { x: 14, y: 4, w: 72, h: 92, z: 8 };
     default: return { x: 30, y: 30, w: 40, h: 30, z: 1 };

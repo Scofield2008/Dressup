@@ -389,8 +389,8 @@ test('friends can visit your room', async () => {
 test('phone games pay a little, a few times a day; the quiz pays once ever', async () => {
   const { mallory } = users;
   const runs = [];
-  for (let i = 0; i < 5; i++) runs.push((await rpc(mallory, 'earn', { src: 'runway', score: 999 })).data.amount);
-  assert.deepEqual(runs, [20, 20, 20, 0, 0], 'runway: clamped score, 3 paid runs a day');
+  for (const ref of ['expert', 'legendary-mode', 'easy', 'expert', 'expert']) runs.push((await rpc(mallory, 'earn', { src: 'runway', ref, score: 999 })).data.amount);
+  assert.deepEqual(runs, [40, 20, 10, 0, 0], 'runway: clamped score, made-up levels pay normal, 3 paid runs a day');
   const wins = [];
   for (let i = 0; i < 5; i++) wins.push((await rpc(mallory, 'earn', { src: 'rival', score: 9999 })).data.amount);
   assert.deepEqual(wins, [30, 30, 30, 0, 0], 'rival: fixed amount whatever the app says, 3 a day');
@@ -398,4 +398,26 @@ test('phone games pay a little, a few times a day; the quiz pays once ever', asy
   const q2 = await rpc(mallory, 'earn', { src: 'quiz', ref: 'something-else' });
   assert.equal(q1.data.amount, 50);
   assert.equal(q2.data.amount, 0, 'a different ref must not pay the quiz again');
+});
+
+test("coins can only be gifted to friends, within limits, and never taken", async () => {
+  const { mallory, victim, vfriend } = users;
+  for (let i = 0; i < 5; i++) await rpc(victim, 'earn', { src: 'walk' });
+  const coins = async (u) => (await u.client.from('wallets').select('coins').eq('user_id', u.id)).data[0]?.coins ?? 0;
+  const v0 = await coins(victim);
+  const f0 = await coins(vfriend);
+  assert.ok((await rpc(mallory, 'gift_coins', { to_user: victim.id, amount: 10 })).error, 'strangers cannot send coins');
+  assert.ok((await rpc(victim, 'gift_coins', { to_user: victim.id, amount: 10 })).error, 'no gifts to yourself');
+  assert.ok((await rpc(vfriend, 'gift_coins', { to_user: victim.id, amount: -50 })).error, 'a negative gift must not take coins');
+  assert.ok((await rpc(victim, 'gift_coins', { to_user: vfriend.id, amount: 1000 })).error, 'over the per-gift limit');
+  assert.ok((await rpc(victim, 'gift_coins', { to_user: vfriend.id, amount: 200 })).error, 'more than you have');
+  const ok = await rpc(victim, 'gift_coins', { to_user: vfriend.id, amount: 30, note: 'for the mall' });
+  assert.equal(ok.error, null);
+  assert.equal(await coins(victim), v0 - 30);
+  assert.equal(await coins(vfriend), f0 + 30);
+  const { data: n } = await vfriend.client.from('notifications').select('kind, body').eq('kind', 'gift');
+  assert.equal(n[0]?.body, '30 · for the mall', 'the friend is told');
+  await rpc(victim, 'gift_coins', { to_user: vfriend.id, amount: 5 });
+  await rpc(victim, 'gift_coins', { to_user: vfriend.id, amount: 5 });
+  assert.ok((await rpc(victim, 'gift_coins', { to_user: vfriend.id, amount: 5 })).error, 'only 3 gifts a day');
 });

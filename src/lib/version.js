@@ -18,6 +18,17 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.7.0',
+    title: "What's new in DressUp 1.7",
+    items: [
+      ['mall', 'Three new shops', 'HAUS OBLIQ (oversized, deconstructed luxe), Casa Fiorelli (Italian maximalism with our own monogram) and Riff & Roll.'],
+      ['props', 'Props', 'Hold a guitar, keytar, skateboard, mic, boombox, camera and more. Find them in the new Props box.'],
+      ['home', 'More room decor', 'Drum kit, DJ decks, gaming setup, arcade machine, fish tank, a skate rack and 17 more pieces, plus new walls.'],
+      ['runway', 'Runway Rhythm, louder', '4 new songs and an Expert level. Harder levels pay more coins: up to 40 a walk.'],
+      ['coin', 'Send coins', 'Gift coins to a friend from their profile, with a note.'],
+    ],
+  },
+  {
     version: '1.6.0',
     title: "What's new in DressUp 1.6",
     items: [

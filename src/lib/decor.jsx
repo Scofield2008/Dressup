@@ -33,6 +33,16 @@ export const WALLS = [
   { id: 'decor-wall-cream', name: 'Cream paint', price: 0, draw: () => <rect width={ROOM_W} height={WALL_H} fill="#f6eedd" /> },
   { id: 'decor-wall-candy', name: 'Candy stripes', price: 120, draw: () => stripes('#ffd6e6', '#ffc2da') },
   { id: 'decor-wall-mint', name: 'Mint stripes', price: 120, draw: () => stripes('#d8f3e6', '#c3ead8', 14) },
+  { id: 'decor-wall-graffiti', name: 'Graffiti wall', price: 260, draw: () => (
+    <>
+      <rect width={ROOM_W} height={WALL_H} fill="#3a3a46" />
+      <path d="M10 120 Q40 60 80 100 T160 90 T240 110 T320 80" fill="none" stroke="#ff5cc8" strokeWidth="14" strokeLinecap="round" opacity=".8" />
+      <path d="M0 50 Q60 20 110 60 T220 40 T320 60" fill="none" stroke="#5fe0ff" strokeWidth="10" strokeLinecap="round" opacity=".75" />
+      <path d="M40 150 L60 128 L80 150 M200 30 L210 14 L222 34 L236 12" fill="none" stroke="#ffe066" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="270" cy="130" r="14" fill="none" stroke="#9be36a" strokeWidth="5" />
+    </>
+  ) },
+  { id: 'decor-wall-damask', name: 'Velvet damask', price: 280, draw: () => dots('#5a1f3d', '#a8466f', 40, <path d="M0 -12 C6 -6 6 0 0 4 C-6 0 -6 -6 0 -12 Z M0 4 C8 6 10 12 0 14 C-10 12 -8 6 0 4 Z M-10 -2 C-14 -6 -14 2 -10 0 M10 -2 C14 -6 14 2 10 0" />) },
   { id: 'decor-wall-hearts', name: 'Heart print', price: 160, draw: () => dots('#ffe4ef', '#ff9cc4', 28, heart) },
   { id: 'decor-wall-stars', name: 'Night stars', price: 180, draw: () => dots('#2b2f63', '#f2d64b', 30, star) },
   { id: 'decor-wall-butterfly', name: 'Y2K butterflies', price: 220, draw: () => dots('#e7dcff', '#a88bf0', 34, butterfly) },
@@ -111,6 +121,13 @@ const tiles = (a, b, n = 20) => (
 export const FLOORS = [
   { id: 'decor-floor-wood', name: 'Oak floor', price: 0, draw: () => boards('#d7a874', '#b98652') },
   { id: 'decor-floor-grey', name: 'Grey carpet', price: 0, draw: () => <rect width={ROOM_W} height={ROOM_H - WALL_H} fill="#b8b4c6" /> },
+  { id: 'decor-floor-neon', name: 'Neon grid', price: 240, draw: () => (
+    <>
+      <rect width={ROOM_W} height={ROOM_H - WALL_H} fill="#1b1230" />
+      {Array.from({ length: 9 }, (_, i) => <path key={`h${i}`} d={`M0 ${i * 11} H${ROOM_W}`} stroke="#ff5cc8" strokeWidth="1.5" opacity=".7" />)}
+      {Array.from({ length: 17 }, (_, i) => <path key={`v${i}`} d={`M${i * 20} 0 L${(i * 20 - 160) * 1.6 + 160} ${ROOM_H - WALL_H}`} stroke="#5fe0ff" strokeWidth="1.5" opacity=".6" />)}
+    </>
+  ) },
   { id: 'decor-floor-pink', name: 'Pink tiles', price: 100, draw: () => tiles('#ffd6e6', '#ffc2da') },
   { id: 'decor-floor-checker', name: 'Checker floor', price: 140, draw: () => tiles('#fbfbf8', '#1b1b1f', 22) },
   { id: 'decor-floor-dark', name: 'Dark wood', price: 120, draw: () => boards('#6b4226', '#4f2f1a') },
@@ -403,6 +420,260 @@ export const ITEMS = [
         <circle cx="20" cy="42" r="18" fill="#c9ced8" />
         <path d="M2 42 H38 M6 32 H34 M6 52 H34 M20 24 V60 M10 27 Q6 42 10 57 M30 27 Q34 42 30 57" stroke="#8a8f9c" strokeWidth="1" fill="none" />
         <path d="M12 34 L16 30 M26 46 L30 44" stroke="#fff" strokeWidth="2.5" />
+      </g>
+    ),
+  },
+  /* ───── music, sport & hangout (Phase 6) ───── */
+  {
+    id: 'decor-guitar-wall', name: 'Guitar on the wall', price: 220, place: 'wall', w: 40, h: 96,
+    draw: () => (
+      <g {...s}>
+        <path d="M14 2 H26 L24 12 H16 Z" fill="#35263a" />
+        <rect x="17" y="12" width="6" height="44" fill="#c69a63" />
+        <path d="M20 54 Q4 52 6 68 Q2 80 12 88 Q20 96 28 88 Q38 80 34 68 Q36 52 20 54 Z" fill="#e2508e" />
+        <path d="M13 66 Q20 60 27 66 Q30 76 20 80 Q11 76 13 66 Z" fill="#fff6f9" />
+        <path d="M18.5 12 V84 M21.5 12 V84" stroke="#eee" strokeWidth=".7" />
+        <rect x="14" y="74" width="12" height="3" fill="#35263a" strokeWidth="0" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-skate-rack', name: 'Skateboard rack', price: 180, place: 'wall', w: 90, h: 70,
+    draw: () => (
+      <g {...s}>
+        <rect x="2" y="30" width="86" height="8" rx="2" fill="#a87a4e" />
+        {[[8, '#ff5a6a', '#ffe066'], [36, '#7fb8ff', '#ffffff'], [64, '#9be36a', '#2b2238']].map(([x, c, g]) => (
+          <g key={x} transform={`rotate(-8 ${x + 9} 34)`}>
+            <rect x={x} y="2" width="18" height="66" rx="9" fill={c} />
+            <path d={`M${x + 4} 22 L${x + 14} 30 L${x + 4} 38 L${x + 14} 46`} stroke={g} strokeWidth="2.5" fill="none" />
+          </g>
+        ))}
+      </g>
+    ),
+  },
+  {
+    id: 'decor-dj-decks', name: 'DJ decks', price: 420, place: 'floor', w: 104, h: 56,
+    draw: () => (
+      <g {...s}>
+        <rect x="10" y="26" width="84" height="30" fill="#35263a" />
+        <rect x="2" y="14" width="100" height="14" rx="3" fill="#2b2238" />
+        <ellipse cx="26" cy="20" rx="16" ry="5" fill="#1b1b1f" /><ellipse cx="26" cy="20" rx="4" ry="1.5" fill="#ff8fbf" strokeWidth="0" />
+        <ellipse cx="78" cy="20" rx="16" ry="5" fill="#1b1b1f" /><ellipse cx="78" cy="20" rx="4" ry="1.5" fill="#7fb8ff" strokeWidth="0" />
+        <rect x="46" y="16" width="12" height="8" rx="1" fill="#5fe0ff" />
+        <path d="M30 36 H74 M30 44 H74" stroke="#ff5cc8" strokeWidth="2.5" />
+        <path d="M52 2 Q40 4 44 14 M52 2 Q64 4 60 14" fill="none" stroke="#1b1b1f" strokeWidth="2.5" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-gaming-desk', name: 'Gaming setup', price: 480, place: 'floor', w: 112, h: 78,
+    draw: () => (
+      <g {...s}>
+        <rect x="14" y="2" width="58" height="36" rx="3" fill="#1b1b1f" />
+        <rect x="18" y="6" width="50" height="28" fill="#5a3aa8" />
+        <path d="M22 28 L32 18 L40 24 L52 12 L64 22" stroke="#5fe0ff" strokeWidth="2" fill="none" />
+        <rect x="38" y="38" width="10" height="6" fill="#35263a" />
+        <rect x="2" y="44" width="92" height="7" rx="2" fill="#2b2238" />
+        <rect x="8" y="51" width="5" height="27" fill="#2b2238" /><rect x="84" y="51" width="5" height="27" fill="#2b2238" />
+        <rect x="24" y="40" width="34" height="5" rx="1" fill="#c9ced8" strokeWidth="1" />
+        <rect x="76" y="14" width="14" height="30" rx="2" fill="#1b1b1f" /><circle cx="83" cy="22" r="3" fill="#ff5cc8" strokeWidth="0" />
+        <path d="M96 76 V40 Q96 26 104 26 Q112 26 112 40 V60 H96" fill="#e8475b" />
+        <rect x="94" y="58" width="18" height="6" fill="#1b1b1f" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-drum-kit', name: 'Drum kit', price: 520, place: 'floor', w: 110, h: 76,
+    draw: () => (
+      <g {...s}>
+        <path d="M14 18 L30 10" strokeWidth="2.5" /><ellipse cx="12" cy="18" rx="12" ry="3" fill="#f2d64b" />
+        <path d="M96 14 L80 8" strokeWidth="2.5" /><ellipse cx="98" cy="14" rx="12" ry="3" fill="#f2d64b" />
+        <path d="M12 18 V72 M98 14 V72" strokeWidth="2" />
+        <rect x="26" y="26" width="24" height="18" rx="4" fill="#e8475b" /><ellipse cx="38" cy="26" rx="12" ry="3" fill="#fff" />
+        <rect x="60" y="24" width="24" height="18" rx="4" fill="#e8475b" /><ellipse cx="72" cy="24" rx="12" ry="3" fill="#fff" />
+        <circle cx="55" cy="54" r="21" fill="#e8475b" /><circle cx="55" cy="54" r="15" fill="#fff" /><path d="M46 54 H64" stroke="#e8475b" strokeWidth="3" />
+        <path d="M30 76 L38 64 M80 76 L72 64" strokeWidth="2.5" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-keyboard', name: 'Keyboard piano', price: 360, place: 'floor', w: 96, h: 56,
+    draw: () => (
+      <g {...s}>
+        <rect x="2" y="8" width="92" height="18" rx="3" fill="#2b2238" />
+        <rect x="6" y="16" width="84" height="9" fill="#fff" />
+        {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${6 + i * 7} 16 V25`} strokeWidth="1" />)}
+        {[0, 1, 3, 4, 5, 7, 8, 10].map((i) => <rect key={i} x={10.5 + i * 7} y="16" width="4" height="5.5" fill="#1b1b1f" strokeWidth="0" />)}
+        <circle cx="14" cy="12" r="2" fill="#ff5cc8" strokeWidth="0" /><circle cx="22" cy="12" r="2" fill="#5fe0ff" strokeWidth="0" />
+        <path d="M14 26 L4 56 M82 26 L92 56 M14 26 L28 56 M82 26 L68 56" strokeWidth="2.5" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-lava-lamp', name: 'Lava lamp', price: 90, place: 'floor', w: 22, h: 52,
+    draw: () => (
+      <g {...s}>
+        <path d="M7 2 H15 L20 38 H2 Z" fill="#ff8fbf" />
+        <circle cx="10" cy="14" r="3.5" fill="#ffe066" strokeWidth="0" /><circle cx="13" cy="26" r="4.5" fill="#ffe066" strokeWidth="0" /><circle cx="8" cy="33" r="2.5" fill="#ffe066" strokeWidth="0" />
+        <path d="M2 38 H20 L17 52 H5 Z" fill="#c9ced8" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-aquarium', name: 'Fish tank', price: 300, place: 'floor', w: 74, h: 64,
+    draw: () => (
+      <g {...s}>
+        <rect x="2" y="2" width="70" height="40" rx="3" fill="#aeefff" />
+        <path d="M4 34 Q20 30 36 34 Q52 38 70 33 V40 H4 Z" fill="#f2d6a0" strokeWidth="0" />
+        <path d="M14 34 Q10 22 16 14 M18 34 Q20 24 16 18" stroke="#4fae4a" strokeWidth="2.5" fill="none" />
+        <path d="M40 18 Q48 12 54 18 Q48 24 40 18 Z M54 18 L60 13 V23 Z" fill="#ffad4a" />
+        <path d="M26 26 Q31 22 35 26 Q31 30 26 26 Z M35 26 L39 23 V29 Z" fill="#ff5a6a" />
+        <circle cx="58" cy="30" r="1.5" fill="#fff" strokeWidth=".8" /><circle cx="61" cy="24" r="1.2" fill="#fff" strokeWidth=".8" />
+        <rect x="6" y="42" width="62" height="22" fill="#a87a4e" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-bookshelf', name: 'Bookshelf', price: 210, place: 'floor', w: 66, h: 96,
+    draw: () => (
+      <g {...s}>
+        <rect x="2" y="2" width="62" height="94" fill="#c99a6b" />
+        {[4, 34, 64].map((y, r) => (
+          <g key={y}>
+            <rect x="6" y={y} width="54" height="28" fill="#a87a4e" strokeWidth="1" />
+            {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={8 + i * 8.6} y={y + 6 + ((i + r) % 3) * 2} width="7" height={22 - ((i + r) % 3) * 2} fill={['#e8475b', '#7fb8ff', '#ffe066', '#9be36a', '#c9b6ff', '#ff8fbf'][(i + r * 2) % 6]} strokeWidth="1" />)}
+          </g>
+        ))}
+      </g>
+    ),
+  },
+  {
+    id: 'decor-teddy', name: 'Giant teddy', price: 160, place: 'floor', w: 54, h: 62,
+    draw: () => (
+      <g {...s}>
+        <circle cx="12" cy="10" r="7" fill="#c99a6b" /><circle cx="42" cy="10" r="7" fill="#c99a6b" />
+        <ellipse cx="27" cy="44" rx="22" ry="18" fill="#c99a6b" />
+        <circle cx="27" cy="20" r="16" fill="#c99a6b" />
+        <ellipse cx="27" cy="26" rx="7" ry="5" fill="#f2d6b0" /><circle cx="27" cy="24" r="2" fill="#35263a" strokeWidth="0" />
+        <circle cx="21" cy="17" r="1.8" fill="#35263a" strokeWidth="0" /><circle cx="33" cy="17" r="1.8" fill="#35263a" strokeWidth="0" />
+        <path d="M18 34 Q27 40 36 34" fill="none" stroke="#e2508e" strokeWidth="3" />
+        <ellipse cx="10" cy="56" rx="8" ry="6" fill="#c99a6b" /><ellipse cx="44" cy="56" rx="8" ry="6" fill="#c99a6b" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-dog-bed', name: 'Pup in a bed', price: 190, place: 'floor', w: 70, h: 40,
+    draw: () => (
+      <g {...s}>
+        <ellipse cx="35" cy="30" rx="33" ry="10" fill="#8a6cf0" />
+        <ellipse cx="35" cy="24" rx="20" ry="9" fill="#f2c19a" />
+        <circle cx="50" cy="16" r="9" fill="#f2c19a" />
+        <path d="M44 10 Q40 2 46 6 M56 10 Q60 2 54 6" fill="#a8744a" />
+        <path d="M47 16 Q49 18 51 16" fill="none" strokeWidth="1.5" /><circle cx="55" cy="17" r="1.6" fill="#35263a" strokeWidth="0" />
+        <path d="M12 20 Q4 14 8 8" fill="none" stroke="#f2c19a" strokeWidth="4" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-cloud-lamp', name: 'Cloud lamp', price: 150, place: 'ceiling', w: 70, h: 50,
+    draw: () => (
+      <g {...s}>
+        <path d="M35 0 V14" strokeWidth="1.5" />
+        <path d="M12 40 Q0 40 2 30 Q4 20 16 22 Q18 10 32 12 Q44 6 52 18 Q66 16 68 30 Q70 42 56 40 Z" fill="#fff" />
+        <path d="M14 40 L10 50 M30 40 L28 48 M46 40 L48 50 M58 40 L62 46" stroke="#7fb8ff" strokeWidth="2" />
+        <circle cx="24" cy="30" r="2" fill="#ffe066" strokeWidth="0" /><circle cx="44" cy="26" r="2" fill="#ffe066" strokeWidth="0" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-lanterns', name: 'Paper lanterns', price: 120, place: 'ceiling', w: 120, h: 50,
+    draw: () => (
+      <g {...s}>
+        <path d="M0 2 Q60 18 120 2" fill="none" strokeWidth="1.5" />
+        {[[20, '#ff8fbf'], [48, '#ffe066'], [76, '#9be36a'], [102, '#7fb8ff']].map(([x, c], i) => (
+          <g key={x}><path d={`M${x} ${8 + (i % 2) * 2} V${16 + (i % 2) * 4}`} strokeWidth="1.2" /><ellipse cx={x} cy={30 + (i % 2) * 6} rx="11" ry="14" fill={c} /><path d={`M${x - 11} ${30 + (i % 2) * 6} H${x + 11}`} strokeWidth="1" opacity=".5" /></g>
+        ))}
+      </g>
+    ),
+  },
+  {
+    id: 'decor-neon-heart', name: 'Neon heart', price: 200, place: 'wall', w: 56, h: 50,
+    draw: () => (
+      <g fill="none" strokeLinecap="round">
+        <rect x="2" y="2" width="52" height="46" rx="8" fill="#2b2238" stroke={INK} strokeWidth="2" />
+        <path d="M28 40 C10 28 10 14 19 13 C24 12 27 16 28 19 C29 16 32 12 37 13 C46 14 46 28 28 40 Z" stroke="#ff5cc8" strokeWidth="3.4" />
+        <path d="M28 40 C10 28 10 14 19 13 C24 12 27 16 28 19 C29 16 32 12 37 13 C46 14 46 28 28 40 Z" stroke="#ffd1f0" strokeWidth="1" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-hoop', name: 'Basketball hoop', price: 170, place: 'wall', w: 60, h: 64,
+    draw: () => (
+      <g {...s}>
+        <rect x="4" y="2" width="52" height="36" rx="2" fill="#fff" />
+        <rect x="20" y="16" width="20" height="16" fill="none" stroke="#e8475b" strokeWidth="2.5" />
+        <path d="M30 38 V42" strokeWidth="3" />
+        <ellipse cx="30" cy="44" rx="14" ry="3" fill="none" stroke="#ff7a1a" strokeWidth="3" />
+        <path d="M17 45 L21 62 M23 46 L25 62 M30 47 V62 M37 46 L35 62 M43 45 L39 62 M20 54 H40" stroke="#fff" strokeWidth="1.5" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-sofa', name: 'Comfy sofa', price: 340, place: 'floor', w: 120, h: 56,
+    draw: () => (
+      <g {...s}>
+        <rect x="10" y="4" width="100" height="30" rx="10" fill="#ff8fbf" />
+        <rect x="2" y="22" width="20" height="28" rx="8" fill="#e2508e" /><rect x="98" y="22" width="20" height="28" rx="8" fill="#e2508e" />
+        <rect x="18" y="28" width="84" height="20" rx="6" fill="#ffb3d1" />
+        <path d="M60 30 V46" strokeWidth="1.5" opacity=".5" />
+        <rect x="26" y="12" width="20" height="16" rx="5" fill="#ffe066" transform="rotate(-8 36 20)" />
+        <path d="M10 50 V56 M110 50 V56" strokeWidth="3" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-arcade', name: 'Arcade machine', price: 560, place: 'floor', w: 48, h: 100,
+    draw: () => (
+      <g {...s}>
+        <path d="M4 2 H44 V60 L40 66 V100 H8 V66 L4 60 Z" fill="#5a3aa8" />
+        <rect x="8" y="4" width="32" height="10" fill="#ff5cc8" />
+        <path d="M13 11 L16 7 L19 11 M22 7 V11 M26 7 H30 M28 7 V11 M33 7 V11 H36" stroke="#fff" strokeWidth="1.2" fill="none" />
+        <rect x="9" y="18" width="30" height="26" fill="#1b1b1f" />
+        <path d="M14 36 H20 V30 H28 V36 H34" stroke="#9be36a" strokeWidth="2" fill="none" /><circle cx="24" cy="24" r="2" fill="#ffe066" strokeWidth="0" />
+        <rect x="4" y="50" width="40" height="10" fill="#2b2238" />
+        <circle cx="14" cy="55" r="3" fill="#e8475b" /><circle cx="28" cy="55" r="2.4" fill="#7fb8ff" /><circle cx="35" cy="55" r="2.4" fill="#ffe066" />
+        <rect x="18" y="74" width="12" height="8" fill="#1b1b1f" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-mini-fridge', name: 'Mini fridge', price: 140, place: 'floor', w: 40, h: 56,
+    draw: () => (
+      <g {...s}>
+        <rect x="2" y="2" width="36" height="54" rx="5" fill="#aeefff" />
+        <path d="M2 20 H38" /><rect x="30" y="8" width="3" height="8" rx="1" fill="#fff" /><rect x="30" y="26" width="3" height="14" rx="1" fill="#fff" />
+        <circle cx="12" cy="32" r="4" fill="#ff8fbf" /><path d="M16 44 l3 -6 l3 6 z" fill="#ffe066" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-surfboard', name: 'Surfboard', price: 160, place: 'floor', w: 30, h: 104,
+    draw: () => (
+      <g {...s}>
+        <path d="M15 2 Q30 30 26 70 Q24 98 15 104 Q6 98 4 70 Q0 30 15 2 Z" fill="#5fe0ff" />
+        <path d="M15 6 V100" stroke="#fff" strokeWidth="3" />
+        <path d="M6 60 Q15 52 24 60" stroke="#ff8fbf" strokeWidth="3" fill="none" />
+      </g>
+    ),
+  },
+  {
+    id: 'decor-polaroids', name: 'Polaroid string', price: 90, place: 'wall', w: 130, h: 44,
+    draw: () => (
+      <g {...s}>
+        <path d="M2 4 Q65 18 128 4" fill="none" strokeWidth="1.2" />
+        {[[14, -6, '#ffb3d1'], [44, 4, '#c9b6ff'], [76, -3, '#9be36a'], [108, 6, '#ffe066']].map(([x, r, c]) => (
+          <g key={x} transform={`rotate(${r} ${x} 22)`}><rect x={x - 11} y="9" width="22" height="27" fill="#fffdf6" strokeWidth="1.4" /><rect x={x - 8} y="12" width="16" height="16" fill={c} strokeWidth="0" /><circle cx={x} cy="8" r="2" fill="#e8475b" strokeWidth="1" /></g>
+        ))}
       </g>
     ),
   },

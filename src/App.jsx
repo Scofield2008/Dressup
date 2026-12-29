@@ -25,7 +25,7 @@ import { MeContext } from './components/Empty.jsx';
 import { UpdateBanner, WhatsNew } from './components/Updates.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 import { tap, winOpen, winClose, ding } from './lib/sfx.js';
-import { emitLive, NOTE_TEXT } from './lib/live.js';
+import { emitLive, NOTE_TEXT, useLive } from './lib/live.js';
 import { COIN, QUEST_COINS, questDay, questEvent, todaysQuests, trackQuest } from './lib/economy.js';
 
 // Screens you don't need the moment the app opens load separately, so the first load is lighter.
@@ -234,6 +234,8 @@ export default function App() {
     if (!seen) setTimeout(() => setDropShown(drop), 2200);
   }, [profile?.avatar?.setup]);
 
+  // a friend sent coins: show the new balance
+  useLive((e) => e.kind === 'notification' && e.note === 'gift', () => { refreshEconomy().catch(() => {}); });
   // quest: wearing something (checked whenever the outfit changes)
   const wearKey = wearingIds.join();
   useEffect(() => {

@@ -3,6 +3,7 @@
 // • walking + reactions: jump / spin / dance / wave (via `action`)
 // • clothes use your REAL photos, clipped into the garment shape
 import { useId } from 'react';
+import { PROPS } from '../lib/props.js';
 import { DEFAULT_AVATAR } from '../lib/constants.js';
 import { HairBack, HairFront, normHair } from './Hair.jsx';
 import { COSTUME_TYPES, CostumeBack, CostumeChest, CostumeFace, CostumeHead, CostumeMouth, CostumeOver } from './Costume.jsx';
@@ -891,6 +892,9 @@ export default function Chibi({
     dress = null;
   }
   const bag = by('bags');
+  const prop = by('props');
+  const PR = prop && PROPS[prop.shape];
+  const propSvg = PR ? { __html: PR.svg(prop.color, prop.draw?.c2 || '#ffffff') } : null;
   const legwear = by('legwear');
   const belt = by('belts');
   const accs = wearing.filter((i) => i && i.category === 'accessories');
@@ -942,6 +946,7 @@ export default function Chibi({
           </g>
         )}
         {J('watch', 'bracelet').filter((_, i) => i === (side === 'l' ? 0 : 1)).map((j) => <WristJewel key={j.id || j.shape} item={j} hx={hx} />)}
+        {side === 'l' && PR?.at === 'hand' && <g className="c-prop" dangerouslySetInnerHTML={propSvg} />}
         <circle cx={hx} cy="214" r={masc ? 9.5 : 8.5} fill={skin} {...sw} />
         {side === 'r' && J('rings').map((j) => <WristJewel key={j.id || j.shape} item={j} hx={hx} />)}
         {side === 'r' && bag && (
@@ -1101,6 +1106,7 @@ export default function Chibi({
             )}
           </g>
 
+          {PR?.at === 'body' && <g className="c-prop" dangerouslySetInnerHTML={propSvg} />}
           {!E?.pose && arm('l')}
           {!E?.pose && arm('r')}
           </g>

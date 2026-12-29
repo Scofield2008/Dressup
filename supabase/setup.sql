@@ -475,7 +475,7 @@ $$;
 alter table public.notifications add column if not exists battle_id uuid references public.battles (id) on delete cascade;
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
-  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live'));
+  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live', 'gift'));
 
 create or replace function public.start_battle(opp uuid, theme text, img text)
 returns uuid
@@ -754,7 +754,10 @@ begin
   -- games played on the phone (the runway walk, the rival) can't be checked here,
   -- so they pay little and only a few times a day
   elsif src = 'runway' then
-    amt := greatest(0, least(coalesce(score, 0), 100)) / 5; cap := 3; ref := null;
+    -- harder levels pay more: easy ½×, normal 1×, hard 1½×, expert 2× (so 10 to 40 for a perfect walk)
+    amt := (greatest(0, least(coalesce(score, 0), 100)) / 5)
+      * (case ref when 'easy' then 2 when 'hard' then 6 when 'expert' then 8 else 4 end) / 4;
+    cap := 3; ref := null;
   elsif src = 'rival' then
     amt := 30; cap := 3; ref := null;
   elsif src = 'quiz' then
@@ -854,10 +857,44 @@ begin
   on conflict (user_id) do update set layout = excluded.layout, updated_at = now();
 end $$;
 
+-- Send coins to a friend. Limits stop a second account from farming coins for a main one:
+-- 5–200 a gift, 3 gifts and 300 coins a day out, 500 a day in, and only between friends.
+create or replace function public.gift_coins(to_user uuid, amount int, note text default null)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  today date := (now() at time zone 'utc')::date;
+  sent_n int; sent_sum int; got_sum int;
+  bal int;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  if to_user is null or to_user = me then raise exception 'Pick a friend to send coins to'; end if;
+  if not public.are_friends(me, to_user) then raise exception 'You can only send coins to friends'; end if;
+  if amount is null or amount < 5 or amount > 200 then raise exception 'Send between 5 and 200 coins'; end if;
+  if note is not null and char_length(note) > 60 then raise exception 'Keep the note under 60 characters'; end if;
+  insert into public.wallets (user_id) values (me), (to_user) on conflict do nothing;
+  -- lock both wallets, always in the same order, so two gifts can't race or deadlock
+  perform 1 from public.wallets where user_id in (me, to_user) order by user_id for update;
+  select count(*), coalesce(-sum(c.amount), 0) into sent_n, sent_sum from public.coin_log c where c.user_id = me and c.source = 'gift-out' and c.day = today;
+  if sent_n >= 3 then raise exception 'You can send 3 gifts a day. Try again tomorrow'; end if;
+  if sent_sum + amount > 300 then raise exception 'You can send up to 300 coins a day (% left today)', 300 - sent_sum; end if;
+  select coalesce(sum(c.amount), 0) into got_sum from public.coin_log c where c.user_id = to_user and c.source = 'gift-in' and c.day = today;
+  if got_sum + amount > 500 then raise exception 'Your friend has had enough gifts for today. Try tomorrow'; end if;
+  select coins into bal from public.wallets where user_id = me;
+  if bal < amount then raise exception 'Not enough coins (you have %)', bal; end if;
+  update public.wallets set coins = coins - amount, updated_at = now() where user_id = me returning coins into bal;
+  update public.wallets set coins = coins + amount, updated_at = now() where user_id = to_user;
+  insert into public.coin_log (user_id, source, ref, amount) values (me, 'gift-out', null, -amount), (to_user, 'gift-in', null, amount);
+  insert into public.notifications (user_id, actor_id, kind, body) values (to_user, me, 'gift', amount::text || coalesce(' · ' || nullif(trim(note), ''), ''));
+  return jsonb_build_object('coins', bal, 'sent', amount);
+end $$;
+
 do $$
 declare f text;
 begin
-  foreach f in array array['todays_deal()', 'my_wallet()', 'claim_daily()', 'earn(text, text, int)', 'buy(text)', 'save_room(jsonb)'] loop
+  foreach f in array array['todays_deal()', 'my_wallet()', 'claim_daily()', 'earn(text, text, int)', 'buy(text)', 'save_room(jsonb)', 'gift_coins(uuid, int, text)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
@@ -895,10 +932,42 @@ insert into public.shop_items (id, price, kind) values
   ('starter-draft-tartan-kilt', 300, 'wear'),
   ('starter-draft-skull-tee', 220, 'wear'),
   ('starter-draft-heavy-chain', 350, 'wear'),
+  ('starter-obliq-giant-hoodie', 620, 'wear'),
+  ('starter-obliq-shrug-puffer', 880, 'wear'),
+  ('starter-obliq-runners', 560, 'wear'),
+  ('starter-obliq-sock-boots', 520, 'wear'),
+  ('starter-obliq-puddle-jeans', 420, 'wear'),
+  ('starter-obliq-track-jacket', 480, 'wear'),
+  ('starter-obliq-shield-shades', 300, 'wear'),
+  ('starter-obliq-bin-bag-tote', 390, 'wear'),
+  ('starter-obliq-utility-maxi', 380, 'wear'),
+  ('starter-obliq-00-tee', 280, 'wear'),
+  ('starter-obliq-worn-cap', 200, 'wear'),
+  ('starter-fiorelli-floral-blazer', 760, 'wear'),
+  ('starter-fiorelli-baroque-shirt', 420, 'wear'),
+  ('starter-fiorelli-mono-tote', 640, 'wear'),
+  ('starter-fiorelli-mono-flares', 520, 'wear'),
+  ('starter-fiorelli-velvet-loafers', 460, 'wear'),
+  ('starter-fiorelli-jacquard-gown', 980, 'wear'),
+  ('starter-fiorelli-pearl-hoops', 280, 'wear'),
+  ('starter-fiorelli-paisley-scarf', 300, 'wear'),
+  ('starter-fiorelli-round-shades', 260, 'wear'),
+  ('starter-fiorelli-pastel-blazer', 600, 'wear'),
+  ('starter-riff-electric-guitar', 650, 'wear'),
+  ('starter-riff-acoustic-guitar', 480, 'wear'),
+  ('starter-riff-keytar', 520, 'wear'),
+  ('starter-riff-gold-mic', 260, 'wear'),
+  ('starter-riff-boombox', 340, 'wear'),
+  ('starter-riff-film-camera', 300, 'wear'),
+  ('starter-riff-pro-deck', 360, 'wear'),
+  ('starter-riff-racket', 220, 'wear'),
+  ('starter-oyin-aso-ebi-fan', 240, 'wear'),
   ('decor-wall-lilac', 0, 'decor'),
   ('decor-wall-cream', 0, 'decor'),
   ('decor-wall-candy', 120, 'decor'),
   ('decor-wall-mint', 120, 'decor'),
+  ('decor-wall-graffiti', 260, 'decor'),
+  ('decor-wall-damask', 280, 'decor'),
   ('decor-wall-hearts', 160, 'decor'),
   ('decor-wall-stars', 180, 'decor'),
   ('decor-wall-butterfly', 220, 'decor'),
@@ -909,6 +978,7 @@ insert into public.shop_items (id, price, kind) values
   ('decor-wall-ankara', 240, 'decor'),
   ('decor-floor-wood', 0, 'decor'),
   ('decor-floor-grey', 0, 'decor'),
+  ('decor-floor-neon', 240, 'decor'),
   ('decor-floor-pink', 100, 'decor'),
   ('decor-floor-checker', 140, 'decor'),
   ('decor-floor-dark', 120, 'decor'),
@@ -940,7 +1010,27 @@ insert into public.shop_items (id, price, kind) values
   ('decor-frames', 80, 'decor'),
   ('decor-records', 150, 'decor'),
   ('decor-fairy-lights', 110, 'decor'),
-  ('decor-disco', 260, 'decor')
+  ('decor-disco', 260, 'decor'),
+  ('decor-guitar-wall', 220, 'decor'),
+  ('decor-skate-rack', 180, 'decor'),
+  ('decor-dj-decks', 420, 'decor'),
+  ('decor-gaming-desk', 480, 'decor'),
+  ('decor-drum-kit', 520, 'decor'),
+  ('decor-keyboard', 360, 'decor'),
+  ('decor-lava-lamp', 90, 'decor'),
+  ('decor-aquarium', 300, 'decor'),
+  ('decor-bookshelf', 210, 'decor'),
+  ('decor-teddy', 160, 'decor'),
+  ('decor-dog-bed', 190, 'decor'),
+  ('decor-cloud-lamp', 150, 'decor'),
+  ('decor-lanterns', 120, 'decor'),
+  ('decor-neon-heart', 200, 'decor'),
+  ('decor-hoop', 170, 'decor'),
+  ('decor-sofa', 340, 'decor'),
+  ('decor-arcade', 560, 'decor'),
+  ('decor-mini-fridge', 140, 'decor'),
+  ('decor-surfboard', 160, 'decor'),
+  ('decor-polaroids', 90, 'decor')
 on conflict (id) do update set price = excluded.price, kind = excluded.kind;
 -- @shop-prices-end
 

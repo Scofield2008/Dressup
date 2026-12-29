@@ -1,0 +1,63 @@
+// Props your character can hold or wear: instruments, boards, balls and more.
+// Each is drawn in the character's own coordinates (the left hand is at 66,214), as SVG markup,
+// so the same drawing is used on the character and for the closet thumbnail.
+//   at: 'hand' → moves with the left arm; 'body' → slung across the body, under the arms
+//   box: [x, y, w, h] the part of the character's space the thumbnail shows
+const INK = '#35263a';
+const g = (inner) => `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${inner}</g>`;
+
+export const PROPS = {
+  skateboard: {
+    at: 'hand', box: [30, 144, 46, 146],
+    svg: (c, c2) => g(`<rect x="44" y="148" width="20" height="138" rx="10" fill="${c}"/><path d="M48 170 L60 186 L48 202 L60 218 L48 234 L60 250" fill="none" stroke="${c2}" stroke-width="3"/><rect x="40" y="166" width="28" height="5" rx="2" fill="#9aa0aa"/><rect x="40" y="262" width="28" height="5" rx="2" fill="#9aa0aa"/><circle cx="39" cy="168" r="4.5" fill="#f5f0e1"/><circle cx="69" cy="168" r="4.5" fill="#f5f0e1"/><circle cx="39" cy="264" r="4.5" fill="#f5f0e1"/><circle cx="69" cy="264" r="4.5" fill="#f5f0e1"/>`),
+  },
+  eguitar: {
+    at: 'body', box: [14, 140, 144, 108],
+    svg: (c, c2) => g(`<path d="M140 190 L120 148" stroke="${c2}" stroke-width="5" fill="none"/><g transform="rotate(34 112 206)"><rect x="30" y="202" width="82" height="9" fill="#c69a63"/><rect x="16" y="199" width="18" height="15" rx="3" fill="${c}"/><path d="M34 205 H112 M34 208 H112" stroke="#eeeeee" stroke-width=".8"/></g><path d="M100 196 Q104 184 116 190 Q124 180 136 186 Q150 194 146 210 Q154 228 138 238 Q122 246 108 236 Q94 228 100 214 Q94 204 100 196 Z" fill="${c}"/><path d="M108 204 Q118 198 128 206 Q132 222 118 228 Q106 224 108 204 Z" fill="${c2}"/><rect x="112" y="210" width="16" height="4" fill="${INK}" stroke-width="0"/><rect x="114" y="218" width="14" height="4" fill="${INK}" stroke-width="0"/><circle cx="136" cy="226" r="3" fill="#f2d64b"/>`),
+  },
+  acoustic: {
+    at: 'body', box: [14, 140, 144, 108],
+    svg: (c, c2) => g(`<path d="M142 196 L120 148" stroke="${c2}" stroke-width="5" fill="none"/><g transform="rotate(34 106 202)"><rect x="26" y="198" width="82" height="9" fill="#7a4a2c"/><rect x="12" y="195" width="18" height="15" rx="3" fill="#5a3418"/><path d="M30 201 H106 M30 204 H106" stroke="#eeeeee" stroke-width=".8"/></g><ellipse cx="126" cy="222" rx="25" ry="21" fill="${c}"/><ellipse cx="110" cy="203" rx="18" ry="15" fill="${c}"/><path d="M92 204 Q100 214 110 212" fill="none" stroke-width="0"/><circle cx="116" cy="211" r="7" fill="${INK}"/><rect x="126" y="224" width="16" height="5" rx="2" fill="#5a3418"/>`),
+  },
+  keytar: {
+    at: 'body', box: [40, 160, 134, 90],
+    svg: (c, c2) => g(`<path d="M150 186 L122 150" stroke="${c2}" stroke-width="5" fill="none"/><g transform="rotate(-24 104 214)"><rect x="52" y="200" width="98" height="28" rx="9" fill="${c}"/><rect x="62" y="207" width="64" height="14" fill="#fff"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path d="M${62 + i * 8} 207 V221" stroke-width="1"/>`).join('')}${[0, 1, 3, 4, 5].map((i) => `<rect x="${66.5 + i * 8}" y="207" width="4" height="8" fill="${INK}" stroke-width="0"/>`).join('')}<rect x="146" y="207" width="30" height="10" rx="5" fill="${c}"/><circle cx="138" cy="214" r="3.5" fill="${c2}"/></g>`),
+  },
+  camera: {
+    at: 'body', box: [76, 136, 48, 62],
+    svg: (c) => g(`<path d="M86 140 L92 174 M114 140 L108 174" stroke="#1b1b1f" stroke-width="3" fill="none"/><rect x="82" y="172" width="36" height="24" rx="4" fill="${c}"/><rect x="88" y="167" width="10" height="6" fill="${c}"/><circle cx="100" cy="184" r="8" fill="${INK}"/><circle cx="100" cy="184" r="4" fill="#7fb8ff"/><circle cx="112" cy="177" r="2" fill="#ffe066" stroke-width="0"/>`),
+  },
+  mic: {
+    at: 'hand', box: [48, 162, 36, 64],
+    svg: (c) => g(`<rect x="61" y="186" width="10" height="34" rx="4" fill="#1b1b1f"/><circle cx="66" cy="178" r="11" fill="${c}"/><path d="M57 173 H75 M56 178 H76 M57 183 H75" stroke="${INK}" stroke-width="1" opacity=".45" fill="none"/>`),
+  },
+  basketball: {
+    at: 'hand', box: [36, 210, 44, 46],
+    svg: (c) => g(`<circle cx="58" cy="234" r="16" fill="${c}"/><path d="M42 234 H74 M58 218 V250 M47 222 Q58 234 47 246 M69 222 Q58 234 69 246" fill="none" stroke-width="1.6"/>`),
+  },
+  racket: {
+    at: 'hand', box: [42, 206, 48, 86],
+    svg: (c) => g(`<rect x="62" y="210" width="8" height="36" rx="3" fill="${INK}"/><ellipse cx="66" cy="266" rx="18" ry="23" fill="none" stroke="${c}" stroke-width="5"/><path d="M50 266 H82 M51 254 H81 M51 278 H81 M66 245 V288 M57 247 V285 M75 247 V285" stroke="#dddddd" stroke-width="1" fill="none"/>`),
+  },
+  bouquet: {
+    at: 'hand', box: [40, 168, 50, 72],
+    svg: (c, c2) => g(`<path d="M60 214 L56 196 M66 214 L66 194 M72 214 L76 196" stroke="#4fae4a" stroke-width="3" fill="none"/><circle cx="56" cy="190" r="8" fill="${c}"/><circle cx="69" cy="186" r="8" fill="${c2}"/><circle cx="79" cy="193" r="7" fill="${c}"/><circle cx="62" cy="179" r="6.5" fill="${c2}"/><circle cx="56" cy="190" r="2.4" fill="#ffe066" stroke-width="0"/><circle cx="69" cy="186" r="2.4" fill="#ffe066" stroke-width="0"/><path d="M52 206 L66 238 L82 206 Z" fill="#fff6c8"/>`),
+  },
+  handfan: {
+    at: 'hand', box: [28, 160, 66, 60],
+    svg: (c, c2) => g(`<path d="M66 214 L32 182 A46 46 0 0 1 84 166 Z" fill="${c}"/><path d="M32 182 A46 46 0 0 1 84 166" fill="none" stroke="${c2}" stroke-width="4"/><path d="M66 214 L42 172 M66 214 L56 166 M66 214 L71 164" stroke-width="1.2" opacity=".6" fill="none"/>`),
+  },
+  boombox: {
+    at: 'hand', box: [22, 196, 70, 60],
+    svg: (c, c2) => g(`<path d="M40 214 Q57 198 74 214" fill="none" stroke-width="4"/><rect x="26" y="212" width="62" height="38" rx="5" fill="${c}"/><circle cx="41" cy="234" r="10" fill="${INK}"/><circle cx="73" cy="234" r="10" fill="${INK}"/><circle cx="41" cy="234" r="4" fill="${c2}"/><circle cx="73" cy="234" r="4" fill="${c2}"/><rect x="51" y="220" width="12" height="8" fill="#aeefff"/>`),
+  },
+};
+export const PROP_SHAPES = Object.keys(PROPS);
+
+/** Closet thumbnail for a prop. */
+export function propThumb(shape, color, c2 = '#ffffff') {
+  const P = PROPS[shape];
+  const [x, y, w, h] = P.box;
+  const m = Math.max(w, h);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - (m - w) / 2 - 4} ${y - (m - h) / 2 - 4} ${m + 8} ${m + 8}" width="${(m + 8) * 2}" height="${(m + 8) * 2}">${P.svg(color, c2)}</svg>`;
+}

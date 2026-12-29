@@ -1079,3 +1079,23 @@ ICONS.dna = [
   '...kbk....kPk...',
   '...kk......kk...',
 ];
+
+// an electric guitar (Props)
+ICONS.props = [
+  '.............kk.',
+  '............kddk',
+  '...........kddk.',
+  '..........knnk..',
+  '.........knnk...',
+  '........knnk....',
+  '...kkk.knnk.....',
+  '..kPPPkknk......',
+  '.kPPPPPkk.......',
+  'kPPwwPPPk.......',
+  'kPPwkwPPPk......',
+  '.kPPwwPPPk......',
+  '..kPPPPPk.......',
+  '.kPPPPPk........',
+  '.kPPPPk.........',
+  '..kkkk..........',
+];

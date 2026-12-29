@@ -13,6 +13,7 @@ function text(n) {
     case 'comment': return <>{who} commented: “{n.body}”</>;
     case 'friend_request': return <>{who} sent you a friend request</>;
     case 'friend_accept': return <>{who} accepted your friend request ✦</>;
+    case 'gift': { const [amt, ...note] = String(n.body || '').split(' · '); return <>{who} sent you <b>{amt} coins</b>{note.length ? <>: “{note.join(' · ')}”</> : ''} 🪙</>; }
     case 'battle': return <>{who} challenged you to a fit battle: “{n.body}”</>;
     case 'battle_live': return <>{who} accepted your fit battle “{n.body}”. Voting is open!</>;
     case 'styled': return <>{who} styled a fit for you{n.body ? `: “${n.body}”` : ''}</>;
