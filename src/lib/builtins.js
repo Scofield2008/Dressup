@@ -57,6 +57,28 @@ function patternDef(pattern, c, c2, c3) {
       return `<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
     case 'floral':
       return `<pattern id="p" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="${c}"/>${[[9, 9], [27, 27]].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="3.4" cx="0" cy="-5" fill="${c2}"/><circle r="3.4" cx="5" cy="0" fill="${c2}"/><circle r="3.4" cx="0" cy="5" fill="${c2}"/><circle r="3.4" cx="-5" cy="0" fill="${c2}"/><circle r="2.4" fill="${c3}"/></g>`).join('')}<path d="M24 6 q4 2 6 -2 M6 26 q4 2 6 -2" stroke="#2fa77a" stroke-width="2" fill="none"/></pattern>`;
+    case 'snake':
+      return `<pattern id="p" width="18" height="14" patternUnits="userSpaceOnUse"><rect width="18" height="14" fill="${c}"/><g fill="${c2}" stroke="${c3}" stroke-width=".8" opacity=".9"><path d="M0 7 Q4.5 0 9 7 Q4.5 14 0 7Z"/><path d="M9 7 Q13.5 0 18 7 Q13.5 14 9 7Z" opacity=".6"/><path d="M4.5 0 Q9 -7 13.5 0 Q9 7 4.5 0Z M4.5 14 Q9 7 13.5 14 Q9 21 4.5 14Z" opacity=".75"/></g></pattern>`;
+    case 'croc':
+      return `<pattern id="p" width="30" height="24" patternUnits="userSpaceOnUse"><rect width="30" height="24" fill="${c3}"/><g fill="${c}"><rect x="1" y="1" width="13" height="10" rx="3"/><rect x="16" y="1" width="13" height="10" rx="4"/><rect x="-6" y="13" width="13" height="10" rx="3"/><rect x="9" y="13" width="13" height="10" rx="4"/><rect x="24" y="13" width="13" height="10" rx="3"/></g><g fill="#fff" opacity=".18"><rect x="3" y="2" width="6" height="2" rx="1"/><rect x="18" y="2" width="6" height="2" rx="1"/><rect x="11" y="14" width="6" height="2" rx="1"/></g></pattern>`;
+    case 'paisley':
+      return `<pattern id="p" width="44" height="44" patternUnits="userSpaceOnUse"><rect width="44" height="44" fill="${c}"/>${[[12, 14, 0], [34, 34, 180]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 -10 C10 -10 12 4 4 9 C-4 13 -10 6 -6 0 C-3 -4 2 -3 2 0" fill="${c2}" stroke="${c3}" stroke-width="1.4"/><circle cx="-1" cy="2" r="2.4" fill="${c3}"/><circle cx="-1" cy="2" r="1" fill="${c}"/></g>`).join('')}<g fill="${c2}"><circle cx="34" cy="10" r="2"/><circle cx="10" cy="34" r="2"/><circle cx="22" cy="22" r="1.4"/></g></pattern>`;
+    case 'baroque':
+      return `<pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><rect width="48" height="48" fill="${c}"/><g fill="none" stroke="${c2}" stroke-width="2.4" stroke-linecap="round"><path d="M24 8 C14 8 10 18 18 22 C24 25 26 16 20 16"/><path d="M24 8 C34 8 38 18 30 22 C24 25 22 16 28 16"/><path d="M24 40 C14 40 10 30 18 26 M24 40 C34 40 38 30 30 26"/><path d="M0 0 C6 6 6 10 0 14 M48 0 C42 6 42 10 48 14 M0 48 C6 42 6 38 0 34 M48 48 C42 42 42 38 48 34"/></g><path d="M24 20 L28 24 L24 28 L20 24Z" fill="${c3}"/><rect x="0" y="0" width="48" height="48" fill="none" stroke="${c2}" stroke-width="1.2" opacity=".6"/></pattern>`;
+    case 'lace':
+      return `<pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${c}"/><g fill="none" stroke="${c2}" stroke-width="1.3" opacity=".9"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="2.4"/><path d="M0 0 L4 4 M20 0 L16 4 M0 20 L4 16 M20 20 L16 16"/></g><g fill="${c2}" opacity=".9"><circle cx="10" cy="3" r="1"/><circle cx="10" cy="17" r="1"/><circle cx="3" cy="10" r="1"/><circle cx="17" cy="10" r="1"/></g></pattern>`;
+    case 'chainmail':
+      return `<pattern id="p" width="10" height="8" patternUnits="userSpaceOnUse"><rect width="10" height="8" fill="${c3}"/><g fill="none" stroke="${c}" stroke-width="1.6"><circle cx="5" cy="4" r="3"/><circle cx="0" cy="0" r="3"/><circle cx="10" cy="0" r="3"/><circle cx="0" cy="8" r="3"/><circle cx="10" cy="8" r="3"/></g><circle cx="4" cy="2.6" r=".8" fill="#fff" opacity=".7"/></pattern>`;
+    case 'metallic':
+      return `<linearGradient id="p" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".22" stop-color="#ffffff"/><stop offset=".38" stop-color="${c}"/><stop offset=".55" stop-color="${c2}"/><stop offset=".7" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".86" stop-color="${c}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
+    case 'pixel':
+      return `<pattern id="p" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="${c}"/>${[[0, 0, 2], [8, 8, 2], [16, 0, 3], [24, 16, 2], [0, 24, 3], [16, 24, 2], [8, 16, 3], [24, 0, 3]].map(([x, y, k]) => `<rect x="${x}" y="${y}" width="8" height="8" fill="${k === 2 ? c2 : c3}"/>`).join('')}</pattern>`;
+    case 'glitch':
+      return `<pattern id="p" width="60" height="40" patternUnits="userSpaceOnUse"><rect width="60" height="40" fill="${c}"/><rect x="6" y="4" width="34" height="3" fill="${c2}"/><rect x="22" y="12" width="38" height="5" fill="${c3}" opacity=".85"/><rect x="0" y="22" width="24" height="2" fill="${c2}"/><rect x="30" y="27" width="22" height="6" fill="${c2}" opacity=".7"/><rect x="10" y="34" width="12" height="2" fill="${c3}"/></pattern>`;
+    case 'code':
+      return `<pattern id="p" width="36" height="48" patternUnits="userSpaceOnUse"><rect width="36" height="48" fill="${c}"/><g font-family="monospace" font-size="9" font-weight="700" fill="${c2}">${[[2, '17'], [14, '0Z'], [26, '1X']].map(([x, t], i) => `<text x="${x}" y="${10 + i * 6}" opacity=".95">${t[0]}</text><text x="${x}" y="${22 + i * 6}" opacity=".6">${t[1]}</text><text x="${x}" y="${34 + i * 6}" opacity=".35">${t[0]}</text>`).join('')}</g></pattern>`;
+    case 'monogram':
+      return `<pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="${c}"/><g fill="${c2}" font-family="Georgia, serif" font-weight="700" font-size="11"><text x="4" y="14">DU</text><text x="24" y="34">DU</text></g><path d="M30 6 l3 4 l-3 4 l-3 -4z M10 26 l3 4 l-3 4 l-3 -4z" fill="${c3}"/></pattern>`;
     case 'flames':
       return `<pattern id="p" width="60" height="200" patternUnits="userSpaceOnUse"><rect width="60" height="200" fill="${c}"/><path d="M0 200 L0 150 Q8 120 14 140 Q18 100 30 120 Q38 90 44 130 Q52 110 60 140 L60 200 Z" fill="${c2}"/><path d="M6 200 L6 168 Q14 150 20 164 Q26 136 34 156 Q42 140 48 164 Q54 158 56 176 L56 200 Z" fill="${c3}"/></pattern>`;
     case 'checker':
@@ -208,6 +230,10 @@ function draw(spec) {
     return svg(160, 200, `<path d="M30 4 L80 110 L130 4" fill="none" stroke="${color}" stroke-width="12" stroke-linejoin="round"/><rect x="50" y="110" width="60" height="84" rx="6" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="50" y="110" width="60" height="18" rx="6" fill="${color}"/><circle cx="80" cy="152" r="14" fill="#c9b6ff" stroke="${INK}" stroke-width="2"/><path d="M62 180 L98 180" stroke="${INK}" stroke-width="3"/>`);
   }
   let body = part(S.d, fill) + (S.extra || '');
+  if (graphic === 'collar') body += `<path d="M74 6 Q70 30 98 28 L100 16 Z M126 6 Q130 30 102 28 L100 16 Z" fill="#ffffff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if (graphic === 'chestnum') body += `<text x="100" y="${S.h > 150 ? 112 : 84}" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="30" fill="${c2}" stroke="${INK}" stroke-width="1.5">${number || '01'}</text>`;
+  if (graphic === 'crest') body += `<path d="M126 70 L146 70 L146 86 Q136 98 126 86 Z" fill="${c2}" stroke="${INK}" stroke-width="2"/><path d="M130 78 L142 78" stroke="${INK}" stroke-width="2"/>`;
+  if (graphic === 'patches') body += `<circle cx="70" cy="90" r="13" fill="${c2}" stroke="${INK}" stroke-width="2"/><path d="M64 90 L76 90 M70 84 L70 96" stroke="${INK}" stroke-width="2"/><rect x="118" y="80" width="28" height="18" rx="3" fill="${c3 || '#d23a3a'}" stroke="${INK}" stroke-width="2"/><path d="M124 89 L140 89" stroke="#fff" stroke-width="2"/>`;
   if (graphic === 'star') body += `<path d="M100 76 L109 100 L134 100 L114 115 L121 140 L100 125 L79 140 L86 115 L66 100 L91 100 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
   if (graphic === 'butterfly') body += `<g transform="translate(100 ${S.h > 150 ? 100 : 72})" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M0 0 C-10 -24 -36 -22 -30 -2 C-26 8 -10 6 0 0 Z M0 0 C10 -24 36 -22 30 -2 C26 8 10 6 0 0 Z" fill="${c2}"/><path d="M0 0 C-8 14 -26 20 -22 8 C-20 2 -8 2 0 0 Z M0 0 C8 14 26 20 22 8 C20 2 8 2 0 0 Z" fill="${c3}"/><path d="M0 -10 L0 12" stroke-width="3.5"/></g>`;
   if (graphic === 'epaulets') body += `<rect x="58" y="14" width="26" height="10" rx="2" fill="#1b1b1f"/><rect x="116" y="14" width="26" height="10" rx="2" fill="#1b1b1f"/>` + line('M62 19 L80 19 M120 19 L138 19', '#e9c46a', 2.5) + `<rect x="58" y="44" width="22" height="6" fill="#e9c46a"/>`;
@@ -559,6 +585,106 @@ const CATALOG = [
   ['naija-agbada', 'outerwear', 'agbada', '#1f8a4c', { pattern: 'asooke', c2: '#ffffff', c3: '#1f8a4c', season: 'naija-independence' }, ['afro drip', 'formal'], 'green-white agbada'],
   ['naija-jersey', 'tops', 'tee', '#1f8a4c', { graphic: 'sleeves', number: '01', c2: '#ffffff', season: 'naija-independence' }, ['sporty', 'afro drip'], 'independence jersey'],
   ['spooky-cardigan', 'tops', 'cardigan', '#1b1b1f', { pattern: 'stars', c2: '#f08a32', season: 'spooky' }, ['cozy'], 'spooky cardigan'],
+
+  // ── Screen & Runway (inspired by films, series, runways, magazines and pop culture; original designs) ──
+  // sci-fi hacker
+  ['code-runner-coat', 'outerwear', 'coat', '#121214', {}, ['street', 'going out', 'screen'], 'long leather coat'],
+  ['code-rain-tee', 'tops', 'tee', '#0b0f0c', { pattern: 'code', c2: '#3cff7a' }, ['street', 'screen'], 'code rain tee'],
+  ['tiny-shades', 'accessories', 'glasses', '#0b0b0d', {}, ['going out', 'screen', 'runway'], 'tiny shades'],
+  ['combat-boots', 'shoes', 'boots', '#141416', {}, ['street', 'screen'], 'combat boots'],
+  // 90s teen comedy
+  ['yellow-plaid-blazer', 'outerwear', 'blazer', '#f2c230', { pattern: 'plaid', c2: '#1b1b1f', c3: '#ffffff' }, ['y2k', 'vintage', 'screen'], 'yellow plaid blazer'],
+  ['yellow-plaid-skirt', 'bottoms', 'skirt', '#f2c230', { pattern: 'plaid', c2: '#1b1b1f', c3: '#ffffff' }, ['y2k', 'vintage', 'screen'], 'yellow plaid skirt'],
+  ['white-knee-socks-loafers', 'shoes', 'loafers', '#1b1b1f', {}, ['vintage', 'screen'], 'school loafers'],
+  // 2000s teen comedy
+  ['pink-tweed-blazer', 'outerwear', 'blazer', '#ff8fbf', { pattern: 'tweed', c2: '#ffffff', c3: '#e2508e' }, ['soft', 'y2k', 'screen'], 'pink tweed blazer'],
+  ['pink-tweed-skirt', 'bottoms', 'skirt', '#ff8fbf', { pattern: 'tweed', c2: '#ffffff', c3: '#e2508e' }, ['soft', 'y2k', 'screen'], 'pink tweed skirt'],
+  ['pink-pumps', 'shoes', 'heels', '#ff5fa2', {}, ['soft', 'going out', 'screen'], 'pink pumps'],
+  ['pink-chain-bag', 'bags', 'chainbag', '#ff8fbf', { pattern: 'quilted' }, ['soft', 'y2k', 'screen'], 'pink chain bag'],
+  // gothic series
+  ['gloom-collar-dress', 'dresses', 'dress', '#141416', { graphic: 'collar' }, ['vintage', 'screen', 'horror'], 'white-collar black dress'],
+  ['gloom-oxfords', 'shoes', 'oxford', '#141416', {}, ['vintage', 'screen'], 'platform oxfords'],
+  // survival game show drama
+  ['player-tracktop', 'outerwear', 'tracktop', '#1f7a6a', { graphic: 'chestnum', number: '067', c2: '#ffffff' }, ['sporty', 'screen'], 'player tracksuit top'],
+  ['player-trackpants', 'bottoms', 'trackpants', '#1f7a6a', {}, ['sporty', 'screen'], 'player tracksuit bottoms'],
+  ['white-slipons', 'shoes', 'flats', '#f5f5f2', {}, ['casual', 'screen'], 'white slip-ons'],
+  ['pink-guard-suit', 'dresses', 'jumpsuit', '#e8457c', {}, ['costume', 'screen'], 'pink guard jumpsuit'],
+  // heist series
+  ['red-heist-jumpsuit', 'dresses', 'jumpsuit', '#c8102e', {}, ['street', 'screen'], 'red heist jumpsuit'],
+  // 1920s gang series
+  ['tweed-flat-cap', 'accessories', 'newsboy', '#5b4a3a', { pattern: 'tweed', c2: '#3a2f25', c3: '#8a7560' }, ['vintage', 'formal', 'screen'], 'tweed flat cap'],
+  ['gang-overcoat', 'outerwear', 'coat', '#2a2a2e', { pattern: 'houndstooth', c2: '#1b1b1f' }, ['vintage', 'formal', 'screen'], 'herringbone overcoat'],
+  ['collarless-shirt', 'tops', 'shirt', '#f1ede4', {}, ['vintage', 'formal', 'screen'], 'collarless shirt'],
+  // doll movie
+  ['doll-gingham-dress', 'dresses', 'dress', '#ff5fa2', { pattern: 'gingham' }, ['soft', 'y2k', 'screen'], 'pink gingham dress'],
+  ['pink-cowboy-hat', 'accessories', 'cowboyhat', '#ff8fbf', {}, ['soft', 'y2k', 'screen'], 'pink cowboy hat'],
+  ['pink-cowboy-boots', 'shoes', 'cowboy', '#ff8fbf', {}, ['soft', 'y2k', 'screen'], 'pink cowboy boots'],
+  // period romance series
+  ['regency-gown', 'dresses', 'gown', '#bcd8f2', { pattern: 'satin' }, ['formal', 'soft', 'screen'], 'regency ball gown'],
+  ['lavender-gown', 'dresses', 'gown', '#c9b6ff', { pattern: 'satin' }, ['formal', 'soft', 'screen'], 'lavender ball gown'],
+  ['silk-flats', 'shoes', 'flats', '#f6e2ea', {}, ['formal', 'soft', 'screen'], 'silk slippers'],
+  // desert sci-fi epic
+  ['desert-robe', 'tops', 'kaftan', '#c9a878', {}, ['cozy', 'screen'], 'desert robe'],
+  ['desert-trousers', 'bottoms', 'wide', '#a88a60', {}, ['cozy', 'screen'], 'sand wide trousers'],
+  ['desert-wrap', 'accessories', 'scarf', '#8a6e4a', {}, ['cozy', 'screen'], 'desert wrap scarf'],
+  // 80s flight movie
+  ['flight-bomber', 'outerwear', 'bomber', '#5c5a3c', { graphic: 'patches', c2: '#e9c46a', c3: '#d23a3a' }, ['vintage', 'street', 'screen'], 'patched flight jacket'],
+  ['aviators', 'accessories', 'glasses', '#c9a24a', {}, ['vintage', 'screen'], 'gold aviators'],
+  // 70s dance movie
+  ['disco-white-blazer', 'outerwear', 'blazer', '#f7f5ef', {}, ['going out', 'vintage', 'screen'], 'white disco blazer'],
+  ['disco-white-flares', 'bottoms', 'flares', '#f7f5ef', {}, ['going out', 'vintage', 'screen'], 'white disco flares'],
+  ['disco-black-shirt', 'tops', 'shirt', '#1b1b1f', { pattern: 'satin' }, ['going out', 'vintage', 'screen'], 'black satin shirt'],
+  // 80s sci-fi kids series
+  ['ringer-tee', 'tops', 'tee', '#f2ede0', { graphic: 'sleeves', c2: '#c8102e' }, ['vintage', 'casual', 'screen'], 'ringer tee'],
+  ['mom-jeans', 'bottoms', 'jeans', '#7da0c8', { pattern: 'denim' }, ['vintage', 'casual', 'screen'], 'mom jeans'],
+  ['retro-windbreaker', 'outerwear', 'tracktop', '#3a62c8', { pattern: 'glitch', c2: '#ff5fa2', c3: '#f2d64b' }, ['vintage', 'sporty', 'screen'], 'retro windbreaker'],
+  // fashion-magazine film
+  ['editor-trench', 'outerwear', 'coat', '#b9925e', {}, ['formal', 'runway', 'screen'], "editor's trench"],
+  ['editor-skirt', 'bottoms', 'skirt', '#141416', {}, ['formal', 'runway', 'screen'], 'black pencil skirt'],
+  ['kitten-heels', 'shoes', 'heels', '#141416', {}, ['formal', 'runway', 'screen'], 'pointy kitten heels'],
+  ['editor-bag', 'bags', 'baguette', '#7a1c2c', { pattern: 'croc', c3: '#4a0e18' }, ['formal', 'runway'], 'croc top-handle bag'],
+  // Nollywood premiere
+  ['asoebi-lace-gown', 'dresses', 'gown', '#2f9a8a', { pattern: 'lace', c2: '#e9c46a' }, ['formal', 'afro drip', 'screen'], 'aso-ebi lace gown'],
+  ['coral-gele', 'accessories', 'gele', '#e8705a', { pattern: 'asooke', c2: '#e9c46a', c3: '#b5122c' }, ['formal', 'afro drip', 'screen'], 'coral gele'],
+  ['lace-agbada', 'outerwear', 'agbada', '#f2ede0', { pattern: 'lace', c2: '#b9a77a' }, ['formal', 'afro drip', 'screen'], 'lace agbada'],
+
+  // runway: quiet luxury
+  ['camel-knit', 'tops', 'turtleneck', '#c69c6d', { pattern: 'cable' }, ['formal', 'runway', 'cozy'], 'camel cashmere knit'],
+  ['oat-wide-trousers', 'bottoms', 'wide', '#d9cbb2', {}, ['formal', 'runway'], 'oat wide trousers'],
+  ['suede-loafers', 'shoes', 'loafers', '#7a5636', {}, ['formal', 'runway'], 'suede loafers'],
+  // runway: power and drama
+  ['oversized-blazer', 'outerwear', 'blazer', '#6e6e74', {}, ['formal', 'runway'], 'oversized blazer'],
+  ['hot-pink-blazer', 'outerwear', 'blazer', '#ff2f92', {}, ['going out', 'runway'], 'hot pink suit blazer'],
+  ['hot-pink-trousers', 'bottoms', 'wide', '#ff2f92', {}, ['going out', 'runway'], 'hot pink suit trousers'],
+  ['baroque-shirt', 'tops', 'shirt', '#141416', { pattern: 'baroque', c2: '#e9c46a', c3: '#b5122c' }, ['going out', 'runway'], 'baroque silk shirt'],
+  ['paisley-shirt', 'tops', 'shirt', '#b5122c', { pattern: 'paisley', c2: '#f2ede0', c3: '#141416' }, ['vintage', 'runway'], 'paisley shirt'],
+  ['lace-corset', 'tops', 'corset', '#141416', { pattern: 'lace', c2: '#3a3a40' }, ['going out', 'runway'], 'black lace corset'],
+  ['chainmail-top', 'tops', 'tank', '#d9dbe2', { pattern: 'chainmail', c3: '#5a5d66' }, ['going out', 'runway'], 'chainmail top'],
+  ['liquid-metal-dress', 'dresses', 'dress', '#c9ced8', { pattern: 'metallic', c2: '#8a93a6', rare: 'rare' }, ['going out', 'runway'], 'liquid metal dress'],
+  ['metallic-puffer', 'outerwear', 'puffer', '#d0b26a', { pattern: 'metallic', c2: '#9a7a2e' }, ['street', 'runway'], 'gold metallic puffer'],
+  ['faux-fur-coat', 'outerwear', 'coat', '#2a2220', { pattern: 'fur', c2: '#3a302c' }, ['going out', 'runway', 'cozy'], 'faux fur coat'],
+  ['leopard-fur-coat', 'outerwear', 'coat', '#c89a5a', { pattern: 'leopard', c2: '#6b4226', c3: '#2b1d14' }, ['going out', 'runway'], 'leopard faux fur coat'],
+  ['cherry-heels', 'shoes', 'heels', '#b5122c', {}, ['going out', 'runway'], 'cherry heels'],
+  ['snake-boots', 'shoes', 'boots', '#d8c9a8', { pattern: 'snake', c2: '#a8946a', c3: '#5a4a32' }, ['going out', 'runway'], 'snakeskin boots'],
+  ['silver-thigh-boots', 'shoes', 'platform', '#cfd3dc', { pattern: 'metallic', c2: '#8a93a6' }, ['going out', 'runway'], 'silver platform boots'],
+  ['croc-bag', 'bags', 'chainbag', '#2f6b3a', { pattern: 'croc', c3: '#17391e', rare: 'rare' }, ['going out', 'runway'], 'green croc bag'],
+  ['monogram-bag', 'bags', 'tote', '#6b4a2e', { pattern: 'monogram', c2: '#e9c46a', c3: '#e9c46a' }, ['runway', 'going out'], 'Dres Up monogram tote'],
+  ['monogram-tracktop', 'outerwear', 'tracktop', '#2b1f17', { pattern: 'monogram', c2: '#c9a24a', c3: '#c9a24a' }, ['street', 'runway'], 'monogram track jacket'],
+  // runway: core aesthetics
+  ['tennis-polo', 'tops', 'polo', '#fbfbf8', {}, ['sporty', 'runway'], 'tennis whites polo'],
+  ['tennis-skirt', 'bottoms', 'pleated', '#fbfbf8', {}, ['sporty', 'runway'], 'pleated tennis skirt'],
+  ['ballet-wrap', 'tops', 'cardigan', '#f6c6d6', {}, ['soft', 'runway'], 'ballet wrap top'],
+  ['tulle-skirt', 'bottoms', 'maxi', '#f8dbe6', {}, ['soft', 'runway'], 'tulle maxi skirt'],
+  ['trail-fleece', 'outerwear', 'puffer', '#e8703a', { pattern: 'quilted' }, ['sporty', 'cozy', 'runway'], 'trail fleece'],
+  ['punk-tartan-trousers', 'bottoms', 'jeans', '#b5122c', { pattern: 'plaid', c2: '#141416', c3: '#f2d64b' }, ['street', 'runway'], 'punk tartan trousers'],
+  ['pixel-tee', 'tops', 'tee', '#8a6cf0', { pattern: 'pixel', c2: '#ff8fbf', c3: '#5fe0ff' }, ['y2k', 'street'], '8-bit tee'],
+  ['glitch-hoodie', 'outerwear', 'hoodie', '#141416', { pattern: 'glitch', c2: '#ff2f92', c3: '#3cffe6' }, ['street', 'y2k'], 'glitch hoodie'],
+  ['glitter-crop', 'tops', 'crop', '#c9b6ff', { pattern: 'sequin', c2: '#ff8fbf' }, ['going out', 'y2k'], 'glitter crop top'],
+  // pop stage
+  ['stage-sequin-suit', 'dresses', 'jumpsuit', '#d6b04a', { pattern: 'sequin', c2: '#fff1b0' }, ['going out', 'runway'], 'gold sequin stage suit'],
+  ['crystal-jumpsuit', 'dresses', 'jumpsuit', '#bfe3ff', { pattern: 'sequin', c2: '#ffffff', rare: 'rare' }, ['going out', 'runway'], 'crystal stage jumpsuit'],
+  ['gold-sequin-agbada', 'outerwear', 'agbada', '#d6b04a', { pattern: 'sequin', c2: '#fff1b0', rare: 'legendary' }, ['formal', 'afro drip'], 'gold sequin agbada'],
+  ['stage-shades', 'accessories', 'heartshades', '#d23a3a', {}, ['going out', 'y2k'], 'red heart shades'],
 
   // ── costumes (original designs) ──
   ['star-captain', 'costumes', 'costume', '#2f5fd0', { costume: { type: 'hero', c1: '#2f5fd0', c2: '#d23a3a', c3: '#d23a3a', emblem: 'star' } }, ['costume', 'hero'], 'Star Captain'],

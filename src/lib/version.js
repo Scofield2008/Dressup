@@ -1,0 +1,30 @@
+// Which build is running, and whether a newer one has been published.
+/* global __APP_VERSION__, __APP_BUILD__ */
+export const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
+export const BUILD = typeof __APP_BUILD__ === 'string' ? __APP_BUILD__ : 'dev';
+
+/** Resolves to the newer build's id if the site has a newer build than this one, otherwise null. */
+export async function checkForUpdate() {
+  try {
+    const r = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const { build } = await r.json();
+    return build && build !== BUILD ? build : null;
+  } catch {
+    return null;
+  }
+}
+
+// Highlights shown once after an update. Newest first; add an entry with each release.
+export const WHATS_NEW = [
+  {
+    version: '1.2.0',
+    title: "What's new in Dres Up 1.2",
+    items: [
+      ['carpet', 'Red Carpet', 'Walk the carpet, pose for the paparazzi, earn fame and make magazine covers.'],
+      ['vs', 'Fit Battles', 'Challenge a friend on a theme. Friends vote in secret for 24 hours.'],
+      ['star', 'Screen & Runway', '18 new looks and 76 new pieces inspired by films, series, runways and magazines.'],
+      ['speaker', 'Sounds & seasons', 'Soft Y2K sounds and seasonal desktop decorations (switch them in Display).'],
+    ],
+  },
+];
