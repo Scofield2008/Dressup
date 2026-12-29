@@ -603,6 +603,23 @@ begin
   end loop;
 end $$;
 
+-- ───────────── live updates (Supabase Realtime) ─────────────
+-- Inserts and updates reach each listener only if their own access rules let them read the row.
+-- Deletes are sent to every listener with just the row's key, so only tables keyed by a random id
+-- are published. Reactions (keyed by post + person + emoji) are left out on purpose: publishing
+-- them would tell anyone listening who took back which reaction. Friendships are left out too.
+do $$
+declare t text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach t in array array['notifications', 'posts', 'comments', 'battles'] loop
+      if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+        execute format('alter publication supabase_realtime add table public.%I', t);
+      end if;
+    end loop;
+  end if;
+end $$;
+
 -- ───────────── delete my account ─────────────
 -- Removes the login and (via cascades) profile, closet, fits, posts, comments, reactions, friendships.
 -- The app deletes your photo files first.

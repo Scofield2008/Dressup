@@ -206,6 +206,9 @@ const local = {
   subscribeMessages() {
     return () => {};
   },
+  subscribeLive() {
+    return () => {};
+  },
   joinPresence() {
     return () => {};
   },
@@ -475,6 +478,18 @@ const cloud = {
     const ch = supabase
       .channel(`dm-${uid}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `recipient=eq.${uid}` }, (p) => cb(fromMessageRow(p.new)))
+      .subscribe();
+    return () => supabase.removeChannel(ch);
+  },
+  // Live: new notifications for me, new posts/comments I'm allowed to see, battle changes.
+  // The server checks my access rules for every row before sending it.
+  subscribeLive(uid, cb) {
+    const ch = supabase
+      .channel(`live-${uid}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, (p) => cb({ kind: 'notification', note: p.new.kind, row: p.new }))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, (p) => cb({ kind: 'feed', mine: p.new.user_id === uid }))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, () => cb({ kind: 'feed' }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'battles' }, () => cb({ kind: 'battle' }))
       .subscribe();
     return () => supabase.removeChannel(ch);
   },
