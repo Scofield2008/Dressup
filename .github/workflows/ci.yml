@@ -34,7 +34,7 @@ jobs:
         run: node scripts/shop-sql.mjs --check
       - name: Build the web app
         run: npm run build
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.8.0
       - name: Start a throwaway Supabase
