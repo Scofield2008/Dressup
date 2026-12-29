@@ -6,7 +6,9 @@ import { EMOTE_IDS } from './Chibi.jsx';
 
 const SIZE = 104;
 
-export default function Pet({ avatar, wearing, greeting }) {
+export default function Pet({ avatar, wearing, greeting, paused = false }) {
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const zone = useRef(null);
   const [x, setX] = useState(null);
   const [left, setLeft] = useState(false);
@@ -26,6 +28,7 @@ export default function Pet({ avatar, wearing, greeting }) {
     let alive = true;
     const tick = () => {
       if (!alive) return;
+      if (pausedRef.current) return later(tick, 4000); // hidden behind a window: no need to wander
       const w = width();
       if (Math.random() < 0.6) {
         setX((cur) => {

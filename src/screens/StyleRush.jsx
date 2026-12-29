@@ -186,7 +186,7 @@ export default function StyleRush({ profile, items, onSaveProfile, notify }) {
             {choices.length === 0 && <span className="muted">Nothing here — skip it!</span>}
             {choices.map((i) => (
               <button key={i.id} className={`rush-pick ${fit[slot]?.id === i.id ? 'on' : ''}`} onClick={() => wear(i)} title={i.name}>
-                <img src={i.url} alt={i.name} />
+                <img loading="lazy" decoding="async" src={i.url} alt={i.name} />
               </button>
             ))}
           </div>

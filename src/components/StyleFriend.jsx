@@ -39,9 +39,9 @@ export default function StyleFriend({ friend, items, onDone, notify }) {
           ))}
         </div>
         <div className="picker">
-          {theirs.map((i) => <button key={i.id} className={`pick ${ids.includes(i.id) ? 'on' : ''}`} onClick={() => toggle(i)}><img src={i.url} alt="" /></button>)}
+          {theirs.map((i) => <button key={i.id} className={`pick ${ids.includes(i.id) ? 'on' : ''}`} onClick={() => toggle(i)}><img loading="lazy" decoding="async" src={i.url} alt="" /></button>)}
           {extra.length > 0 && <span className="pick-label">Starter</span>}
-          {extra.map((i) => <button key={i.id} className={`pick ${ids.includes(i.id) ? 'on' : ''}`} onClick={() => toggle(i)} title={i.name}><img src={i.url} alt={i.name} /></button>)}
+          {extra.map((i) => <button key={i.id} className={`pick ${ids.includes(i.id) ? 'on' : ''}`} onClick={() => toggle(i)} title={i.name}><img loading="lazy" decoding="async" src={i.url} alt={i.name} /></button>)}
         </div>
         <div className="canvas" style={{ background: 'radial-gradient(circle at 50% 35%,#ffffff,#d6d0ef)' }}>
           <div className="doll-wrap"><Chibi avatar={friend.avatar} wearing={wearing} size={170} /></div>

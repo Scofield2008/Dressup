@@ -1,5 +1,5 @@
 import { putOn } from './lib/outfit.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { db, isCloud } from './lib/db.js';
 import { DEFAULT_AVATAR } from './lib/constants.js';
 import { BUILTINS, visibleStarter } from './lib/builtins.js';
@@ -12,28 +12,41 @@ import Icon from './components/Icon.jsx';
 import { Window } from './components/Win.jsx';
 import Desktop, { APPS } from './screens/Desktop.jsx';
 import Closet, { Fits } from './screens/Closet.jsx';
-import Snap from './screens/Snap.jsx';
 import DressUp from './screens/DressUp.jsx';
-import Character from './screens/Character.jsx';
 import Friends from './screens/Friends.jsx';
 import Feed from './screens/Feed.jsx';
-import Challenges from './screens/Challenges.jsx';
 import Inbox from './screens/Inbox.jsx';
 import Messenger, { chime } from './screens/Messenger.jsx';
 import InstallHint from './components/InstallHint.jsx';
-import Display from './screens/Display.jsx';
 import Wizard from './screens/Wizard.jsx';
 import Login from './screens/Login.jsx';
 import Boot from './screens/Boot.jsx';
-import MysteryBox from './screens/MysteryBox.jsx';
-import StyleRush from './screens/StyleRush.jsx';
-import RedCarpet from './screens/RedCarpet.jsx';
-import Battles from './screens/Battles.jsx';
 import { MeContext } from './components/Empty.jsx';
 import { UpdateBanner, WhatsNew } from './components/Updates.jsx';
-import Collections from './screens/Collections.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 import { tap, winOpen, winClose, ding } from './lib/sfx.js';
+
+// Screens you don't need the moment the app opens load separately, so the first load is lighter.
+// They're fetched in the background once the app is idle, so they're cached for offline use too.
+const LAZY = [];
+function screen(load) {
+  // after an update, an old open copy of the app may ask for a file that no longer exists: reload once
+  const safe = () => load().catch((e) => {
+    if (!sessionStorage.getItem('dresup.reloaded')) { sessionStorage.setItem('dresup.reloaded', '1'); location.reload(); }
+    throw e;
+  });
+  LAZY.push(load);
+  return lazy(safe);
+}
+const Snap = screen(() => import('./screens/Snap.jsx'));
+const Character = screen(() => import('./screens/Character.jsx'));
+const Challenges = screen(() => import('./screens/Challenges.jsx'));
+const Display = screen(() => import('./screens/Display.jsx'));
+const MysteryBox = screen(() => import('./screens/MysteryBox.jsx'));
+const StyleRush = screen(() => import('./screens/StyleRush.jsx'));
+const RedCarpet = screen(() => import('./screens/RedCarpet.jsx'));
+const Battles = screen(() => import('./screens/Battles.jsx'));
+const Collections = screen(() => import('./screens/Collections.jsx'));
 
 const appById = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
@@ -228,6 +241,12 @@ export default function App() {
     },
   };
 
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 2500));
+    const h = idle(() => LAZY.forEach((load) => load().catch(() => {})));
+    return () => (window.cancelIdleCallback || clearTimeout)(h);
+  }, []);
+
   const showBoot = boot > 0 && <Boot out={boot === 1} />;
 
   if (user === undefined || (user && !profile && !loadError)) {
@@ -374,7 +393,7 @@ export default function App() {
   return (
     <DialogProvider>
       <MeContext.Provider value={{ avatar, wearing }}>
-      <Desktop avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={{ friends: requests, messenger: dmUnread }} seasonal={theme.seasonal !== false} />
+      <Desktop covered={!!app} avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={{ friends: requests, messenger: dmUnread }} seasonal={theme.seasonal !== false} />
       <InstallHint />
 
       {app && (
@@ -388,7 +407,7 @@ export default function App() {
           status={status || 'Ready'}
           menu={[{ label: 'File' }, { label: 'Edit' }, { label: 'View' }, { label: 'Help' }]}
         >
-          {content[win]}
+          <Suspense fallback={<p className="muted" style={{ padding: 12 }}>Loading…</p>}>{content[win]}</Suspense>
         </Window>
       )}
 

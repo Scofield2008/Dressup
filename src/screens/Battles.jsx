@@ -193,7 +193,7 @@ function BattleCard({ b, now, busy, onVote, done }) {
     return (
       <div className={`bt-side ${picked ? 'picked' : ''} ${w === s ? 'won' : ''} ${w && w !== s && w !== 'draw' ? 'lost' : ''}`}>
         {w === s && <span className="bt-crown"><Icon name="crown" size={22} /></span>}
-        <img src={p.url} alt={`@${p.username}'s look`} />
+        <img loading="lazy" decoding="async" src={p.url} alt={`@${p.username}'s look`} />
         <span className="bt-name">@{p.username}{b.mySide === s ? ' (you)' : ''}</span>
         {done && votes != null && (
           <span className="bt-bar"><i style={{ width: `${pct(votes)}%` }} /><em>{votes} vote{votes === 1 ? '' : 's'} · {pct(votes)}%</em></span>

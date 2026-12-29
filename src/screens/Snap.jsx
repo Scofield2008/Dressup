@@ -179,7 +179,7 @@ export default function Snap({ onSave, notify, setStatus }) {
       {step === 'review' && (
         <>
           <div className="preview-box" style={{ position: 'relative' }}>
-            <img src={shown.url} alt="Your piece" style={cutting ? { opacity: 0.55 } : undefined} />
+            <img loading="lazy" decoding="async" src={shown.url} alt="Your piece" style={cutting ? { opacity: 0.55 } : undefined} />
             {cutting && <div className="scan" />}
           </div>
           {queue.length > 0 && <span className="muted" style={{ textAlign: 'center' }}>{queue.length} more photo(s) waiting after this one</span>}
