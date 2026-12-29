@@ -31,7 +31,33 @@ export const EMOTES = {
   salute: { label: 'Salute', mood: 'idle', action: 'salute', group: 'swag' },
   fingerguns: { label: 'Finger guns', mood: 'wink', action: 'fingerguns', bubble: 'sparkle', group: 'swag' },
   legwork: { label: 'Legwork', mood: 'cool', action: 'legwork', bubble: 'notes', group: 'swag' },
+  // dramatic, over-the-top stances with a rumbling ゴゴゴ (our own poses).
+  // al/ar: arm angles, b: body tilt, h: head tilt, ll/lr: legs, y: rise
+  strike: { label: 'Strike a Pose', mood: 'cool', action: 'drama', group: 'drama', pose: { al: 150, ar: -28, b: 7, h: -12, ll: 14, lr: 0 } },
+  menace: { label: 'Menacing', mood: 'angry', action: 'drama', group: 'drama', pose: { al: 14, ar: -14, b: -9, h: 14, ll: 6, lr: -6 } },
+  objection: { label: 'Objection!', mood: 'shock', action: 'drama', group: 'drama', pose: { al: 22, ar: -96, b: -6, h: 8, ll: 0, lr: -10 } },
+  spine: { label: 'Twisted Spine', mood: 'wink', action: 'drama', group: 'drama', pose: { al: 122, ar: 40, b: 14, h: -26, ll: -8, lr: -18 } },
+  summon: { label: 'Summon', mood: 'cool', action: 'drama', group: 'drama', pose: { al: 38, ar: -128, b: -4, h: -6, ll: 14, lr: -14 } },
+  leanback: { label: 'Lean Back', mood: 'laugh', action: 'drama', group: 'drama', pose: { al: 70, ar: -112, b: -15, h: -12, ll: -10, lr: 8 } },
+  finalform: { label: 'Final Form', mood: 'angry', action: 'drama', group: 'drama', pose: { al: 92, ar: -92, b: 0, h: 0, ll: 15, lr: -15, y: -8 } },
+  spotlight: { label: 'Spotlight', mood: 'love', action: 'drama', group: 'drama', pose: { al: 138, ar: -138, b: 0, h: -10, ll: 0, lr: 0, y: -5 } },
 };
+
+// The rumbling katakana ゴ, drawn as shapes so it shows on phones without Japanese fonts.
+const GO = 'M0 0 H13 V17 H0 M15 -6 L18 -1 M20 -7 L23 -2';
+function Menace() {
+  const spots = [[2, 44, -8, 1], [14, 92, 6, 0.85], [0, 140, -4, 0.7], [176, 30, 8, 1], [190, 80, -6, 0.85], [182, 128, 6, 0.7]];
+  return (
+    <g className="c-menace" aria-hidden="true">
+      {spots.map(([x, y, r, s], i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${r}) scale(${s}) skewX(-12)`} style={{ animationDelay: `${0.15 + i * 0.12}s` }}>
+          <path d={GO} fill="none" stroke="#35263a" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={GO} fill="none" stroke="#a34be0" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      ))}
+    </g>
+  );
+}
 export const EMOTE_IDS = Object.keys(EMOTES);
 
 function Bubble({ kind }) {
@@ -984,7 +1010,8 @@ export default function Chibi({
 
       <ellipse className="c-shadow" cx="100" cy="294" rx="48" ry="7" fill="rgba(40,20,60,.18)" />
 
-      <g className="c-root" key={actionKey} data-action={action || undefined}>
+      {E?.pose && <Menace key={`m${actionKey}`} />}
+      <g className="c-root" key={actionKey} data-action={action || undefined} style={E?.pose ? Object.fromEntries(Object.entries(E.pose).map(([k, v]) => [`--${k}`, k === 'y' ? `${v}px` : `${v}deg`])) : undefined}>
         <g className="c-bob">
           <g className="c-head-back">
             {!hideHair && !(hat && ['afro', 'afro-puff', 'bun', 'space-buns', 'loc-bun', 'high-top', 'flat-top', 'frohawk'].includes(hair)) && !(hat && avatar.headwear === 'bonnet') && <HairBack a={A} uid={uid} />}
@@ -1074,8 +1101,8 @@ export default function Chibi({
             )}
           </g>
 
-          {arm('l')}
-          {arm('r')}
+          {!E?.pose && arm('l')}
+          {!E?.pose && arm('r')}
           </g>
 
           <g className="c-head">
@@ -1115,6 +1142,8 @@ export default function Chibi({
             )}
           </g>
           {C && <CostumeOver c={C} />}
+          {/* in a dramatic pose, raised arms go in front of the hair */}
+          {E?.pose && <g transform={buildT}>{arm('l')}{arm('r')}</g>}
         </g>
         <Bubble kind={E?.bubble} />
       </g>
