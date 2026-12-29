@@ -229,28 +229,45 @@ async function listen(user, table, filter) {
   return { got, stop: () => user.client.removeChannel(ch) };
 }
 
+// A fresh local stack can take several seconds before changes start streaming, so keep trying
+// until the rightful listener hears one, then check the eavesdropper heard none of them.
+async function until(fn, ms = 20000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 1500)); }
+  return false;
+}
+
 test('live: a friend hears a new post, a stranger listening to everything hears nothing', async () => {
   const { victim, vfriend, mallory } = users;
   const friend = await listen(vfriend, 'posts');
   const spy = await listen(mallory, 'posts');
-  await new Promise((r) => setTimeout(r, 1000));
-  const { error } = await victim.client.from('posts').insert({ image_path: `${victim.id}/secret.png`, caption: 'live secret' });
-  assert.ifError(error);
-  await new Promise((r) => setTimeout(r, 3000));
+  const sent = [];
+  const heard = await until(async () => {
+    const caption = `live secret ${sent.length}`;
+    const { error } = await victim.client.from('posts').insert({ image_path: `${victim.id}/secret.png`, caption });
+    assert.ifError(error);
+    sent.push(caption);
+    await new Promise((r) => setTimeout(r, 1500));
+    return friend.got.some((p) => sent.includes(p.new?.caption));
+  });
+  await new Promise((r) => setTimeout(r, 1500));
   friend.stop(); spy.stop();
-  assert.ok(friend.got.some((p) => p.new?.caption === 'live secret'), 'the friend should get the post live');
-  assert.equal(spy.got.filter((p) => p.new?.caption === 'live secret').length, 0, 'the stranger must not');
+  assert.ok(heard, 'the friend should get the post live');
+  assert.equal(spy.got.filter((p) => sent.includes(p.new?.caption)).length, 0, 'the stranger must not');
 });
 
 test("live: listening to someone else's notifications gets nothing", async () => {
   const { victim, vfriend, mallory } = users;
+  const owner = await listen(victim, 'notifications', `user_id=eq.${victim.id}`);
   const spy = await listen(mallory, 'notifications', `user_id=eq.${victim.id}`);
-  await new Promise((r) => setTimeout(r, 1000));
-  const { data: post } = await victim.client.from('posts').insert({ image_path: `${victim.id}/secret.png`, caption: 'react to me' }).select().single();
-  await vfriend.client.from('reactions').insert({ post_id: post.id, emoji: 'fire' });
-  await new Promise((r) => setTimeout(r, 3000));
-  spy.stop();
-  const { data: mine } = await victim.client.from('notifications').select('id').eq('post_id', post.id);
-  assert.ok(mine.length >= 1, 'the notification exists for the owner');
+  const heard = await until(async () => {
+    const { data: post } = await victim.client.from('posts').insert({ image_path: `${victim.id}/secret.png`, caption: 'react to me' }).select().single();
+    await vfriend.client.from('reactions').insert({ post_id: post.id, emoji: 'fire' });
+    await new Promise((r) => setTimeout(r, 1500));
+    return owner.got.length > 0;
+  });
+  await new Promise((r) => setTimeout(r, 1500));
+  owner.stop(); spy.stop();
+  assert.ok(heard, 'the owner should get their notification live');
   assert.equal(spy.got.length, 0, 'the spy must not receive it');
 });
