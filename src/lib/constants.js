@@ -1,11 +1,13 @@
 export const CATEGORIES = [
-  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank', 'crop', 'corset', 'shirt', 'polo', 'longtop', 'turtleneck'] },
+  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank', 'crop', 'corset', 'shirt', 'polo', 'longtop', 'turtleneck', 'halter'] },
   { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'wide', 'shorts', 'jorts', 'skirt', 'maxi', 'overalls'] },
   { id: 'dresses', label: 'Dresses', shapes: ['dress', 'gown', 'jumpsuit'] },
-  { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie', 'puffer', 'coat', 'hivis', 'waistcoat'] },
-  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'hightop', 'chunky', 'boots', 'fluffy', 'platform', 'tabi', 'heels', 'flats', 'loafers', 'slides'] },
+  { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie', 'puffer', 'coat', 'hivis', 'waistcoat', 'cardi', 'sweatervest'] },
+  { id: 'legwear', label: 'Legwear', shapes: ['tights', 'fishnets', 'kneesocks', 'legwarmers'] },
+  { id: 'belts', label: 'Belts', shapes: ['belt', 'chainbelt'] },
+  { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'hightop', 'chunky', 'boots', 'fluffy', 'platform', 'tabi', 'heels', 'flats', 'maryjanes', 'loafers', 'slides'] },
   { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote'] },
-  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears', 'gele', 'fila', 'tie', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap', 'stethoscope', 'lanyard', 'bowtie', 'ushanka', 'fedora', 'tophat', 'cowboyhat', 'visor', 'headwrap', 'crown', 'halo'] },
+  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'wireglasses', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears', 'gele', 'fila', 'tie', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap', 'stethoscope', 'lanyard', 'bowtie', 'ushanka', 'fedora', 'tophat', 'cowboyhat', 'visor', 'headwrap', 'crown', 'halo'] },
   { id: 'jewelry', label: 'Jewelry', shapes: ['hoops', 'studs', 'drops', 'nosering', 'grillz', 'watch', 'bracelet', 'rings', 'cuban', 'cross', 'choker'] },
   { id: 'costumes', label: 'Costumes', shapes: ['costume'], builtinOnly: true },
   { id: 'inspo', label: 'Inspo', shapes: ['photo'] },
@@ -13,7 +15,7 @@ export const CATEGORIES = [
 
 export const catById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
-export const VIBES = ['casual', 'street', 'formal', 'sporty', 'going out', 'cozy', 'vintage', 'afro drip', 'y2k', 'soft', 'luxe', 'career'];
+export const VIBES = ['casual', 'street', 'formal', 'sporty', 'going out', 'cozy', 'vintage', 'afro drip', 'y2k', 'soft', 'luxe', 'career', 'grunge', 'indie', 'coquette', 'emo', 'skater', 'cottagecore'];
 
 export const SKINS = ['#ffe3cc', '#f6cba6', '#e2ab82', '#c98a62', '#a06a43', '#7a4a2c', '#53311c'];
 export const HAIR_COLORS = ['#1b1b1f', '#3b2418', '#6b4226', '#c99a5b', '#f1d27a', '#f49ac1', '#8a6cf0', '#7cb6f2', '#d64545', '#eeeeee'];

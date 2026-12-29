@@ -57,6 +57,8 @@ function patternDef(pattern, c, c2, c3) {
       return `<pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${c}"/><circle cx="2.5" cy="2.5" r="2.2" fill="#fff" opacity=".55"/><circle cx="7.5" cy="7.5" r="2.2" fill="${c2}" opacity=".7"/><circle cx="7.5" cy="2.5" r="1.4" fill="#000" opacity=".15"/></pattern>`;
     case 'satin':
       return `<linearGradient id="p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${c}"/></linearGradient>`;
+    case 'net':
+      return `<pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#f3e3d6"/><path d="M0 0 H12 M0 0 V12" stroke="${c}" stroke-width="2.4"/></pattern>`;
     case 'floral':
       return `<pattern id="p" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="${c}"/>${[[9, 9], [27, 27]].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="3.4" cx="0" cy="-5" fill="${c2}"/><circle r="3.4" cx="5" cy="0" fill="${c2}"/><circle r="3.4" cx="0" cy="5" fill="${c2}"/><circle r="3.4" cx="-5" cy="0" fill="${c2}"/><circle r="2.4" fill="${c3}"/></g>`).join('')}<path d="M24 6 q4 2 6 -2 M6 26 q4 2 6 -2" stroke="#2fa77a" stroke-width="2" fill="none"/></pattern>`;
     case 'snake':
@@ -197,6 +199,18 @@ const SHAPES = {
   headwrap: { w: 220, h: 150, d: 'M26 126 Q10 34 110 22 Q210 34 194 126 Q150 104 110 106 Q70 104 26 126 Z', extra: `<path d="M92 26 Q110 -4 128 26 Q146 50 110 56 Q74 50 92 26 Z" stroke="${INK}" stroke-width="3" fill="#000" fill-opacity=".14"/>` + line('M40 80 Q110 50 180 80 M34 104 Q110 76 186 104', INK, 2, 'opacity=".35"') },
   crown: { w: 200, h: 130, d: 'M20 120 L14 30 L56 74 L100 10 L144 74 L186 30 L180 120 Z', extra: `<rect x="18" y="100" width="164" height="22" fill="#000" opacity=".12" stroke="${INK}" stroke-width="2.5"/>` + `<circle cx="100" cy="111" r="8" fill="#d23a3a" stroke="${INK}" stroke-width="2"/><circle cx="56" cy="111" r="6" fill="#3f6fd8" stroke="${INK}" stroke-width="2"/><circle cx="144" cy="111" r="6" fill="#2fa77a" stroke="${INK}" stroke-width="2"/>` + `<circle cx="14" cy="28" r="7" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="100" cy="8" r="7" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="186" cy="28" r="7" fill="#fff" stroke="${INK}" stroke-width="2"/>` },
   halo: { w: 200, h: 80, d: 'M100 14 C150 14 190 26 190 40 C190 54 150 66 100 66 C50 66 10 54 10 40 C10 26 50 14 100 14 Z M100 28 C64 28 34 34 34 40 C34 46 64 52 100 52 C136 52 166 46 166 40 C166 34 136 28 100 28 Z', extra: '' },
+  tights: { w: 140, h: 220, d: 'M14 4 L126 4 L124 40 L114 214 L80 214 L72 62 L68 62 L60 214 L26 214 L16 40 Z', extra: line('M14 18 L126 18', INK, 2) },
+  fishnets: { w: 140, h: 220, d: 'M14 4 L126 4 L124 40 L114 214 L80 214 L72 62 L68 62 L60 214 L26 214 L16 40 Z', extra: line('M14 18 L126 18', INK, 2) },
+  kneesocks: { w: 150, h: 190, d: 'M18 4 L60 4 L60 150 Q62 178 40 182 L6 182 Q2 160 18 152 Z M90 4 L132 4 L132 152 Q148 160 144 182 L110 182 Q88 178 90 150 Z', extra: line('M18 20 L60 20 M90 20 L132 20', '#ffffff', 5) },
+  legwarmers: { w: 160, h: 190, d: 'M10 10 Q38 0 66 10 L70 178 Q38 188 6 178 Z M94 10 Q122 0 150 10 L154 178 Q122 188 90 178 Z', extra: line('M12 50 Q38 58 66 50 M10 94 Q38 102 68 94 M8 138 Q38 146 70 138 M96 50 Q122 58 150 50 M94 94 Q122 102 152 94 M92 138 Q122 146 154 138', INK, 1.6, 'opacity=".45"') },
+  belt: { w: 230, h: 80, d: 'M6 28 L224 28 L224 54 L6 54 Z', extra: '' },
+  chainbelt: { w: 230, h: 120, d: '', extra: '' },
+  halter: { w: 170, h: 176, d: 'M64 6 L106 6 L156 84 L160 172 L10 172 L14 84 Z', extra: line('M64 6 L58 1 M106 6 L112 1', INK, 3) + line('M14 84 Q85 96 156 84', INK, 1.5, 'opacity=".35"') },
+  maryjanes: { w: 210, h: 100, d: 'M8 66 Q20 40 70 44 Q140 50 192 66 Q200 78 188 86 L20 86 Q6 82 8 66 Z', extra: `<path d="M8 82 L194 82 L190 94 L14 94 Z" fill="#1b1b1f"/>` + line('M60 48 L112 44', INK, 7) + `<circle cx="112" cy="45" r="5" fill="#e9c46a" stroke="${INK}" stroke-width="2"/>` },
+  platformflops: { w: 210, h: 110, d: 'M8 66 Q8 54 22 54 L188 54 Q204 54 204 66 L204 98 L8 98 Z', extra: `<path d="M8 74 L204 74" stroke="${INK}" stroke-width="2" opacity=".4"/>` + line('M60 56 L106 28 L150 56', '#ffffff', 7) + line('M60 56 L106 28 L150 56', INK, 1.5) },
+  sweatervest: { w: 160, h: 180, d: 'M40 4 L62 4 L80 56 L98 4 L120 4 L126 40 Q140 60 140 80 L140 176 L20 176 L20 80 Q20 60 34 40 Z', extra: line('M20 160 L140 160', INK, 2) + line('M62 4 L80 56 L98 4', INK, 4, 'opacity=".35"') },
+  cardi: { w: 200, h: 214, d: 'M60 10 L80 4 L100 44 L120 4 L140 10 L172 30 L198 176 L172 184 L150 88 L150 210 L50 210 L50 88 L28 184 L2 176 L28 30 Z', extra: line('M100 44 L100 210', INK, 2.5) + [70, 102, 134, 166].map((y) => `<circle cx="108" cy="${y}" r="4" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`).join('') + line('M50 196 L150 196 M4 166 L26 172 M196 166 L174 172', INK, 1.6, 'opacity=".4"') },
+  wireglasses: { w: 210, h: 80, d: '', extra: '' },
   catears: { w: 210, h: 110, d: 'M20 100 L28 10 L92 70 Z M190 100 L182 10 L118 70 Z', extra: `<path d="M34 84 L38 34 L74 70 Z M176 84 L172 34 L136 70 Z" fill="#ffb3d1"/>` + line('M20 100 Q105 70 190 100', INK, 6) },
 };
 
@@ -224,6 +238,14 @@ function draw(spec) {
     return svg(180, 160, beads.join(''));
   }
   if (shape === 'costume') return costumeCard(spec.costume);
+  if (shape === 'chainbelt') {
+    const links = [];
+    for (let i = 0; i <= 20; i++) { const t = i / 20; const x = 14 + t * 202; const y = 24 + Math.sin(t * Math.PI) * 50; links.push(`<ellipse cx="${x}" cy="${y}" rx="7" ry="4.5" fill="none" stroke="${color}" stroke-width="4" transform="rotate(${(t - 0.5) * 70} ${x} ${y})"/>`); }
+    return svg(230, 120, links.join('') + `<path d="M160 70 L164 106" stroke="${color}" stroke-width="4" stroke-dasharray="5 3"/><circle cx="165" cy="110" r="7" fill="${color}" stroke="${INK}" stroke-width="2.5"/>`);
+  }
+  if (shape === 'wireglasses') {
+    return svg(210, 80, `<circle cx="62" cy="42" r="30" fill="rgba(200,230,255,.25)" stroke="${color}" stroke-width="5"/><circle cx="148" cy="42" r="30" fill="rgba(200,230,255,.25)" stroke="${color}" stroke-width="5"/><path d="M92 38 Q105 28 118 38 M32 36 L4 28 M178 36 L206 28" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`);
+  }
   if (JEWEL[shape]) return svg(160, 160, JEWEL[shape](color, c2));
   if (shape === 'stethoscope') {
     return svg(180, 180, `<path d="M40 10 Q40 110 90 112 Q140 110 140 10" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/><path d="M90 112 Q92 150 120 152" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/><circle cx="132" cy="152" r="18" fill="#c9ced8" stroke="${INK}" stroke-width="3"/><circle cx="132" cy="152" r="8" fill="#9aa1ae"/><circle cx="40" cy="10" r="7" fill="#c9ced8" stroke="${INK}" stroke-width="2"/><circle cx="140" cy="10" r="7" fill="#c9ced8" stroke="${INK}" stroke-width="2"/>`);
@@ -239,6 +261,11 @@ function draw(spec) {
   if (graphic === 'star') body += `<path d="M100 76 L109 100 L134 100 L114 115 L121 140 L100 125 L79 140 L86 115 L66 100 L91 100 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
   if (graphic === 'butterfly') body += `<g transform="translate(100 ${S.h > 150 ? 100 : 72})" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M0 0 C-10 -24 -36 -22 -30 -2 C-26 8 -10 6 0 0 Z M0 0 C10 -24 36 -22 30 -2 C26 8 10 6 0 0 Z" fill="${c2}"/><path d="M0 0 C-8 14 -26 20 -22 8 C-20 2 -8 2 0 0 Z M0 0 C8 14 26 20 22 8 C20 2 8 2 0 0 Z" fill="${c3}"/><path d="M0 -10 L0 12" stroke-width="3.5"/></g>`;
   if (graphic === 'epaulets') body += `<rect x="58" y="14" width="26" height="10" rx="2" fill="#1b1b1f"/><rect x="116" y="14" width="26" height="10" rx="2" fill="#1b1b1f"/>` + line('M62 19 L80 19 M120 19 L138 19', '#e9c46a', 2.5) + `<rect x="58" y="44" width="22" height="6" fill="#e9c46a"/>`;
+  if (shape === 'belt') body += spec.buckle === 'butterfly'
+    ? `<g transform="translate(115 41) scale(1.9)" fill="${c2}" stroke="${INK}" stroke-width="1.3"><path d="M0 0 C-3 -8 -10 -7 -9 -1 C-9 3 -4 5 0 0 Z M0 0 C3 -8 10 -7 9 -1 C9 3 4 5 0 0 Z"/></g>`
+    : spec.buckle === 'star'
+      ? `<path d="M115 20 L121 34 L136 35 L125 45 L129 60 L115 52 L101 60 L105 45 L94 35 L109 34 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5"/>`
+      : `<rect x="98" y="20" width="34" height="42" rx="6" fill="none" stroke="${c2}" stroke-width="7"/><rect x="98" y="20" width="34" height="42" rx="6" fill="none" stroke="${INK}" stroke-width="1.5"/>` + (spec.buckle === 'studs' ? [24, 46, 68, 162, 184, 206].map((x) => `<circle cx="${x}" cy="41" r="5" fill="${c2}" stroke="${INK}" stroke-width="1.5"/>`).join('') : '');
   if (graphic === 'pocket') body += `<path d="M60 74 L84 74 L84 96 Q72 102 60 96 Z" fill="none" stroke="${INK}" stroke-width="2"/>`;
   if (graphic === 'heart') body += `<path d="M100 132 C70 112 66 92 80 84 C90 78 98 84 100 92 C102 84 110 78 120 84 C134 92 130 112 100 132Z" fill="${c2}" stroke="${INK}" stroke-width="2.5"/>`;
   if (graphic === 'sleeves') body += line('M8 52 L28 62 M192 52 L172 62', c2, 8) + line('M60 10 L80 4 Q100 22 120 4 L140 10', c2, 6);
@@ -691,6 +718,63 @@ const CATALOG = [
   ['gold-sequin-agbada', 'outerwear', 'agbada', '#d6b04a', { pattern: 'sequin', c2: '#fff1b0', rare: 'legendary' }, ['formal', 'afro drip'], 'gold sequin agbada'],
   ['stage-shades', 'accessories', 'heartshades', '#d23a3a', {}, ['going out', 'y2k'], 'red heart shades'],
 
+  // ── Y2K, grunge, indie, coquette, emo, skater, cottagecore (v1.4) ──
+  ['butterfly-halter', 'tops', 'halter', '#ff8fbf', { graphic: 'butterfly', c2: '#c9b6ff' }, ['y2k', 'going out'], 'butterfly halter top'],
+  ['heart-halter', 'tops', 'halter', '#d23a3a', { graphic: 'heart', c2: '#ffffff' }, ['y2k', 'going out'], 'heart halter top'],
+  ['star-babytee', 'tops', 'crop', '#aed8ff', { graphic: 'star', c2: '#ff8fbf' }, ['y2k', 'soft'], 'star baby tee'],
+  ['lowrise-flares', 'bottoms', 'flares', '#3d5a8c', { pattern: 'denim' }, ['y2k'], 'low-rise flares'],
+  ['velour-flares', 'bottoms', 'flares', '#ff8fbf', { pattern: 'velour' }, ['y2k', 'cozy'], 'velour track flares'],
+  ['denim-mini', 'bottoms', 'skirt', '#6f92c8', { pattern: 'denim' }, ['y2k'], 'denim mini skirt'],
+  ['platform-flops', 'shoes', 'platformflops', '#ff8fbf', {}, ['y2k', 'soft'], 'platform flip-flops'],
+  ['fluffy-bag', 'bags', 'shoulder', '#ffb3d1', { pattern: 'velour' }, ['y2k', 'soft'], 'fluffy shoulder bag'],
+  ['star-belt', 'belts', 'belt', '#1b1b1f', { buckle: 'star', c2: '#f2d64b' }, ['y2k'], 'star buckle belt'],
+  ['butterfly-belt', 'belts', 'belt', '#ff8fbf', { buckle: 'butterfly', c2: '#c9ced8' }, ['y2k', 'soft'], 'butterfly belt'],
+  ['silver-chain-belt', 'belts', 'chainbelt', '#c9ced8', {}, ['y2k', 'going out'], 'silver chain belt'],
+  ['pink-legwarmers', 'legwear', 'legwarmers', '#ff8fbf', {}, ['y2k', 'soft'], 'pink leg warmers'],
+
+  ['plaid-ruffle-top', 'tops', 'longsleeve', '#b5122c', { pattern: 'plaid', c2: '#1b1b1f', c3: '#f2d64b' }, ['grunge', 'vintage'], 'plaid ruffle top'],
+  ['band-tee', 'tops', 'tee', '#1b1b1f', { graphic: 'skull', c2: '#f5f5f2' }, ['grunge', 'emo'], 'band-style tee'],
+  ['red-stripe-longsleeve', 'tops', 'longsleeve', '#1b1b1f', { pattern: 'stripes', c2: '#b5122c' }, ['grunge', 'emo'], 'red striped long sleeve'],
+  ['cord-vest', 'outerwear', 'waistcoat', '#8a5a34', { pattern: 'cord', c2: '#6e4526' }, ['grunge', 'vintage'], 'corduroy vest'],
+  ['flannel-overshirt', 'outerwear', 'jacket', '#2f6b45', { pattern: 'plaid', c2: '#1b1b1f', c3: '#b5122c' }, ['grunge', 'cozy'], 'flannel overshirt'],
+  ['baggy-jorts', 'bottoms', 'jorts', '#4a5f86', { pattern: 'denim' }, ['grunge', 'skater'], 'baggy jorts'],
+  ['black-tights', 'legwear', 'tights', '#1b1b1f', {}, ['grunge', 'emo', 'formal'], 'black tights'],
+  ['fishnet-tights', 'legwear', 'fishnets', '#1b1b1f', { pattern: 'net' }, ['grunge', 'emo', 'going out'], 'fishnet tights'],
+  ['chunky-maryjanes', 'shoes', 'maryjanes', '#1b1b1f', {}, ['grunge', 'emo'], 'chunky black mary janes'],
+  ['studded-belt', 'belts', 'belt', '#1b1b1f', { buckle: 'studs', c2: '#c9ced8' }, ['grunge', 'emo', 'skater'], 'studded belt'],
+  ['cord-newsboy', 'accessories', 'newsboy', '#8a5a34', { pattern: 'cord', c2: '#6e4526' }, ['grunge', 'indie'], 'corduroy newsboy cap'],
+  ['wire-glasses', 'accessories', 'wireglasses', '#c9a24a', {}, ['indie', 'grunge'], 'wire-frame glasses'],
+
+  ['argyle-sweatervest', 'outerwear', 'sweatervest', '#8f9a5a', { pattern: 'argyle', c2: '#efe4cc', c3: '#5a3a2a' }, ['indie', 'vintage'], 'argyle sweater vest'],
+  ['knit-cardi', 'outerwear', 'cardi', '#c46a4a', { pattern: 'cable' }, ['indie', 'cozy', 'cottagecore'], 'chunky knit cardigan'],
+  ['cord-flares', 'bottoms', 'flares', '#b07a3a', { pattern: 'cord', c2: '#8a5a2a' }, ['indie', 'vintage'], 'corduroy flares'],
+  ['mustard-kneesocks', 'legwear', 'kneesocks', '#e0b23a', { c2: '#ffffff' }, ['indie'], 'mustard knee socks'],
+  ['brown-maryjanes', 'shoes', 'maryjanes', '#6b4226', {}, ['indie', 'cottagecore'], 'brown mary janes'],
+  ['beaded-bracelet', 'jewelry', 'bracelet', '#ff8fbf', { c2: '#8fd3ff' }, ['indie', 'y2k'], 'beaded bracelet'],
+
+  ['lace-cami', 'tops', 'halter', '#fff4f0', { pattern: 'lace', c2: '#f6c6d6' }, ['coquette', 'soft'], 'lace cami'],
+  ['pastel-cardi', 'outerwear', 'cardi', '#ffd6e6', {}, ['coquette', 'soft'], 'pastel cardigan'],
+  ['white-pleated-mini', 'bottoms', 'pleated', '#fbfbf8', {}, ['coquette', 'soft'], 'white pleated mini'],
+  ['frilly-socks', 'legwear', 'kneesocks', '#fbfbf8', { c2: '#ff8fbf' }, ['coquette', 'soft'], 'frilly white socks'],
+  ['pink-maryjanes', 'shoes', 'maryjanes', '#ff8fbf', {}, ['coquette', 'soft'], 'pink mary janes'],
+  ['satin-bow', 'accessories', 'bow', '#ffb3d1', { pattern: 'satin' }, ['coquette'], 'satin hair bow'],
+  ['pearl-chain-belt', 'belts', 'chainbelt', '#fffaf0', {}, ['coquette', 'formal'], 'pearl chain belt'],
+
+  ['stripe-kneesocks', 'legwear', 'kneesocks', '#1b1b1f', { pattern: 'stripes', c2: '#d23a3a' }, ['emo', 'grunge'], 'striped knee socks'],
+  ['black-skinny-jeans', 'bottoms', 'jeans', '#1b1b1f', {}, ['emo'], 'black skinny jeans'],
+  ['purple-legwarmers', 'legwear', 'legwarmers', '#8a6cf0', {}, ['emo', 'y2k'], 'purple leg warmers'],
+  ['checker-belt', 'belts', 'belt', '#1b1b1f', { pattern: 'checker', c2: '#f5f5f2' }, ['emo', 'skater'], 'checkerboard belt'],
+
+  ['baggy-jeans', 'bottoms', 'wide', '#6f92c8', { pattern: 'denim' }, ['skater', 'street'], 'baggy jeans'],
+  ['smiley-skate-tee', 'tops', 'tee', '#f2d64b', { graphic: 'smiley', c2: '#1b1b1f' }, ['skater'], 'smiley skate tee'],
+  ['flame-bowling-shirt', 'tops', 'shirt', '#1b1b1f', { pattern: 'flames', c2: '#f08a32' }, ['skater', 'street'], 'flame bowling shirt'],
+  ['red-skate-beanie', 'accessories', 'beanie', '#d23a3a', {}, ['skater', 'street'], 'red skate beanie'],
+
+  ['gingham-halter', 'tops', 'halter', '#f6c6d6', { pattern: 'gingham', c2: '#ffffff' }, ['cottagecore', 'soft'], 'gingham top'],
+  ['floral-maxi', 'bottoms', 'maxi', '#fff4e0', { pattern: 'floral', c2: '#ff8fbf', c3: '#f2c94c' }, ['cottagecore'], 'floral maxi skirt'],
+  ['prairie-dress', 'dresses', 'dress', '#cfe3c0', { pattern: 'floral', c2: '#ffffff', c3: '#f2c94c' }, ['cottagecore', 'soft'], 'prairie dress'],
+  ['basket-bag', 'bags', 'tote', '#e8c98a', { pattern: 'tweed', c2: '#c8a060', c3: '#a07840' }, ['cottagecore'], 'straw basket bag'],
+
   // ── costumes (original designs) ──
   ['star-captain', 'costumes', 'costume', '#2f5fd0', { costume: { type: 'hero', c1: '#2f5fd0', c2: '#d23a3a', c3: '#d23a3a', emblem: 'star' } }, ['costume', 'hero'], 'Star Captain'],
   ['night-watch', 'costumes', 'costume', '#2b2b33', { costume: { type: 'hero', c1: '#2b2b33', c2: '#f2d64b', c3: '#1b1b1f', emblem: 'moon', mask: true } }, ['costume', 'hero'], 'Night Watch'],
@@ -717,7 +801,7 @@ const CATALOG = [
 const WEAR_AS = {
   cargo: 'jeans', vest: 'tank', tracktop: 'jacket', pleated: 'skirt', trackpants: 'jeans', cowboy: 'boots',
   chainbag: 'shoulder', baguette: 'shoulder', backpack: 'shoulder', bucketbag: 'tote', costume: 'costume',
-  kaftan: 'longtop', agbada: 'coat', cardigan: 'crop', blazer: 'jacket', bballtank: 'tank', slippers: 'slides', chef: 'shirt', bomber: 'jacket', oxford: 'loafers', snapback: 'cap', newsboy: 'beret',
+  kaftan: 'longtop', agbada: 'coat', cardigan: 'crop', blazer: 'jacket', bballtank: 'tank', slippers: 'slides', chef: 'shirt', bomber: 'jacket', oxford: 'loafers', snapback: 'cap', newsboy: 'beret', platformflops: 'slides',
 };
 
 export const BUILTINS = CATALOG.map(([id, category, shape, color, spec, tags, label]) => ({

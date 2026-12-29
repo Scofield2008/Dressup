@@ -103,4 +103,22 @@ export const COLLECTIONS = [
     pieces: ['baroque-shirt', 'leather-pants', 'leopard-fur-coat', 'snake-boots', 'gold-hoops'], hair: { hair: 'locs' } },
   { group: 'screen', id: 'mob-wife', name: 'Mob Wife', vibe: 'Black fur, slip dress, gold hoops and cherry heels. Loud, rich, unbothered.',
     pieces: ['faux-fur-coat', 'slip-dress', 'gold-hoops', 'cherry-heels', 'shades'], hair: { hair: 'curly', hairColor: '#1b1b1f' } },
+
+  // ── Aesthetics: whole subcultures, not people ──
+  { group: 'aesthetic', id: 'y2k-it-girl', name: 'Y2K It Girl', vibe: 'Butterfly halter, low-rise flares, a star belt and platform flip-flops. Flip phone not included.',
+    pieces: ['butterfly-halter', 'lowrise-flares', 'star-belt', 'platform-flops', 'charm-bracelet'], hair: { hair: 'space-buns' } },
+  { group: 'aesthetic', id: 'velour-era', name: 'Velour Era', vibe: 'Pink velour, a heart halter, a fluffy bag and a butterfly belt. Mall-rat royalty.',
+    pieces: ['heart-halter', 'velour-flares', 'butterfly-belt', 'platform-flops', 'fluffy-bag'], hair: { hair: 'ponytail' } },
+  { group: 'aesthetic', id: 'grunge-90s', name: '90s Grunge', vibe: 'Plaid ruffles, a corduroy vest, jorts over tights, mary janes and wire glasses.',
+    pieces: ['plaid-ruffle-top', 'cord-vest', 'baggy-jorts', 'black-tights', 'chunky-maryjanes', 'wire-glasses'], hair: { hair: 'curly' } },
+  { group: 'aesthetic', id: 'indie-kid', name: 'Indie Kid', vibe: 'Argyle vest, corduroy flares, a newsboy cap and a record under your arm.',
+    pieces: ['white-tee', 'argyle-sweatervest', 'cord-flares', 'brown-maryjanes', 'cord-newsboy', 'beaded-bracelet'], hair: { hair: 'twists' } },
+  { group: 'aesthetic', id: 'coquette', name: 'Coquette', vibe: 'Lace, bows, frilly socks and a pearl belt. Soft, pink and a little bit dramatic.',
+    pieces: ['lace-cami', 'pastel-cardi', 'white-pleated-mini', 'frilly-socks', 'pink-maryjanes', 'satin-bow'], hair: { hair: 'silk-press' } },
+  { group: 'aesthetic', id: 'emo-night', name: 'Emo Night', vibe: 'Band tee, red plaid, striped socks and a studded belt. It is not a phase.',
+    pieces: ['band-tee', 'plaid-skirt', 'stripe-kneesocks', 'chunky-maryjanes', 'studded-belt', 'black-choker'], hair: { hair: 'long', hairColor: '#1b1b1f' } },
+  { group: 'aesthetic', id: 'skate-park', name: 'Skate Park', vibe: 'Smiley tee, baggy jeans, a checker belt and a beanie. Kickflip optional.',
+    pieces: ['smiley-skate-tee', 'baggy-jeans', 'checker-belt', 'checker-sneakers', 'red-skate-beanie'], hair: { hair: 'locs' } },
+  { group: 'aesthetic', id: 'cottage-picnic', name: 'Cottage Picnic', vibe: 'Gingham, florals, a chunky cardigan and a basket bag. Bake bread about it.',
+    pieces: ['gingham-halter', 'floral-maxi', 'knit-cardi', 'brown-maryjanes', 'basket-bag'], hair: { hair: 'box-braids' } },
 ];

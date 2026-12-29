@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Icon from './Icon.jsx';
 import Chibi from './Chibi.jsx';
 import { CATEGORIES } from '../lib/constants.js';
+import { tapItem } from '../lib/outfit.js';
 import { visibleStarter } from '../lib/builtins.js';
 import { db } from '../lib/db.js';
 
@@ -19,11 +20,7 @@ export default function StyleFriend({ friend, items, onDone, notify }) {
   const extra = starter.filter((i) => i.category === cat);
 
   function toggle(item) {
-    if (ids.includes(item.id)) return setIds(ids.filter((x) => x !== item.id));
-    let next = wearing.filter((i) => i.category !== item.category || (['accessories', 'jewelry'].includes(item.category) && i.shape !== item.shape));
-    if (item.category === 'dresses') next = next.filter((i) => i.category !== 'tops' && i.category !== 'bottoms');
-    if (item.category === 'tops' || item.category === 'bottoms') next = next.filter((i) => i.category !== 'dresses');
-    setIds([...next.map((i) => i.id), item.id]);
+    setIds(tapItem(wearing, item).map((i) => i.id));
   }
 
   return (
