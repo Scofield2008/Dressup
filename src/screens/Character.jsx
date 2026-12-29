@@ -186,7 +186,7 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
             <div className="stat"><span>Crowns</span><span className="v">{(profile.avatar?.badges || []).length ? profile.avatar.badges.map((b) => `👑 ${b.name}`).join(', ') : 'Win a weekly challenge!'}</span></div>
           </>
         )}
-        {tab === 'account' && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Dres Up {VERSION} · build {BUILD}</p>}
+        {tab === 'account' && <p className="muted" style={{ margin: 0, fontSize: 12 }}>DressUp {VERSION} · build {BUILD}</p>}
         {tab === 'account' && isNative && (
           <label className="check">
             <input type="checkbox" checked={remind} onChange={async (e) => {
@@ -215,7 +215,7 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
               <div className="row">
                 <button className="b grow" onClick={() => db.signOut()}><Icon name="logout" size={18} /> Log off</button>
                 <button className="b grow" onClick={async () => {
-                  if (await dialog.confirm('Log out of Dres Up on every phone and browser?', { ok: 'Log out all' })) await db.signOut(true);
+                  if (await dialog.confirm('Log out of DressUp on every phone and browser?', { ok: 'Log out all' })) await db.signOut(true);
                 }}>Log out everywhere</button>
               </div>
               <Group label="Danger zone">

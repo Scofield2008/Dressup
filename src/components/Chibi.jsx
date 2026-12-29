@@ -1,4 +1,4 @@
-// Dres Up character — original chibi design.
+// DressUp character — original chibi design.
 // • idle life: breathing, head sway, blinking, looking around, arm swing
 // • walking + reactions: jump / spin / dance / wave (via `action`)
 // • clothes use your REAL photos, clipped into the garment shape

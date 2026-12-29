@@ -34,13 +34,13 @@ export default function InstallHint() {
     <div className="dlg-backdrop" onClick={close}>
       <div className="win dlg" onClick={(e) => e.stopPropagation()}>
         <header className="win-title">
-          <Icon name="sparkle" size={18} /><span className="win-title-text">Install Dres Up</span>
+          <Icon name="sparkle" size={18} /><span className="win-title-text">Install DressUp</span>
           <div className="win-ctrls"><button className="win-ctrl close" onClick={close} aria-label="Close"><Icon name="close" size={14} /></button></div>
         </header>
         <div className="dlg-body" style={{ display: 'grid', gap: 10 }}>
           {isIOS ? (
             <>
-              <p><b>Put Dres Up on your Home Screen</b> so it opens like a real app:</p>
+              <p><b>Put DressUp on your Home Screen</b> so it opens like a real app:</p>
               <ol className="steps">
                 <li>Open this page in <b>Safari</b></li>
                 <li>Tap the <b>Share</b> button (square with arrow ↑)</li>
@@ -51,7 +51,7 @@ export default function InstallHint() {
           ) : (
             <>
               <p><b>Get the Android app</b>: faster scanning with Google's on-device AI.</p>
-              <a className="b go wide" href="/DresUp.apk" download><Icon name="save" size={18} /> Download the app (APK)</a>
+              <a className="b go wide" href="https://github.com/Scofield2008/Dressup/releases/latest/download/DressUp.apk" target="_blank" rel="noopener noreferrer"><Icon name="save" size={18} /> Download the app (APK)</a>
               {prompt && <button className="b wide" onClick={async () => { await prompt.prompt(); close(); }}>Or install the web version</button>}
               <p className="muted">After downloading, tap the file and allow installs from your browser.</p>
             </>

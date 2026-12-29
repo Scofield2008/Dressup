@@ -673,7 +673,7 @@ const CATALOG = [
   ['snake-boots', 'shoes', 'boots', '#d8c9a8', { pattern: 'snake', c2: '#a8946a', c3: '#5a4a32' }, ['going out', 'runway'], 'snakeskin boots'],
   ['silver-thigh-boots', 'shoes', 'platform', '#cfd3dc', { pattern: 'metallic', c2: '#8a93a6' }, ['going out', 'runway'], 'silver platform boots'],
   ['croc-bag', 'bags', 'chainbag', '#2f6b3a', { pattern: 'croc', c3: '#17391e', rare: 'rare' }, ['going out', 'runway'], 'green croc bag'],
-  ['monogram-bag', 'bags', 'tote', '#6b4a2e', { pattern: 'monogram', c2: '#e9c46a', c3: '#e9c46a' }, ['runway', 'going out'], 'Dres Up monogram tote'],
+  ['monogram-bag', 'bags', 'tote', '#6b4a2e', { pattern: 'monogram', c2: '#e9c46a', c3: '#e9c46a' }, ['runway', 'going out'], 'DressUp monogram tote'],
   ['monogram-tracktop', 'outerwear', 'tracktop', '#2b1f17', { pattern: 'monogram', c2: '#c9a24a', c3: '#c9a24a' }, ['street', 'runway'], 'monogram track jacket'],
   // runway: core aesthetics
   ['tennis-polo', 'tops', 'polo', '#fbfbf8', {}, ['sporty', 'runway'], 'tennis whites polo'],

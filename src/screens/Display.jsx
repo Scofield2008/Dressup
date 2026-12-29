@@ -66,7 +66,7 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
             <Group label="Volume">
               <input type="range" min="0" max="1" step="0.05" value={music.volume} onChange={(e) => setM({ volume: Number(e.target.value) })} style={{ width: '100%' }} aria-label="Music volume" />
             </Group>
-            <p className="muted">All tracks are original Dres Up chiptunes, made for the app.</p>
+            <p className="muted">All tracks are original DressUp chiptunes, made for the app.</p>
           </>
         )}
         {tab === 'wall' && (

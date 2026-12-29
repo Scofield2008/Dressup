@@ -21,7 +21,7 @@ export function UpdateBanner() {
   return (
     <div className="update-banner" role="status">
       <Icon name="star" size={18} />
-      <span className="grow">A new version of Dres Up is ready.</span>
+      <span className="grow">A new version of DressUp is ready.</span>
       <button className="b sm go" onClick={() => location.reload()}>Restart</button>
       <button className="b sm" aria-label="Later" onClick={() => setReady(false)}>Later</button>
     </div>

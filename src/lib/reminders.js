@@ -54,7 +54,7 @@ export async function planReminders({ checkedToday, streak }) {
       list.push({
         id: 1100 + i,
         title: keep ? `Don't lose your ${streak}-day streak 🔥` : 'Fit Check time ✦',
-        body: keep ? "Post today's Fit Check before midnight." : 'What are you wearing today? Post it to DresUp Net.',
+        body: keep ? "Post today's Fit Check before midnight." : 'What are you wearing today? Post it to DressUp Net.',
         schedule: { at, allowWhileIdle: true },
       });
     }

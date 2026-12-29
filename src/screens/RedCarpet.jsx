@@ -1,5 +1,5 @@
 // Red Carpet mode: walk the carpet in your current fit, pose for the paparazzi, earn fame,
-// then turn the moment into a magazine cover you can save or post to DresUp Net.
+// then turn the moment into a magazine cover you can save or post to DressUp Net.
 import { useEffect, useRef, useState } from 'react';
 import Chibi, { EMOTES } from '../components/Chibi.jsx';
 import Icon from '../components/Icon.jsx';
@@ -230,7 +230,7 @@ function CoverDialog({ cover, setCover, name, username, rank, avatar, wearing, o
         <div className="cover-scroll">
           <div ref={ref} className={`mag mag-${style.id}`}>
             <div className="mag-top"><span>THE FIT ISSUE</span><span>{issue}</span></div>
-            <div className="mag-mast">DRES UP</div>
+            <div className="mag-mast">DRESSUP</div>
             <div className="mag-rank">{rank.toUpperCase()}</div>
             <div className="mag-star"><Chibi avatar={avatar} wearing={wearing} size={196} mood={EMOTES[cover.pose]?.mood} action={EMOTES[cover.pose]?.action} still /></div>
             <ul className="mag-lines">{cover.lines.map((l) => <li key={l}>{l}</li>)}</ul>
@@ -249,7 +249,7 @@ function CoverDialog({ cover, setCover, name, username, rank, avatar, wearing, o
         </div>
         <div className="row cover-tools">
           <button className="b grow" disabled={busy} onClick={() => run(onSave)}><Icon name="save" size={18} /> Save</button>
-          <button className="b go grow" disabled={busy} onClick={() => run(onPost)}><Icon name="globe" size={18} /> {busy ? 'Printing…' : 'Post to DresUp Net'}</button>
+          <button className="b go grow" disabled={busy} onClick={() => run(onPost)}><Icon name="globe" size={18} /> {busy ? 'Printing…' : 'Post to DressUp Net'}</button>
         </div>
       </div>
     </div>
