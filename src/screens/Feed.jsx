@@ -1,3 +1,4 @@
+import { useLive } from '../lib/live.js';
 import { useCallback, useEffect, useState } from 'react';
 import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
@@ -133,6 +134,15 @@ export default function Feed({ me, notify, setStatus, go, openProfile, composeRe
   }, [notify]);
 
   useEffect(() => { load(); }, [load]);
+  // live: friends' new fits and comments, and reactions on mine, appear without reopening
+  useLive((e) => e.kind === 'feed' || (e.kind === 'notification' && ['reaction', 'comment'].includes(e.note)), async () => {
+    try {
+      const fresh = await db.listFeed();
+      const ids = new Set(fresh.map((p) => p.id));
+      const last = fresh[fresh.length - 1]?.createdAt;
+      setPosts((old) => [...fresh, ...(old || []).filter((p) => !ids.has(p.id) && (!last || p.createdAt < last))]);
+    } catch { /* keep what we have */ }
+  });
   useEffect(() => {
     if (composeRequest) {
       setCompose(composeRequest);

@@ -13,6 +13,7 @@ Dres Up holds photos of people's real clothes and private chats, so the server e
 | Finding people | Search matches an exact @username only, so the user list can't be browsed. You can see the profiles of your friends, people you have a request with, and friends of friends. |
 | Messages | Only between friends. The recipient can change nothing except the "read" time. |
 | Fit battles | Every action goes through database functions, never direct writes. Only friends can battle, and an entry must be a picture you uploaded yourself, so nobody can slip someone else's private photo into a battle. Players can't vote in their own battle, each person has one vote, and votes stay secret: you only see your own, and totals appear when voting closes. Win/loss records are counted by the database. |
+| Live updates | New posts, comments, notifications and battle changes stream live, but the server checks each listener's access rules for every row first. Deleted rows are announced to all listeners with only their key, so only tables keyed by a random id are published: reactions (keyed by post + person) and friendships are deliberately left out, so nobody can watch who took back a reaction or unfriended whom. |
 | Notifications | Written by the database itself, never by the app. |
 | Sign-up | Email confirmation with a 6-digit code. Passwords need at least 8 characters. |
 | Limits | Username format, text lengths, list sizes and pending friend requests are capped in the database. |
@@ -23,7 +24,7 @@ The app only contains Supabase's publishable key, which is designed to be public
 
 ## Attack tests
 
-[`supabase/tests/security.test.mjs`](supabase/tests/security.test.mjs) plays an attacker against a local copy of the database. It tries things like forcing a friendship, reading a stranger's closet and photos, browsing the user list, messaging strangers, planting files in someone else's folder, uploading HTML, rigging or peeking at fit battle votes and smuggling a stranger's photo into a battle. All 21 attacks must fail. Against the earlier rules, 7 of the original 12 succeeded.
+[`supabase/tests/security.test.mjs`](supabase/tests/security.test.mjs) plays an attacker against a local copy of the database. It tries things like forcing a friendship, reading a stranger's closet and photos, browsing the user list, messaging strangers, planting files in someone else's folder, uploading HTML, rigging or peeking at fit battle votes and smuggling a stranger's photo into a battle, or eavesdropping on private posts and other people's notifications over the live connection. All 23 attacks must fail. Against the earlier rules, 7 of the original 12 succeeded.
 
 ```bash
 npx supabase start

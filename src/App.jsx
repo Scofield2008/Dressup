@@ -25,6 +25,7 @@ import { MeContext } from './components/Empty.jsx';
 import { UpdateBanner, WhatsNew } from './components/Updates.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 import { tap, winOpen, winClose, ding } from './lib/sfx.js';
+import { emitLive, NOTE_TEXT } from './lib/live.js';
 
 // Screens you don't need the moment the app opens load separately, so the first load is lighter.
 // They're fetched in the background once the app is idle, so they're cached for offline use too.
@@ -178,7 +179,20 @@ export default function App() {
       }
     });
     const offPresence = db.joinPresence(user.id, setOnline);
-    return () => { offMsgs(); offPresence(); };
+    // everything else live: notifications, friends' posts and comments, battles
+    const offLive = db.subscribeLive(user.id, (ev) => {
+      emitLive(ev);
+      if (ev.kind !== 'notification') return;
+      if (ev.note === 'friend_request') setRequests((x) => x + 1);
+      if (winRef.current !== 'inbox') {
+        setUnread((x) => x + 1);
+        notify(NOTE_TEXT[ev.note] || 'New notification');
+      }
+    });
+    // a sleeping phone drops the live connection: catch up when the app comes back
+    const wake = () => { if (document.visibilityState === 'visible') emitLive({ kind: 'resume' }); };
+    document.addEventListener('visibilitychange', wake);
+    return () => { offMsgs(); offPresence(); offLive(); document.removeEventListener('visibilitychange', wake); };
   }, [user?.id]);
 
   // phone reminders: re-plan whenever you come back to the desktop

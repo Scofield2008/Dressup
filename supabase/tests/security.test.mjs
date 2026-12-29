@@ -212,3 +212,45 @@ test("a voter sees both entries, but still none of the other player's private ph
   const no = await vfriend2.client.storage.from('closet').createSignedUrl(`${vfriend.id}/private.png`, 60);
   assert.ok(no.error);
 });
+
+// ── live updates (Realtime) ──
+// Listening on the live connection must follow the same rules as reading the table.
+async function listen(user, table, filter) {
+  const got = [];
+  const { data: { session } } = await user.client.auth.getSession();
+  user.client.realtime.setAuth(session.access_token);
+  const ch = user.client
+    .channel(`t-${table}-${user.username}-${Math.random()}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table, ...(filter ? { filter } : {}) }, (p) => got.push(p));
+  await new Promise((ok, fail) => {
+    const t = setTimeout(() => fail(new Error('realtime did not connect')), 10000);
+    ch.subscribe((s) => { if (s === 'SUBSCRIBED') { clearTimeout(t); ok(); } });
+  });
+  return { got, stop: () => user.client.removeChannel(ch) };
+}
+
+test('live: a friend hears a new post, a stranger listening to everything hears nothing', async () => {
+  const { victim, vfriend, mallory } = users;
+  const friend = await listen(vfriend, 'posts');
+  const spy = await listen(mallory, 'posts');
+  await new Promise((r) => setTimeout(r, 1000));
+  const { error } = await victim.client.from('posts').insert({ image_path: `${victim.id}/secret.png`, caption: 'live secret' });
+  assert.ifError(error);
+  await new Promise((r) => setTimeout(r, 3000));
+  friend.stop(); spy.stop();
+  assert.ok(friend.got.some((p) => p.new?.caption === 'live secret'), 'the friend should get the post live');
+  assert.equal(spy.got.filter((p) => p.new?.caption === 'live secret').length, 0, 'the stranger must not');
+});
+
+test("live: listening to someone else's notifications gets nothing", async () => {
+  const { victim, vfriend, mallory } = users;
+  const spy = await listen(mallory, 'notifications', `user_id=eq.${victim.id}`);
+  await new Promise((r) => setTimeout(r, 1000));
+  const { data: post } = await victim.client.from('posts').insert({ image_path: `${victim.id}/secret.png`, caption: 'react to me' }).select().single();
+  await vfriend.client.from('reactions').insert({ post_id: post.id, emoji: 'fire' });
+  await new Promise((r) => setTimeout(r, 3000));
+  spy.stop();
+  const { data: mine } = await victim.client.from('notifications').select('id').eq('post_id', post.id);
+  assert.ok(mine.length >= 1, 'the notification exists for the owner');
+  assert.equal(spy.got.length, 0, 'the spy must not receive it');
+});

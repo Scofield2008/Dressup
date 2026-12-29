@@ -1,3 +1,4 @@
+import { useLive } from '../lib/live.js';
 // Fit Battles: challenge a friend on a theme, both enter a look, and your friends vote for 24 hours.
 // The database counts the votes, keeps them secret until the end, and stops players voting for themselves.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -45,6 +46,7 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
     }
   }, [notify]);
   useEffect(() => { load(); }, [load]);
+  useLive((e) => e.kind === 'battle' || (e.kind === 'notification' && String(e.note).startsWith('battle')), load);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(t);

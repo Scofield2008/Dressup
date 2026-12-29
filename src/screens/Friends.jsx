@@ -1,3 +1,4 @@
+import { useLive } from '../lib/live.js';
 import { useEffect, useState } from 'react';
 import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
@@ -71,6 +72,7 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
 
   const load = () => db.getFriendships().then((d) => { setData(d); onCounts?.(d.incoming.length); }).catch((e) => notify(e.message));
   useEffect(() => { if (isCloud) load(); }, []);
+  useLive((e) => e.kind === 'notification' && String(e.note).startsWith('friend'), load);
   useEffect(() => {
     if (openPerson) { setOpen(openPerson); clearOpenPerson?.(); }
   }, [openPerson, clearOpenPerson]);

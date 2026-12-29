@@ -1,3 +1,4 @@
+import { useLive } from '../lib/live.js';
 import { useEffect, useState } from 'react';
 import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
@@ -45,12 +46,12 @@ function StyledView({ n, me, allItems, onWear, onSaveFit, onBack, notify }) {
 export default function Inbox({ me, allItems, go, onWear, onSaveFit, onRead, notify, setStatus }) {
   const [list, setList] = useState(null);
   const [open, setOpen] = useState(null);
-  useEffect(() => {
-    db.listNotifications().then((l) => {
-      setList(l);
-      if (l.some((n) => !n.read)) setTimeout(() => db.markNotificationsRead().then(onRead).catch(() => {}), 1200);
-    }).catch((e) => { notify(e.message); setList([]); });
-  }, []);
+  const load = () => db.listNotifications().then((l) => {
+    setList(l);
+    if (l.some((n) => !n.read)) setTimeout(() => db.markNotificationsRead().then(onRead).catch(() => {}), 1200);
+  }).catch((e) => { notify(e.message); setList((x) => x || []); });
+  useEffect(() => { load(); }, []);
+  useLive((e) => e.kind === 'notification', load);
   useEffect(() => { setStatus(list ? `${list.filter((n) => !n.read).length} new` : 'Loading…'); }, [list, setStatus]);
 
   if (!isCloud) return <div className="empty"><Icon name="chat" size={48} />Notifications need the cloud closet (Supabase). Daily Fit Check reminders still work on the Android app.</div>;
