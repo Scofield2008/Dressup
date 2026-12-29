@@ -18,6 +18,16 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.3.0',
+    title: "What's new in DressUp 1.3",
+    items: [
+      ['sparkle', 'Faster and live', 'Smoother on phones, and new posts, comments, notifications and battle challenges appear instantly.'],
+      ['dress', 'One-tap swaps', 'Tap a new piece and it replaces the old one. Jackets, shoes, extras and new overalls now go over costumes.'],
+      ['mail', 'Cleaner inbox', 'Notifications and chat no longer overlap, and avatars stay in their circles.'],
+      ['me', 'New name, new face', "We're DressUp now, with a brand-new icon. Sign-in is clearer too."],
+    ],
+  },
+  {
     version: '1.2.0',
     title: "What's new in DressUp 1.2",
     items: [
