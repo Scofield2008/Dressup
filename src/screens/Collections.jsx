@@ -1,16 +1,25 @@
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { COLLECTIONS } from '../lib/collections.js';
+import { useState } from 'react';
 import { BUILTINS } from '../lib/builtins.js';
+import { Tabs } from '../components/Win.jsx';
 
 const byId = Object.fromEntries(BUILTINS.map((b) => [b.id, b]));
 const piecesOf = (c) => c.pieces.map((id) => byId[`starter-${id}`]).filter(Boolean);
 
 export default function Collections({ avatar, onWear, onHair, notify }) {
+  const [tab, setTab] = useState('music');
+  const shown = COLLECTIONS.filter((c) => (c.group || 'music') === tab);
   return (
     <>
-      <p className="muted">Capsule wardrobes inspired by music stars' signature styles. Tap one to wear the whole look.</p>
-      {COLLECTIONS.map((c) => {
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'music', label: 'Music icons', icon: 'speaker' }, { id: 'screen', label: 'Screen & Runway', icon: 'star' }]} />
+      <p className="muted">
+        {tab === 'music'
+          ? "Capsule wardrobes inspired by music stars' signature styles. Tap one to wear the whole look."
+          : 'Looks inspired by films, series, runways and fashion magazines. Tap one to wear the whole look.'}
+      </p>
+      {shown.map((c) => {
         const pieces = piecesOf(c);
         return (
           <article key={c.id} className="collection">

@@ -764,3 +764,8 @@ textarea.field { resize: vertical; font-size: 15px; }
 @keyframes seasonFall { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(14px, 50vh) rotate(90deg); } to { transform: translate(-6px, 105vh) rotate(180deg); } }
 @keyframes seasonRise { from { transform: translate(0, 0); opacity: 0; } 15% { opacity: .85; } to { transform: translate(12px, -105vh); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .season i { display: none; } .season .bulb { animation: none; } }
+
+/* update banner + what's new */
+.update-banner { position: fixed; z-index: 96; left: 8px; right: 8px; top: calc(var(--safe-t) + 8px); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #fffbe8; color: #2b2238; border: 1.5px solid #2b2238; box-shadow: 3px 3px 0 rgba(0, 0, 0, .2); font-weight: 700; font-size: 14px; animation: slideUp .2s; }
+.wn-item { display: flex; gap: 10px; align-items: flex-start; }
+.wn-item p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }

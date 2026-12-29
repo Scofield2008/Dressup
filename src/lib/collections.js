@@ -1,4 +1,5 @@
-// "Icon Collections": capsule wardrobes inspired by music stars' signature styles.
+// "Icon Collections": capsule wardrobes inspired by music stars' signature styles,
+// plus Screen & Runway looks inspired by films, series, runways and fashion magazines.
 // Real names aren't used (an artist's name and likeness belong to them); fans will recognise the vibe.
 export const COLLECTIONS = [
   {
@@ -64,4 +65,42 @@ export const COLLECTIONS = [
     pieces: ['black-bomber', 'white-tee', 'grey-sweats', 'black-hightops', 'iced-watch', 'cuban-link'],
     hair: { hair: 'waves', headwear: 'durag', headwearColor: '#1b1b1f', facialHair: 'beard' },
   },
+
+  // ── Screen & Runway: looks inspired by films, series, runways and fashion magazines (no real names) ──
+  { group: 'screen', id: 'code-runner', name: 'Code Runner', vibe: 'Long black leather, tiny shades, boots. You took the other pill.',
+    pieces: ['code-runner-coat', 'black-turtleneck', 'leather-pants', 'combat-boots', 'tiny-shades'], hair: { hair: 'short', sides: 'taper' } },
+  { group: 'screen', id: 'beverly-plaid', name: 'Beverly Plaid', vibe: 'Matching yellow plaid, loafers and a lot of confidence. As if!',
+    pieces: ['yellow-plaid-blazer', 'yellow-plaid-skirt', 'white-tee', 'white-knee-socks-loafers', 'hair-bow'], hair: { hair: 'silk-press' } },
+  { group: 'screen', id: 'pink-wednesday', name: 'Pink on Wednesday', vibe: 'Pink tweed, pink heels, pink chain bag. The rules are the rules.',
+    pieces: ['pink-tweed-blazer', 'pink-tweed-skirt', 'pink-pumps', 'pink-chain-bag', 'pearl-strand'], hair: { hair: 'long', hairColor: '#f1d27a' } },
+  { group: 'screen', id: 'gloom-girl', name: 'Gloom Girl', vibe: 'Black dress, sharp white collar, platform oxfords and a deadpan stare.',
+    pieces: ['gloom-collar-dress', 'gloom-oxfords', 'black-choker'], hair: { hair: 'box-braids', hairColor: '#141414' } },
+  { group: 'screen', id: 'player-067', name: 'Player 067', vibe: 'A green tracksuit, white slip-ons and a number on your chest. Red light…',
+    pieces: ['player-tracktop', 'player-trackpants', 'white-tee', 'white-slipons'], hair: { hair: 'ponytail' } },
+  { group: 'screen', id: 'red-heist', name: 'Red Heist', vibe: 'A red jumpsuit and combat boots. Everyone has a city name.',
+    pieces: ['red-heist-jumpsuit', 'combat-boots'], hair: { hair: 'short', sides: 'low fade', facialHair: 'beard' } },
+  { group: 'screen', id: 'tweed-gang', name: 'Tweed Gang', vibe: 'Flat cap, waistcoat, collarless shirt, heavy overcoat. By order of style.',
+    pieces: ['tweed-flat-cap', 'tweed-waistcoat', 'collarless-shirt', 'grey-suit-trousers', 'gang-overcoat', 'black-oxfords'], hair: { hair: 'short', sides: 'high fade' } },
+  { group: 'screen', id: 'dream-doll', name: 'Dream Doll', vibe: 'Pink gingham, pink cowboy boots, heart shades. Life in plastic is fantastic.',
+    pieces: ['doll-gingham-dress', 'pink-cowboy-hat', 'pink-cowboy-boots', 'stage-shades'], hair: { hair: 'ponytail', hairColor: '#f1d27a' } },
+  { group: 'screen', id: 'regency-season', name: 'Regency Season', vibe: 'Pastel satin gown, pearls, a tiara and silk slippers. The ton is talking.',
+    pieces: ['regency-gown', 'pearl-strand', 'tiara', 'silk-flats', 'pearl-drops'], hair: { hair: 'bun' } },
+  { group: 'screen', id: 'desert-planet', name: 'Desert Planet', vibe: 'Sand-coloured robes, wraps and boots. Built for walking without rhythm.',
+    pieces: ['desert-robe', 'desert-trousers', 'desert-wrap', 'combat-boots'], hair: { hair: 'curly' } },
+  { group: 'screen', id: 'top-pilot', name: 'Top Pilot', vibe: 'Patched flight jacket, white tee, jeans, aviators. Feel the need for speed.',
+    pieces: ['flight-bomber', 'white-tee', 'blue-jeans', 'aviators', 'black-boots'], hair: { hair: 'short', sides: 'taper' } },
+  { group: 'screen', id: 'disco-night', name: 'Disco Night', vibe: 'White suit, black satin shirt, platforms and a gold chain. Staying alive.',
+    pieces: ['disco-white-blazer', 'disco-black-shirt', 'disco-white-flares', 'platform-boots', 'gold-chain'], hair: { hair: 'afro' } },
+  { group: 'screen', id: 'upside-down', name: '80s Small Town', vibe: 'Ringer tee, mom jeans, a loud windbreaker and bikes after dark.',
+    pieces: ['ringer-tee', 'mom-jeans', 'retro-windbreaker', 'white-hightops'], hair: { hair: 'curly-top' } },
+  { group: 'screen', id: 'cover-editor', name: 'The Editor', vibe: "Camel trench, black turtleneck, kitten heels. That's all.",
+    pieces: ['editor-trench', 'black-turtleneck', 'editor-skirt', 'kitten-heels', 'editor-bag', 'tiny-shades'], hair: { hair: 'silk-press', hairColor: '#e8e4dc' } },
+  { group: 'screen', id: 'nollywood-premiere', name: 'Nollywood Premiere', vibe: 'Aso-ebi lace, a towering coral gele and gold drops. Red carpet in Lagos.',
+    pieces: ['asoebi-lace-gown', 'coral-gele', 'pearl-drops', 'gold-heels', 'baguette-bag'], hair: { hair: 'knotless' } },
+  { group: 'screen', id: 'quiet-luxury', name: 'Quiet Luxury', vibe: 'Camel cashmere, oat trousers, suede loafers. No logos, just money.',
+    pieces: ['camel-knit', 'oat-wide-trousers', 'suede-loafers', 'gold-watch'], hair: { hair: 'waves', sides: 'taper' } },
+  { group: 'screen', id: 'runway-drama', name: 'Runway Drama', vibe: 'Baroque silk, leopard fur, snakeskin boots and gold everything. Walk like it.',
+    pieces: ['baroque-shirt', 'leather-pants', 'leopard-fur-coat', 'snake-boots', 'gold-hoops'], hair: { hair: 'locs' } },
+  { group: 'screen', id: 'mob-wife', name: 'Mob Wife', vibe: 'Black fur, slip dress, gold hoops and cherry heels. Loud, rich, unbothered.',
+    pieces: ['faux-fur-coat', 'slip-dress', 'gold-hoops', 'cherry-heels', 'shades'], hair: { hair: 'curly', hairColor: '#1b1b1f' } },
 ];

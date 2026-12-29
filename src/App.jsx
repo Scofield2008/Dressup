@@ -29,6 +29,7 @@ import StyleRush from './screens/StyleRush.jsx';
 import RedCarpet from './screens/RedCarpet.jsx';
 import Battles from './screens/Battles.jsx';
 import { MeContext } from './components/Empty.jsx';
+import { UpdateBanner, WhatsNew } from './components/Updates.jsx';
 import Collections from './screens/Collections.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 import { tap, winOpen, winClose, ding } from './lib/sfx.js';
@@ -455,6 +456,8 @@ export default function App() {
         />
       )}
 
+      <UpdateBanner />
+      <WhatsNew setupDone={!!avatar.setup} />
       {toast && <div className="toast" role="status"><Icon name="info" size={20} />{toast}</div>}
       {showBoot}
       </MeContext.Provider>
