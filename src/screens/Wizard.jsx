@@ -1,3 +1,4 @@
+import { markWhatsNewSeen } from '../components/Updates.jsx';
 import { useState } from 'react';
 import Chibi from '../components/Chibi.jsx';
 import Icon from '../components/Icon.jsx';
@@ -98,7 +99,7 @@ export default function Wizard({ profile, theme, setTheme, onFinish }) {
         <div className="wizard-btns">
           <button className="b" disabled={i === 0} onClick={() => setI(i - 1)}>&lt; Back</button>
           {step === 'done' ? (
-            <button className="b go default" onClick={() => onFinish({ ...d, name: d.name || 'Me', setup: true })}><Icon name="check" size={18} /> Finish</button>
+            <button className="b go default" onClick={() => { markWhatsNewSeen(); onFinish({ ...d, name: d.name || 'Me', setup: true }); }}><Icon name="check" size={18} /> Finish</button>
           ) : (
             <button className="b go default" disabled={step === 'name' && !d.name.trim()} onClick={next}>Next &gt;</button>
           )}

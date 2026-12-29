@@ -1,3 +1,4 @@
+import { putOn } from './lib/outfit.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db, isCloud } from './lib/db.js';
 import { DEFAULT_AVATAR } from './lib/constants.js';
@@ -216,8 +217,7 @@ export default function App() {
     },
     wear: (item) => {
       const byId = Object.fromEntries([...items, ...BUILTINS].map((i) => [i.id, i]));
-      const stacks = ['accessories', 'jewelry'].includes(item.category);
-      setWearingIds((ids) => [...ids.filter((id) => byId[id]?.category !== item.category || (stacks && byId[id]?.shape !== item.shape)), item.id]);
+      setWearingIds((ids) => putOn(ids.map((id) => byId[id]).filter(Boolean), item).map((i) => i.id));
       open('dress');
     },
     loadFit: (o, pieces) => {

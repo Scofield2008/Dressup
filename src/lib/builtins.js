@@ -9,6 +9,8 @@ function patternDef(pattern, c, c2, c3) {
   switch (pattern) {
     case 'stripes':
       return `<pattern id="p" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${c}"/><rect width="20" height="8" fill="${c2}"/></pattern>`;
+    case 'cord':
+      return `<pattern id="p" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${c}"/><rect width="3" height="8" fill="#000" opacity=".16"/><rect x="5" width="1" height="8" fill="#fff" opacity=".12"/></pattern>`;
     case 'plaid':
       return `<pattern id="p" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="${c}"/><rect width="36" height="10" fill="${c2}" opacity=".55"/><rect width="10" height="36" fill="${c2}" opacity=".55"/><rect y="20" width="36" height="3" fill="${c3}" opacity=".7"/><rect x="20" width="3" height="36" fill="${c3}" opacity=".7"/></pattern>`;
     case 'ankara':
@@ -435,6 +437,9 @@ const CATALOG = [
   ['camo-hoodie', 'outerwear', 'hoodie', '#77763f', { pattern: 'camo', c2: '#4b5a2a', c3: '#a39a6a' }, ['street'], 'camo hoodie'],
   ['bball-jersey', 'tops', 'bballtank', '#7a1f35', { number: '23', c2: '#f2d64b' }, ['sporty', 'street'], 'basketball jersey'],
   ['away-jersey', 'tops', 'tee', '#f5f5f2', { graphic: 'sleeves', number: '9', c2: '#1f8a4c' }, ['sporty', 'afro drip'], 'away jersey'],
+  ['denim-overalls', 'bottoms', 'overalls', '#5a7bb5', { pattern: 'denim' }, ['casual', 'y2k', 'cute'], 'denim overalls'],
+  ['pink-overalls', 'bottoms', 'overalls', '#f6a5c0', {}, ['cute', 'y2k'], 'bubblegum overalls'],
+  ['cord-overalls', 'bottoms', 'overalls', '#7a5136', { pattern: 'cord' }, ['grunge', 'vintage'], 'corduroy overalls'],
   ['bball-shorts', 'bottoms', 'jorts', '#7a1f35', {}, ['sporty'], 'basketball shorts'],
   ['cargo-shorts', 'bottoms', 'shorts', '#77763f', {}, ['street', 'casual'], 'cargo shorts'],
   ['grey-sweats', 'bottoms', 'jeans', '#9a9aa2', {}, ['cozy', 'sporty'], 'grey sweatpants'],

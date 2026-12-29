@@ -1,3 +1,4 @@
+import { tapItem } from '../lib/outfit.js';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Chibi, { EMOTES, EMOTE_IDS } from '../components/Chibi.jsx';
@@ -100,17 +101,10 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
   }
 
   function toggle(item) {
-    let next;
-    if (wearingIds.includes(item.id)) next = wearing.filter((i) => i.id !== item.id);
-    else {
-      next = wearing.filter((i) => i.category !== item.category || (['accessories', 'jewelry'].includes(item.category) && i.shape !== item.shape));
-      if (item.category === 'inspo') speak('Ooh, inspo! Let me hold that for you 📸', 'wow', 'jump');
-      if (item.category === 'dresses') next = next.filter((i) => i.category !== 'tops' && i.category !== 'bottoms');
-      if (item.category === 'tops' || item.category === 'bottoms') next = next.filter((i) => i.category !== 'dresses');
-      next = [...next, item];
-    }
+    const next = tapItem(wearing, item);
     setWearingIds(next.map((i) => i.id));
     const n = next.length;
+    if (item.category === 'inspo' && next.includes(item)) return speak('Ooh, inspo! Let me hold that for you 📸', 'wow', 'jump');
     speak(pick(n === 0 ? LINES.hello : n < 3 ? LINES.few : LINES.full), n >= 3 ? 'wow' : 'happy', n >= 3 ? 'spin' : 'jump');
   }
 
