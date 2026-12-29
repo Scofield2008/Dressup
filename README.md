@@ -1,1 +1,70 @@
-# Dressup
+# Dres Up
+
+A friends-only fashion app with a Y2K desktop look. Snap photos of your real clothes, dress an animated chibi character in them, get outfit suggestions for the weather and the occasion, and share fits with your friends.
+
+Runs as a website (installable on iPhone with *Add to Home Screen*) and as an Android app.
+
+<p>
+  <img src="docs/screenshots/desktop.png" width="200" alt="Home screen styled like a Y2K desktop">
+  <img src="docs/screenshots/dress-up.png" width="200" alt="Dress Up window with a character in scrubs and a lab coat">
+  <img src="docs/screenshots/character.png" width="200" alt="Character editor with emotes">
+  <img src="docs/screenshots/challenges.png" width="200" alt="Weekly challenge window">
+</p>
+
+## Features
+
+- **Closet from photos.** Snap or upload clothes, and the background is cut out automatically: Google ML Kit on Android, an in-browser model on the web. A built-in starter wardrobe has hundreds of pieces, including streetwear, career outfits, Afro-inspired fits, costumes and seasonal drops, and any piece can be recoloured.
+- **Animated character.** An SVG chibi with masculine, feminine and neutral frames, many hairstyles (twists, locs, braids, waves, afros and more), separate brow and hair colours, facial hair and 30+ emotes. Your real clothing photos are mapped onto the garments.
+- **Style me.** Suggests outfits from your closet using the occasion, live weather (Open-Meteo) and colour harmony.
+- **Friends-only social.** Username friend requests, a feed with reactions and comments, a daily Fit Check with streaks, weekly challenges with crowns, "style my friend" suggestions, notifications, and live one-to-one chat with online status.
+- **Personalisation.** Themes, wallpaper patterns, colours or your own photo.
+
+## Tech
+
+| Area | Stack |
+|---|---|
+| Frontend | React 18, Vite 5, hand-drawn SVG and pixel icons, installable PWA with a service worker |
+| Android | Capacitor 8, plus a custom native plugin (Java) for ML Kit subject segmentation |
+| Backend | Supabase: Postgres, Auth, Storage and Realtime |
+| Security | Row Level Security on every table, friends-only access checks in SQL, a private storage bucket with signed URLs, email verification by one-time code, and in-app account deletion |
+| Hosting | Netlify (static site) |
+
+Without Supabase settings the app runs in **solo mode** and saves everything on the device in IndexedDB.
+
+## Run it locally
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+To connect your own backend, create a free Supabase project, run `supabase/setup.sql` in its SQL editor, and put the project URL and **publishable** key in `public/config.js`. [SETUP.md](SETUP.md) has the full steps, including the email templates.
+
+## Build
+
+```bash
+npm run build
+```
+
+The `dist/` folder deploys to any static host. For the Android app:
+
+```bash
+npx cap sync android
+```
+
+```bash
+cd android && ./gradlew assembleDebug
+```
+
+## Project layout
+
+```
+src/screens      app windows (Closet, Dress Up, Feed, Messenger, …)
+src/components   Chibi character, hair, costumes, window chrome, dialogs
+src/lib          data layer (Supabase + local), starter wardrobe, stylist, themes
+supabase/        database schema, security policies, email templates
+android/         Capacitor Android project and the native cut-out plugin
+```
