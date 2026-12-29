@@ -1,4 +1,5 @@
 import { useLive } from '../lib/live.js';
+import { earn, questEvent } from '../lib/economy.js';
 // Fit Battles: challenge a friend on a theme, both enter a look, and your friends vote for 24 hours.
 // The database counts the votes, keeps them secret until the end, and stops players voting for themselves.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -63,6 +64,17 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
     setStatus(list ? `${live.length} live · ${toVote} to vote on · ${requests.length} challenge(s) for you` : 'Loading battles…');
   }, [list, live.length, toVote, requests.length, setStatus]);
 
+  // Coins for finished battles you won or drew: the database checks the result and pays each once.
+  useEffect(() => {
+    let paid = [];
+    try { paid = JSON.parse(localStorage.getItem('dresup.battleCoins')) || []; } catch { /* ignore */ }
+    const due = results.filter((b) => b.mySide && b.votesA != null && winner(b) !== (b.mySide === 'a' ? 'b' : 'a') && !paid.includes(b.id));
+    if (!due.length) return;
+    Promise.all(due.map((b) => earn('battle', b.id))).finally(() => {
+      try { localStorage.setItem('dresup.battleCoins', JSON.stringify([...paid, ...due.map((b) => b.id)].slice(-200))); } catch { /* ignore */ }
+    });
+  }, [results.map((b) => b.id).join()]);
+
   // Fame for battles you won (the win itself is counted by the database).
   const claimed = avatar.stats?.battleClaims || [];
   useEffect(() => {
@@ -79,6 +91,7 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
     try {
       await db.voteBattle(b.id, side);
       shutter();
+      if (!b.myVote) { earn('vote', b.id); questEvent('vote'); }
       setList((xs) => xs.map((x) => (x.id === b.id ? { ...x, myVote: side } : x)));
     } catch (e) {
       notify(e.message);

@@ -271,3 +271,117 @@ test("live: listening to someone else's notifications gets nothing", async () =>
   assert.ok(heard, 'the owner should get their notification live');
   assert.equal(spy.got.length, 0, 'the spy must not receive it');
 });
+
+/* ───────── coins, the Mall and rooms ───────── */
+const rpc = async (u, fn, args) => u.client.rpc(fn, args);
+const coins = async (u) => (await rpc(u, 'my_wallet')).data.coins;
+
+test('coins cannot be written directly: not your own, not anyone else\'s', async () => {
+  const { mallory, victim } = users;
+  await rpc(mallory, 'my_wallet');
+  const before = await coins(mallory);
+  await mallory.client.from('wallets').update({ coins: 999999 }).eq('user_id', mallory.id);
+  const ins = await mallory.client.from('wallets').upsert({ user_id: mallory.id, coins: 999999 });
+  assert.ok(ins.error, 'inserting a wallet must be refused');
+  const log = await mallory.client.from('coin_log').insert({ user_id: mallory.id, source: 'walk', amount: 999999 });
+  assert.ok(log.error, 'writing the coin log must be refused');
+  assert.equal(await coins(mallory), before, 'the balance must not change');
+  await mallory.client.from('wallets').update({ coins: 0 }).eq('user_id', victim.id);
+  const { data } = await mallory.client.from('wallets').select('coins').eq('user_id', victim.id);
+  assert.equal(data.length, 0, 'other people\'s wallets are private');
+});
+
+test('the daily bonus pays once a day', async () => {
+  const { mallory } = users;
+  const first = await rpc(mallory, 'claim_daily');
+  assert.equal(first.error, null);
+  assert.equal(first.data.amount, 30);
+  const again = await rpc(mallory, 'claim_daily');
+  assert.ok(again.error, 'a second claim the same day must be refused');
+});
+
+test('earning is capped per day and the amounts are set by the database', async () => {
+  const { mallory } = users;
+  const got = [];
+  for (let i = 0; i < 8; i++) got.push((await rpc(mallory, 'earn', { src: 'walk' })).data.amount);
+  assert.deepEqual(got, [10, 10, 10, 10, 10, 0, 0, 0], 'only 5 paid walks a day');
+  const rush = await rpc(mallory, 'earn', { src: 'rush', score: 100000 });
+  assert.equal(rush.data.amount, 20, 'a huge score is clamped');
+  const fake = await rpc(mallory, 'earn', { src: 'jackpot' });
+  assert.ok(fake.error, 'made-up activities pay nothing');
+  const q1 = await rpc(mallory, 'earn', { src: 'quest', ref: 'walk-carpet' });
+  const q2 = await rpc(mallory, 'earn', { src: 'quest', ref: 'walk-carpet' });
+  assert.equal(q1.data.amount, 25);
+  assert.equal(q2.data.amount, 0, 'the same quest only pays once');
+});
+
+test("you can't earn from someone else's post, or the same post twice", async () => {
+  const { mallory, victim } = users;
+  const { data: vp } = await victim.client.from('posts').insert({ image_path: `${victim.id}/secret.png`, caption: 'mine' }).select().single();
+  const steal = await rpc(mallory, 'earn', { src: 'post', ref: vp.id });
+  assert.ok(steal.error, "someone else's post must not pay you");
+  const { data: mp } = await mallory.client.from('posts').insert({ image_path: `${mallory.id}/x.png`, caption: 'me' }).select().single();
+  const a = await rpc(mallory, 'earn', { src: 'post', ref: mp.id });
+  const b = await rpc(mallory, 'earn', { src: 'post', ref: mp.id });
+  assert.equal(a.data.amount, 5);
+  assert.equal(b.data.amount, 0);
+});
+
+test('battle coins only for a finished battle you won', async () => {
+  const { victim, vfriend } = users;
+  const { data: list } = await victim.client.from('battles').select('id').limit(1);
+  const r = await rpc(victim, 'earn', { src: 'battle', ref: list[0].id });
+  assert.ok(r.error, 'a battle still running must not pay out');
+  const vote = await rpc(vfriend, 'earn', { src: 'vote', ref: list[0].id });
+  assert.ok(vote.error, 'no vote, no vote coins');
+});
+
+test('the Mall charges its own prices and you cannot buy what you cannot afford', async () => {
+  const { mule } = users;
+  const broke = await rpc(mule, 'buy', { item: 'starter-lumiere-pearl-gown' });
+  assert.match(broke.error?.message || '', /Not enough coins/);
+  const own = await mule.client.from('owned').insert({ user_id: mule.id, item_id: 'starter-lumiere-pearl-gown' });
+  assert.ok(own.error, 'items cannot be added to your collection directly');
+  const price = await mule.client.from('shop_items').update({ price: 1 }).eq('id', 'starter-lumiere-pearl-gown');
+  const { data: still } = await mule.client.from('shop_items').select('price').eq('id', 'starter-lumiere-pearl-gown').single();
+  assert.ok(price.error || still.price === 900, 'prices cannot be changed');
+});
+
+test('baseline: buying takes the right coins once, then the room can use it', async () => {
+  const { mallory, vfriend } = users;
+  const before = await coins(mallory);
+  const { data: deal } = await rpc(mallory, 'todays_deal');
+  const cost = deal[0].item_id === 'decor-poster-star' ? deal[0].deal_price : 60;
+  const r = await rpc(mallory, 'buy', { item: 'decor-poster-star' });
+  assert.equal(r.error, null);
+  assert.equal(await coins(mallory), before - cost);
+  const twice = await rpc(mallory, 'buy', { item: 'decor-poster-star' });
+  assert.ok(twice.error, 'buying it again must be refused');
+  const save = await rpc(mallory, 'save_room', { layout: { wall: 'decor-wall-lilac', floor: 'decor-floor-wood', items: [{ id: 'decor-poster-star', x: 50, y: 30 }, { id: 'decor-bed', x: 20, y: 80 }] } });
+  assert.equal(save.error, null);
+  // mallory isn't vfriend's friend, so vfriend can't see mallory's room
+  const { data } = await vfriend.client.from('rooms').select('layout').eq('user_id', mallory.id);
+  assert.equal(data.length, 0, "strangers can't look into your room");
+});
+
+test("a room can't show decor you don't own, or junk", async () => {
+  const { mallory } = users;
+  const r1 = await rpc(mallory, 'save_room', { layout: { wall: 'decor-wall-ankara', items: [] } });
+  assert.match(r1.error?.message || '', /don't own/);
+  const r2 = await rpc(mallory, 'save_room', { layout: { items: [{ id: 'decor-canopy-bed', x: 10, y: 10 }] } });
+  assert.ok(r2.error);
+  const r3 = await rpc(mallory, 'save_room', { layout: { items: Array.from({ length: 41 }, () => ({ id: 'decor-bed', x: 1, y: 1 })) } });
+  assert.ok(r3.error, 'too many things');
+  const r4 = await rpc(mallory, 'save_room', { layout: { items: [{ id: 'decor-bed', x: 500, y: 1 }] } });
+  assert.ok(r4.error, 'off the map');
+  const r5 = await rpc(mallory, 'save_room', { layout: { items: [{ id: 'starter-lumiere-pearl-gown', x: 5, y: 5 }] } });
+  assert.ok(r5.error, 'clothes are not furniture');
+});
+
+test('friends can visit your room', async () => {
+  const { victim, vfriend } = users;
+  const s = await rpc(victim, 'save_room', { layout: { wall: 'decor-wall-cream', floor: 'decor-floor-grey', items: [{ id: 'decor-plant', x: 40, y: 80 }] } });
+  assert.equal(s.error, null);
+  const { data } = await vfriend.client.from('rooms').select('layout').eq('user_id', victim.id);
+  assert.equal(data[0]?.layout.wall, 'decor-wall-cream');
+});

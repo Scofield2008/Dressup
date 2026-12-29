@@ -603,6 +603,339 @@ begin
   end loop;
 end $$;
 
+-- ───────────── coins, the Mall and rooms ─────────────
+-- A small economy. Coins live here, not in your profile, and only change through the functions
+-- below: they decide how much each activity pays, cap it per day, check what they can
+-- (that your post exists, that you really won the battle), look up prices themselves, and take
+-- coins and hand over the item in one step. Nobody can write to these tables directly.
+create table if not exists public.wallets (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  coins int not null default 0 check (coins >= 0),
+  streak int not null default 0,
+  last_daily date,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.coin_log (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  source text not null,
+  ref text,
+  amount int not null,
+  day date not null default (now() at time zone 'utc')::date,
+  created_at timestamptz not null default now()
+);
+create index if not exists coin_log_day_idx on public.coin_log (user_id, day, source);
+-- the same thing (a battle, a post, a quest, a purchase) can only pay out once
+create unique index if not exists coin_log_once on public.coin_log (user_id, source, ref) where ref is not null;
+
+-- what the Mall sells. Prices are generated from the app's catalogue (scripts/shop-sql.mjs).
+create table if not exists public.shop_items (
+  id text primary key,
+  price int not null check (price >= 0),
+  kind text not null check (kind in ('wear', 'decor'))
+);
+create table if not exists public.owned (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  item_id text not null references public.shop_items (id) on delete cascade,
+  paid int not null default 0,
+  bought_at timestamptz not null default now(),
+  primary key (user_id, item_id)
+);
+create table if not exists public.rooms (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  layout jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.wallets enable row level security;
+alter table public.coin_log enable row level security;
+alter table public.shop_items enable row level security;
+alter table public.owned enable row level security;
+alter table public.rooms enable row level security;
+drop policy if exists "own wallet" on public.wallets;
+create policy "own wallet" on public.wallets for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own coin log" on public.coin_log;
+create policy "own coin log" on public.coin_log for select to authenticated using (user_id = auth.uid());
+drop policy if exists "shop readable" on public.shop_items;
+create policy "shop readable" on public.shop_items for select to authenticated using (true);
+-- friends can see what you own (so they can style you in it) and visit your room
+drop policy if exists "owned visible" on public.owned;
+create policy "owned visible" on public.owned for select to authenticated using (public.can_see(user_id));
+drop policy if exists "rooms visible" on public.rooms;
+create policy "rooms visible" on public.rooms for select to authenticated using (public.can_see(user_id));
+
+-- the deal of the day: one paid item, 30% off, the same for everyone, changes at midnight UTC
+create or replace function public.todays_deal()
+returns table (item_id text, price int, deal_price int)
+language sql stable security definer set search_path = ''
+as $$
+  select s.id, s.price, (s.price * 7 / 10)::int
+  from public.shop_items s
+  where s.price > 0
+  order by md5(s.id || (now() at time zone 'utc')::date::text)
+  limit 1;
+$$;
+
+-- your coins, streak, and what you've earned today (per activity)
+create or replace function public.my_wallet()
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  w public.wallets;
+  today date := (now() at time zone 'utc')::date;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  insert into public.wallets (user_id) values (me) on conflict do nothing;
+  select * into w from public.wallets where user_id = me;
+  return jsonb_build_object(
+    'coins', w.coins,
+    'streak', case when w.last_daily >= today - 1 then w.streak else 0 end,
+    'dailyClaimed', w.last_daily = today,
+    'today', coalesce((select jsonb_object_agg(source, n) from (
+       select source, count(*) as n from public.coin_log where user_id = me and day = today and amount > 0 group by source) t), '{}'::jsonb)
+  );
+end $$;
+
+-- the daily bonus: 30 coins, +10 for each day in a row (up to 90), and +50 on every 7th day
+create or replace function public.claim_daily()
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  w public.wallets;
+  today date := (now() at time zone 'utc')::date;
+  st int;
+  amt int;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  insert into public.wallets (user_id) values (me) on conflict do nothing;
+  select * into w from public.wallets where user_id = me for update;
+  if w.last_daily = today then raise exception 'You already got today''s bonus. Come back tomorrow!'; end if;
+  st := case when w.last_daily = today - 1 then w.streak + 1 else 1 end;
+  amt := 20 + 10 * least(st, 7) + case when st % 7 = 0 then 50 else 0 end;
+  update public.wallets set coins = coins + amt, streak = st, last_daily = today, updated_at = now() where user_id = me;
+  insert into public.coin_log (user_id, source, ref, amount) values (me, 'daily', today::text, amt);
+  return jsonb_build_object('amount', amt, 'streak', st, 'coins', w.coins + amt);
+end $$;
+
+-- Coins for doing things. What each pays and how often is decided here, not by the app.
+--   walk      a Red Carpet walk               10        5 a day
+--   rush      a Style Rush round (score 0-100) score/5   3 a day
+--   quest     a daily quest                   25        3 a day, each quest once
+--   post      a post you just made            5 / Fit Check 15 / challenge entry 25   6 a day, each post once
+--   battle    a battle you won (or drew)      60 / 20   each battle once
+--   vote      voting in a friend's battle     3         5 a day, each battle once
+create or replace function public.earn(src text, ref text default null, score int default 0)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  today date := (now() at time zone 'utc')::date;
+  amt int;
+  cap int;
+  done int;
+  p public.posts;
+  b public.battles;
+  a int; bv int;
+  bal int;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  insert into public.wallets (user_id) values (me) on conflict do nothing;
+  perform 1 from public.wallets where user_id = me for update; -- one at a time per person, so caps can't be raced
+
+  if src = 'walk' then
+    amt := 10; cap := 5; ref := null;
+  elsif src = 'rush' then
+    amt := greatest(0, least(coalesce(score, 0), 100)) / 5; cap := 3; ref := null;
+  elsif src = 'quest' then
+    if ref is null or ref !~ '^[a-z0-9-]{1,30}$' then raise exception 'Unknown quest'; end if;
+    ref := today::text || ':' || ref; amt := 25; cap := 3;
+  elsif src = 'post' then
+    select * into p from public.posts where id = ref::uuid and user_id = me;
+    if not found then raise exception 'That post isn''t yours'; end if;
+    if p.created_at < now() - interval '1 hour' then raise exception 'Coins are for new posts'; end if;
+    amt := case when p.challenge is not null then 25 when p.kind = 'check' then 15 else 5 end; cap := 6;
+  elsif src = 'battle' then
+    select * into b from public.battles where id = ref::uuid and me in (challenger, opponent);
+    if not found or b.status <> 'live' or now() < b.ends_at then raise exception 'That battle isn''t over'; end if;
+    select count(*) filter (where side = 'a'), count(*) filter (where side = 'b') into a, bv from public.battle_votes where battle_id = b.id;
+    if a = bv then amt := 20;
+    elsif (a > bv) = (b.challenger = me) then amt := 60;
+    else raise exception 'Only winners get battle coins'; end if;
+    cap := null;
+  elsif src = 'vote' then
+    if not exists (select 1 from public.battle_votes where battle_id = ref::uuid and voter = me) then raise exception 'Vote first'; end if;
+    amt := 3; cap := 5;
+  else
+    raise exception 'Unknown activity';
+  end if;
+
+  if cap is not null then
+    select count(*) into done from public.coin_log where user_id = me and source = src and day = today;
+    if done >= cap then
+      return jsonb_build_object('amount', 0, 'capped', true, 'coins', (select coins from public.wallets where user_id = me));
+    end if;
+  end if;
+  if ref is not null and exists (select 1 from public.coin_log where user_id = me and source = src and coin_log.ref = earn.ref) then
+    return jsonb_build_object('amount', 0, 'already', true, 'coins', (select coins from public.wallets where user_id = me));
+  end if;
+
+  insert into public.coin_log (user_id, source, ref, amount) values (me, src, ref, amt);
+  update public.wallets set coins = coins + amt, updated_at = now() where user_id = me returning coins into bal;
+  return jsonb_build_object('amount', amt, 'coins', bal);
+end $$;
+
+-- Buy something from the Mall. The price comes from shop_items (and today's deal), never the app.
+create or replace function public.buy(item text)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  cost int;
+  deal record;
+  bal int;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  select price into cost from public.shop_items where id = item;
+  if cost is null then raise exception 'That isn''t for sale'; end if;
+  if cost = 0 then raise exception 'That one is free, it''s already yours'; end if;
+  select * into deal from public.todays_deal();
+  if deal.item_id = item then cost := deal.deal_price; end if;
+  insert into public.wallets (user_id) values (me) on conflict do nothing;
+  select coins into bal from public.wallets where user_id = me for update;
+  if exists (select 1 from public.owned where user_id = me and item_id = item) then raise exception 'You already own this'; end if;
+  if bal < cost then raise exception 'Not enough coins yet (% more needed)', cost - bal; end if;
+  update public.wallets set coins = coins - cost, updated_at = now() where user_id = me returning coins into bal;
+  insert into public.owned (user_id, item_id, paid) values (me, item, cost);
+  insert into public.coin_log (user_id, source, ref, amount) values (me, 'buy', item, -cost);
+  return jsonb_build_object('coins', bal, 'paid', cost);
+end $$;
+
+-- Save your room. Only decor you own (or free decor) can go in it, and the layout is size-limited.
+create or replace function public.save_room(layout jsonb)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  ids text[];
+  bad text;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  if jsonb_typeof(layout) <> 'object' or jsonb_typeof(coalesce(layout -> 'items', '[]'::jsonb)) <> 'array' then raise exception 'That room doesn''t look right'; end if;
+  if pg_column_size(layout) > 8000 or jsonb_array_length(coalesce(layout -> 'items', '[]'::jsonb)) > 40 then raise exception 'Too much in one room (40 things max)'; end if;
+  if exists (select 1 from jsonb_array_elements(coalesce(layout -> 'items', '[]'::jsonb)) e
+             where jsonb_typeof(e) <> 'object' or jsonb_typeof(e -> 'id') <> 'string'
+                or jsonb_typeof(e -> 'x') <> 'number' or jsonb_typeof(e -> 'y') <> 'number'
+                or (e ->> 'x')::numeric not between 0 and 100 or (e ->> 'y')::numeric not between 0 and 100) then
+    raise exception 'That room doesn''t look right';
+  end if;
+  ids := array(select e ->> 'id' from jsonb_array_elements(coalesce(layout -> 'items', '[]'::jsonb)) e)
+         || array_remove(array[layout ->> 'wall', layout ->> 'floor'], null);
+  select i into bad from unnest(ids) i
+  where not exists (select 1 from public.shop_items s where s.id = i and s.kind = 'decor'
+                    and (s.price = 0 or exists (select 1 from public.owned o where o.user_id = me and o.item_id = i)))
+  limit 1;
+  if bad is not null then raise exception 'You don''t own %', bad; end if;
+  insert into public.rooms (user_id, layout, updated_at) values (me, layout, now())
+  on conflict (user_id) do update set layout = excluded.layout, updated_at = now();
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['todays_deal()', 'my_wallet()', 'claim_daily()', 'earn(text, text, int)', 'buy(text)', 'save_room(jsonb)'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- shop prices (generated by scripts/shop-sql.mjs: don't edit by hand)
+-- @shop-prices-start
+insert into public.shop_items (id, price, kind) values
+  ('starter-lumiere-pearl-gown', 900, 'wear'),
+  ('starter-lumiere-boucle-jacket', 650, 'wear'),
+  ('starter-lumiere-boucle-mini', 380, 'wear'),
+  ('starter-lumiere-quilted-bag', 520, 'wear'),
+  ('starter-lumiere-ballet-flats', 240, 'wear'),
+  ('starter-lumiere-pearl-choker', 300, 'wear'),
+  ('starter-oyin-gold-agbada', 850, 'wear'),
+  ('starter-oyin-ruby-gele', 420, 'wear'),
+  ('starter-oyin-adire-kaftan', 480, 'wear'),
+  ('starter-oyin-lace-gown', 780, 'wear'),
+  ('starter-oyin-coral-beads', 360, 'wear'),
+  ('starter-oyin-beaded-clutch', 300, 'wear'),
+  ('starter-kiki-holo-puffer', 700, 'wear'),
+  ('starter-kiki-candy-platforms', 450, 'wear'),
+  ('starter-kiki-pixel-tee', 260, 'wear'),
+  ('starter-kiki-vinyl-skirt', 320, 'wear'),
+  ('starter-kiki-cyber-shades', 220, 'wear'),
+  ('starter-kiki-star-clips', 150, 'wear'),
+  ('starter-velour-suit-jacket', 600, 'wear'),
+  ('starter-velour-suit-flares', 360, 'wear'),
+  ('starter-velour-paisley-shirt', 320, 'wear'),
+  ('starter-velour-cream-fur', 950, 'wear'),
+  ('starter-velour-gold-heels', 400, 'wear'),
+  ('starter-draft-biker-jacket', 640, 'wear'),
+  ('starter-draft-studded-boots', 420, 'wear'),
+  ('starter-draft-mohair-cardi', 380, 'wear'),
+  ('starter-draft-tartan-kilt', 300, 'wear'),
+  ('starter-draft-skull-tee', 220, 'wear'),
+  ('starter-draft-heavy-chain', 350, 'wear'),
+  ('decor-wall-lilac', 0, 'decor'),
+  ('decor-wall-cream', 0, 'decor'),
+  ('decor-wall-candy', 120, 'decor'),
+  ('decor-wall-mint', 120, 'decor'),
+  ('decor-wall-hearts', 160, 'decor'),
+  ('decor-wall-stars', 180, 'decor'),
+  ('decor-wall-butterfly', 220, 'decor'),
+  ('decor-wall-checker', 150, 'decor'),
+  ('decor-wall-brick', 160, 'decor'),
+  ('decor-wall-wood', 140, 'decor'),
+  ('decor-wall-clouds', 200, 'decor'),
+  ('decor-wall-ankara', 240, 'decor'),
+  ('decor-floor-wood', 0, 'decor'),
+  ('decor-floor-grey', 0, 'decor'),
+  ('decor-floor-pink', 100, 'decor'),
+  ('decor-floor-checker', 140, 'decor'),
+  ('decor-floor-dark', 120, 'decor'),
+  ('decor-floor-marble', 220, 'decor'),
+  ('decor-bed', 0, 'decor'),
+  ('decor-plant', 0, 'decor'),
+  ('decor-rug', 0, 'decor'),
+  ('decor-fluffy-rug', 140, 'decor'),
+  ('decor-beanbag', 150, 'decor'),
+  ('decor-lamp', 120, 'decor'),
+  ('decor-rack', 260, 'decor'),
+  ('decor-vanity', 320, 'decor'),
+  ('decor-armchair', 240, 'decor'),
+  ('decor-butterfly-chair', 280, 'decor'),
+  ('decor-side-table', 90, 'decor'),
+  ('decor-record-player', 200, 'decor'),
+  ('decor-crt', 240, 'decor'),
+  ('decor-cat-bed', 130, 'decor'),
+  ('decor-monstera', 90, 'decor'),
+  ('decor-shoe-shelf', 220, 'decor'),
+  ('decor-canopy-bed', 480, 'decor'),
+  ('decor-window', 140, 'decor'),
+  ('decor-mirror', 180, 'decor'),
+  ('decor-poster-star', 60, 'decor'),
+  ('decor-poster-heart', 60, 'decor'),
+  ('decor-neon', 300, 'decor'),
+  ('decor-shelf', 110, 'decor'),
+  ('decor-clock', 70, 'decor'),
+  ('decor-frames', 80, 'decor'),
+  ('decor-records', 150, 'decor'),
+  ('decor-fairy-lights', 110, 'decor'),
+  ('decor-disco', 260, 'decor')
+on conflict (id) do update set price = excluded.price, kind = excluded.kind;
+-- @shop-prices-end
+
 -- ───────────── live updates (Supabase Realtime) ─────────────
 -- Inserts and updates reach each listener only if their own access rules let them read the row.
 -- Deletes are sent to every listener with just the row's key, so only tables keyed by a random id

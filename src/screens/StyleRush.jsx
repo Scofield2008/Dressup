@@ -1,5 +1,6 @@
 // Style Rush: a random brief, 45 seconds, build the best fit you can.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { earn, questEvent } from '../lib/economy.js';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 
@@ -106,6 +107,8 @@ export default function StyleRush({ profile, items, onSaveProfile, notify }) {
     const r = scoreFit(fit, brief, Math.max(0, leftRef.current));
     setResult(r);
     setPhase('done');
+    earn('rush', null, r.total);
+    questEvent('rush', { score: r.total });
     const best = Math.max(st.rushBest || 0, r.total);
     try {
       await onSaveProfile({ ...profile, avatar: { ...profile.avatar, stats: { ...st, rushBest: best, rushPlays: (st.rushPlays || 0) + 1 } } });

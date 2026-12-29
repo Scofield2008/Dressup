@@ -26,6 +26,7 @@ import { UpdateBanner, WhatsNew } from './components/Updates.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 import { tap, winOpen, winClose, ding } from './lib/sfx.js';
 import { emitLive, NOTE_TEXT } from './lib/live.js';
+import { COIN, QUEST_COINS, questDay, questEvent, todaysQuests, trackQuest } from './lib/economy.js';
 
 // Screens you don't need the moment the app opens load separately, so the first load is lighter.
 // They're fetched in the background once the app is idle, so they're cached for offline use too.
@@ -48,6 +49,9 @@ const StyleRush = screen(() => import('./screens/StyleRush.jsx'));
 const RedCarpet = screen(() => import('./screens/RedCarpet.jsx'));
 const Battles = screen(() => import('./screens/Battles.jsx'));
 const Collections = screen(() => import('./screens/Collections.jsx'));
+const Daily = screen(() => import('./screens/Daily.jsx'));
+const Mall = screen(() => import('./screens/Mall.jsx'));
+const Room = screen(() => import('./screens/Room.jsx'));
 
 const appById = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
@@ -96,6 +100,11 @@ export default function App() {
   });
   const [openPerson, setOpenPerson] = useState(null);
   const [composeRequest, setComposeRequest] = useState(null);
+  const [wallet, setWallet] = useState(null);
+  const [owned, setOwned] = useState([]);
+  const [roomVisit, setRoomVisit] = useState(null);
+  const [coinPop, setCoinPop] = useState(null);
+  const [dailyAsk, setDailyAsk] = useState(false);
 
   useEffect(() => applyTheme(theme), [theme]);
   const setTheme = useCallback((t) => {
@@ -222,6 +231,63 @@ export default function App() {
     if (!seen) setTimeout(() => setDropShown(drop), 2200);
   }, [profile?.avatar?.setup]);
 
+  // quest: wearing something (checked whenever the outfit changes)
+  const wearKey = wearingIds.join();
+  useEffect(() => {
+    if (!user || !wearingIds.length) return;
+    const all = [...items, ...BUILTINS];
+    questEvent('wear', { wearing: wearingIds.map((id) => all.find((i) => i.id === id)).filter(Boolean) });
+  }, [wearKey]);
+  // coins: load the wallet, and listen for earnings and quest progress from any screen
+  const refreshEconomy = useCallback(async () => {
+    const [w, o] = await Promise.all([db.wallet(), db.owned()]);
+    setWallet(w);
+    setOwned(o);
+    return w;
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    refreshEconomy().then((w) => {
+      let asked = false;
+      try { asked = localStorage.getItem('dresup.dailyAsk') === questDay(); } catch { /* ignore */ }
+      if (!w.dailyClaimed && !asked) setTimeout(() => setDailyAsk(true), 3200);
+    }).catch(() => {});
+  }, [user?.id, refreshEconomy]);
+  useEffect(() => {
+    if (!user) return undefined;
+    const quests = todaysQuests(user.id, { social: isCloud });
+    const onCoins = (e) => {
+      const { coins, amount } = e.detail;
+      setWallet((w) => (w ? { ...w, coins } : w));
+      if (amount > 0) {
+        setCoinPop({ amount, k: Date.now() });
+        db.wallet().then(setWallet).catch(() => {});
+      }
+    };
+    const onQuest = (e) => {
+      for (const q of trackQuest(user.id, quests, e.detail)) notify(`Quest done: ${q.text}! Claim ${QUEST_COINS} ${COIN} in Daily Rewards`);
+    };
+    window.addEventListener('dresup:coins', onCoins);
+    window.addEventListener('dresup:quest', onQuest);
+    return () => { window.removeEventListener('dresup:coins', onCoins); window.removeEventListener('dresup:quest', onQuest); };
+  }, [user?.id]);
+  const dailyShown = dailyAsk && !dropShown && !win && !!profile?.avatar?.setup;
+  const skipDaily = () => {
+    try { localStorage.setItem('dresup.dailyAsk', questDay()); } catch { /* ignore */ }
+    setDailyAsk(false);
+  };
+  useEffect(() => {
+    if (!dailyShown) return undefined;
+    const onKey = (e) => e.key === 'Escape' && skipDaily();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dailyShown]);
+  useEffect(() => {
+    if (!coinPop) return undefined;
+    const t = setTimeout(() => setCoinPop(null), 1800);
+    return () => clearTimeout(t);
+  }, [coinPop]);
+
   const saveProfile = async (next) => {
     const saved = await db.saveProfile(next);
     setProfile({ ...next, ...saved, avatar: { ...next.avatar, ...(saved?.avatar || {}) } });
@@ -247,6 +313,7 @@ export default function App() {
       const o = await db.saveOutfit({ name, itemIds, layout: meta });
       setOutfits((xs) => [o, ...xs]);
       await saveProfile({ ...profile, avatar: { ...profile.avatar, wearing: itemIds } });
+      questEvent('save');
       notify('Fit saved to C:\\My Fits ✦');
     },
     deleteOutfit: async (id) => {
@@ -293,8 +360,8 @@ export default function App() {
   }
 
   const allItems = [...items, ...BUILTINS];
-  const starterNow = visibleStarter(profile.avatar?.unlocked || []);
-  const wearPieces = (pieces) => { setWearingIds(pieces.map((p) => p.id)); setLayout({}); open('dress'); };
+  const starterNow = visibleStarter([...(profile.avatar?.unlocked || []), ...owned]);
+  const wearPieces = (pieces) => { setWearingIds(pieces.map((p) => p.id)); setLayout({}); questEvent('look'); open('dress'); };
   const byId = Object.fromEntries(allItems.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const avatar = profile.avatar;
@@ -334,8 +401,12 @@ export default function App() {
         openPerson={openPerson}
         clearOpenPerson={clearOpenPerson}
         openChat={(person) => { setChatWith(person); open('messenger'); }}
+        onVisitRoom={(person) => { setRoomVisit(person); open('room'); }}
       />
     ),
+    daily: <Daily me={me} wallet={wallet} quests={todaysQuests(user.id, { social: isCloud })} refresh={refreshEconomy} go={open} notify={notify} />,
+    mall: <Mall avatar={avatar} wearing={wearing} wallet={wallet} owned={owned} refresh={refreshEconomy} onWear={actions.wear} go={open} notify={notify} />,
+    room: <Room me={me} avatar={avatar} wearing={wearing} owned={owned} visit={roomVisit} clearVisit={() => setRoomVisit(null)} go={open} notify={notify} setStatus={setStatus} />,
     messenger: (
       <Messenger
         me={me}
@@ -468,6 +539,11 @@ export default function App() {
           )}
         </div>
         <div className="tray">
+          <button className="tray-btn coin-btn" onClick={() => open('daily')} aria-label={`${wallet?.coins ?? 0} coins. Daily Rewards`} title="Daily Rewards">
+            <Icon name="coin" size={18} /><span>{wallet ? wallet.coins : '…'}</span>
+            {wallet && !wallet.dailyClaimed && <i className="coin-ready" />}
+            {coinPop && <em key={coinPop.k} className="coin-pop">+{coinPop.amount}</em>}
+          </button>
           <button className="tray-btn" onClick={() => open('inbox')} aria-label={`Notifications${unread ? `: ${unread} new` : ''}`}>
             <Icon name="chat" size={18} />
             {unread > 0 && <i>{unread > 9 ? '9+' : unread}</i>}
@@ -489,6 +565,19 @@ export default function App() {
               <div className="drop-art">{BUILTINS.filter((b) => b.season === dropShown.id).map((b) => <img key={b.id} src={b.url} alt={b.name} title={b.name} />)}</div>
               <button className="b pink wide" onClick={() => { closeDrop(); open('dress'); }}>Try it on</button>
               <button className="b wide" onClick={closeDrop}>Maybe later</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {dailyShown && (
+        <div className="dlg-backdrop" onClick={skipDaily}>
+          <div className="win dlg" role="dialog" aria-modal="true" aria-label="Daily bonus" onClick={(e) => e.stopPropagation()}>
+            <header className="win-title"><Icon name="coin" size={18} /><span className="win-title-text">Daily bonus!</span><div className="win-ctrls"><button className="win-ctrl close" onClick={skipDaily} aria-label="Close"><Icon name="close" size={14} /></button></div></header>
+            <div className="dlg-body" style={{ display: 'grid', gap: 8, justifyItems: 'center', textAlign: 'center' }}>
+              <Icon name="coin" size={56} />
+              <p>{wallet?.streak ? `Day ${wallet.streak + 1} in a row. Keep the streak going!` : 'Your coins for today are waiting.'}</p>
+              <button className="b pink wide" onClick={() => { skipDaily(); open('daily'); }}>Collect</button>
             </div>
           </div>
         </div>

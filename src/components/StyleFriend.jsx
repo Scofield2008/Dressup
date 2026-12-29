@@ -1,5 +1,6 @@
 // Dress a friend's character using THEIR closet (+ the starter pack), then send it to them.
 import { useState } from 'react';
+import { questEvent } from '../lib/economy.js';
 import Icon from './Icon.jsx';
 import Chibi from './Chibi.jsx';
 import { CATEGORIES } from '../lib/constants.js';
@@ -51,6 +52,7 @@ export default function StyleFriend({ friend, items, onDone, notify }) {
           setBusy(true);
           try {
             await db.sendSuggestion(friend.id, ids, note.trim());
+            questEvent('suggest');
             notify(`Sent to @${friend.username} ✦`);
             onDone();
           } catch (e) {

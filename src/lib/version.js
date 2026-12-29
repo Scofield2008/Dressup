@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.5.0',
+    title: "What's new in DressUp 1.5",
+    items: [
+      ['coin', 'Coins', 'Earn coins every day: a login streak bonus, 3 daily quests, red carpet walks, Style Rush, posts, votes and battle wins.'],
+      ['mall', 'DressUp Mall', 'Five designer boutiques with 29 premium pieces, plus Home & Co. and a new deal of the day every day. Try things on before you buy.'],
+      ['home', 'My Room', 'Decorate your own room with wallpaper, floors and furniture. Your friends can visit it from their Friends list.'],
+    ],
+  },
+  {
     version: '1.4.0',
     title: "What's new in DressUp 1.4",
     items: [

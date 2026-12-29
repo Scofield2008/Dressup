@@ -775,6 +775,41 @@ const CATALOG = [
   ['prairie-dress', 'dresses', 'dress', '#cfe3c0', { pattern: 'floral', c2: '#ffffff', c3: '#f2c94c' }, ['cottagecore', 'soft'], 'prairie dress'],
   ['basket-bag', 'bags', 'tote', '#e8c98a', { pattern: 'tweed', c2: '#c8a060', c3: '#a07840' }, ['cottagecore'], 'straw basket bag'],
 
+  // ── DressUp Mall: designer pieces, bought with coins (our own fictional houses) ──
+  ['lumiere-pearl-gown', 'dresses', 'gown', '#f7f1e6', { pattern: 'satin', c2: '#ffffff', shop: 'lumiere', price: 900 }, ['formal', 'luxe', 'runway'], 'pearl satin gown'],
+  ['lumiere-boucle-jacket', 'outerwear', 'blazer', '#f2e3e8', { pattern: 'tweed', c2: '#1b1b1f', c3: '#ffffff', shop: 'lumiere', price: 650 }, ['luxe', 'formal'], 'bouclé jacket'],
+  ['lumiere-boucle-mini', 'bottoms', 'skirt', '#f2e3e8', { pattern: 'tweed', c2: '#1b1b1f', c3: '#ffffff', shop: 'lumiere', price: 380 }, ['luxe', 'soft'], 'bouclé mini skirt'],
+  ['lumiere-quilted-bag', 'bags', 'chainbag', '#1b1b1f', { pattern: 'quilted', c2: '#3a3a44', shop: 'lumiere', price: 520 }, ['luxe', 'going out'], 'quilted chain bag'],
+  ['lumiere-ballet-flats', 'shoes', 'maryjanes', '#f7f1e6', { shop: 'lumiere', price: 240 }, ['luxe', 'coquette'], 'satin ballet flats'],
+  ['lumiere-pearl-choker', 'jewelry', 'choker', '#fffaf0', { c2: '#e9c46a', shop: 'lumiere', price: 300 }, ['luxe', 'formal'], 'pearl choker'],
+
+  ['oyin-gold-agbada', 'outerwear', 'agbada', '#d6b04a', { pattern: 'asooke', c2: '#7a1f3d', c3: '#fff1b0', shop: 'oyin', price: 850 }, ['afro drip', 'formal', 'luxe'], 'gold aso-oke agbada'],
+  ['oyin-ruby-gele', 'accessories', 'gele', '#b5122c', { pattern: 'sequin', c2: '#ffb3c0', shop: 'oyin', price: 420 }, ['afro drip', 'formal'], 'ruby sequin gele'],
+  ['oyin-adire-kaftan', 'tops', 'kaftan', '#1d3f8f', { pattern: 'adire', c2: '#8fb6ff', shop: 'oyin', price: 480 }, ['afro drip', 'luxe'], 'adire silk kaftan'],
+  ['oyin-lace-gown', 'dresses', 'gown', '#f2c94c', { pattern: 'lace', c2: '#fff1b0', shop: 'oyin', price: 780 }, ['afro drip', 'formal', 'runway'], 'gold lace gown'],
+  ['oyin-coral-beads', 'accessories', 'pearls', '#e0622c', { shop: 'oyin', price: 360 }, ['afro drip', 'formal'], 'coral beads'],
+  ['oyin-beaded-clutch', 'bags', 'baguette', '#e9c46a', { pattern: 'sequin', c2: '#fff1b0', shop: 'oyin', price: 300 }, ['afro drip', 'going out'], 'beaded clutch'],
+
+  ['kiki-holo-puffer', 'outerwear', 'puffer', '#c9b6ff', { pattern: 'metallic', c2: '#aeefff', shop: 'kiki', price: 700 }, ['y2k', 'street'], 'holographic puffer'],
+  ['kiki-candy-platforms', 'shoes', 'platform', '#ff8fbf', { shop: 'kiki', price: 450 }, ['y2k', 'going out'], 'candy platform boots'],
+  ['kiki-pixel-tee', 'tops', 'crop', '#ff5c93', { pattern: 'pixel', c2: '#5fe0ff', shop: 'kiki', price: 260 }, ['y2k', 'street'], 'pixel crop tee'],
+  ['kiki-vinyl-skirt', 'bottoms', 'pleated', '#8a6cf0', { pattern: 'satin', c2: '#c9b6ff', shop: 'kiki', price: 320 }, ['y2k', 'going out'], 'vinyl pleated skirt'],
+  ['kiki-cyber-shades', 'accessories', 'glasses', '#5fe0ff', { shop: 'kiki', price: 220 }, ['y2k', 'street'], 'cyber shades'],
+  ['kiki-star-clips', 'accessories', 'clips', '#f2d64b', { shop: 'kiki', price: 150 }, ['y2k', 'soft'], 'star hair clips'],
+
+  ['velour-suit-jacket', 'outerwear', 'blazer', '#7a1f3d', { pattern: 'velour', c2: '#a8325a', shop: 'velour', price: 600 }, ['vintage', 'luxe', 'going out'], 'wine velvet jacket'],
+  ['velour-suit-flares', 'bottoms', 'flares', '#7a1f3d', { pattern: 'velour', c2: '#a8325a', shop: 'velour', price: 360 }, ['vintage', 'luxe'], 'wine velvet flares'],
+  ['velour-paisley-shirt', 'tops', 'shirt', '#e9c46a', { pattern: 'paisley', c2: '#7a1f3d', c3: '#f5f0e6', shop: 'velour', price: 320 }, ['vintage', 'going out'], 'paisley silk shirt'],
+  ['velour-cream-fur', 'outerwear', 'coat', '#f5f0e6', { pattern: 'velour', c2: '#ffffff', shop: 'velour', price: 950 }, ['luxe', 'vintage', 'runway'], 'cream faux fur coat'],
+  ['velour-gold-heels', 'shoes', 'heels', '#e9c46a', { pattern: 'metallic', c2: '#fff1b0', shop: 'velour', price: 400 }, ['luxe', 'going out'], 'gold disco heels'],
+
+  ['draft-biker-jacket', 'outerwear', 'jacket', '#1b1b1f', { graphic: 'patches', c2: '#d23a3a', shop: 'draft', price: 640 }, ['grunge', 'street'], 'distressed biker jacket'],
+  ['draft-studded-boots', 'shoes', 'boots', '#1b1b1f', { shop: 'draft', price: 420 }, ['grunge', 'emo'], 'studded combat boots'],
+  ['draft-mohair-cardi', 'outerwear', 'cardi', '#4f7a4a', { pattern: 'cable', shop: 'draft', price: 380 }, ['grunge', 'indie', 'cozy'], 'mohair cardigan'],
+  ['draft-tartan-kilt', 'bottoms', 'pleated', '#2f6b45', { pattern: 'plaid', c2: '#1b1b1f', c3: '#f2d64b', shop: 'draft', price: 300 }, ['grunge', 'emo'], 'tartan kilt'],
+  ['draft-skull-tee', 'tops', 'tee', '#f5f5f2', { graphic: 'skull', c2: '#1b1b1f', shop: 'draft', price: 220 }, ['grunge', 'street'], 'bleached skull tee'],
+  ['draft-heavy-chain', 'jewelry', 'cuban', '#c9ced8', { shop: 'draft', price: 350 }, ['grunge', 'street'], 'heavy silver chain'],
+
   // ── costumes (original designs) ──
   ['star-captain', 'costumes', 'costume', '#2f5fd0', { costume: { type: 'hero', c1: '#2f5fd0', c2: '#d23a3a', c3: '#d23a3a', emblem: 'star' } }, ['costume', 'hero'], 'Star Captain'],
   ['night-watch', 'costumes', 'costume', '#2b2b33', { costume: { type: 'hero', c1: '#2b2b33', c2: '#f2d64b', c3: '#1b1b1f', emblem: 'moon', mask: true } }, ['costume', 'hero'], 'Night Watch'],
@@ -817,6 +852,8 @@ export const BUILTINS = CATALOG.map(([id, category, shape, color, spec, tags, la
   draw: spec.costume ? null : { shape, color, ...spec },
   season: spec.season || null,
   rare: spec.rare || null, // 'rare' | 'legendary' → only from the Mystery Box
+  shop: spec.shop || null, // a Mall boutique: only yours once you've bought it
+  price: spec.price || 0,
   url: url({ shape, color, ...spec }),
   createdAt: 0,
 }));
@@ -829,12 +866,13 @@ export function variantUrl(item, { color, pattern, c2, c3 }) {
 }
 
 // Starter pieces you can pick right now (seasonal drop pieces only show during their window).
-// Rare pieces only show once you've unlocked them from the Mystery Box.
+// Rare pieces only show once you've unlocked them from the Mystery Box, Mall pieces once you've bought them.
 export function visibleStarter(unlocked = [], d = new Date()) {
   const live = new Set(activeDrops(d).map((x) => x.id));
   const mine = new Set(unlocked);
-  return BUILTINS.filter((b) => (!b.season || live.has(b.season)) && (!b.rare || mine.has(b.id)));
+  return BUILTINS.filter((b) => (!b.season || live.has(b.season)) && ((!b.rare && !b.shop) || mine.has(b.id)));
 }
+export const SHOP_WEAR = () => BUILTINS.filter((b) => b.shop);
 export const RARE_POOL = () => BUILTINS.filter((b) => b.rare);
 
 export const isBuiltin = (id) => typeof id === 'string' && id.startsWith('starter-');

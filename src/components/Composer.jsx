@@ -1,5 +1,6 @@
 // "New Post" window: share a fit to the feed, or post today's Fit Check.
 import { useEffect, useRef, useState } from 'react';
+import { earn, questEvent } from '../lib/economy.js';
 import Icon from './Icon.jsx';
 import { Window } from './Win.jsx';
 import { db, todayKey } from '../lib/db.js';
@@ -43,6 +44,8 @@ export default function Composer({ initialBlob = null, initialKind = 'fit', item
       const img = await resize(blob, 1080, 'image/jpeg');
       const p = await db.createPost({ blob: img, caption: caption.trim(), kind, itemIds, checkDate: todayKey(), challenge: kind === 'fit' ? challenge : null });
       onPosted(p);
+      earn('post', p.id);
+      questEvent('post');
       notify(kind === 'check' ? 'Fit Check posted! Streak +1' : challenge ? 'You entered the challenge 👑' : 'Posted to the feed ✦');
       onClose();
     } catch (e) {

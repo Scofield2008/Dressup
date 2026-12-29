@@ -130,6 +130,15 @@ const local = {
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((r) => localPost(r, me));
   },
+  // ── coins, the Mall and rooms (offline copy of the database rules, for this device only) ──
+  async wallet() { return localEconomy.wallet(); },
+  async claimDaily() { return localEconomy.claimDaily(); },
+  async earn(src, ref, score) { return localEconomy.earn(src, ref, score); },
+  async buy(item) { return localEconomy.buy(item); },
+  async todaysDeal() { return localEconomy.deal(); },
+  async owned() { return localEconomy.state().owned; },
+  async room() { return localEconomy.state().room || null; },
+  async saveRoom(layout) { localEconomy.saveRoom(layout); },
   async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
     if (kind === 'check') {
       const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
@@ -290,6 +299,76 @@ async function myId() {
   if (!data.session) throw new Error('Please log in again.');
   return data.session.user.id;
 }
+
+// Offline mode keeps coins on this device, following the same amounts and caps as the database.
+const localEconomy = (() => {
+  const KEY = 'dresup.local.economy';
+  const day = () => new Date().toISOString().slice(0, 10);
+  const state = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const save = (st) => localStorage.setItem(KEY, JSON.stringify(st));
+  const base = (st) => ({ coins: 0, streak: 0, lastDaily: null, log: [], owned: [], ...st });
+  const prices = async () => {
+    const [{ BUILTINS }, { DECOR }] = await Promise.all([import('./builtins.js'), import('./decor.jsx')]);
+    return Object.fromEntries([...BUILTINS.filter((b) => b.shop).map((b) => [b.id, b.price]), ...DECOR.map((d) => [d.id, d.price])]);
+  };
+  const dealOf = (p) => {
+    const ids = Object.keys(p).filter((id) => p[id] > 0).sort();
+    if (!ids.length) return null;
+    let h = 0;
+    for (const c of day()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const id = ids[h % ids.length];
+    return { item_id: id, price: p[id], deal_price: Math.floor((p[id] * 7) / 10) };
+  };
+  const RULES = { walk: [10, 5], rush: [0, 3], quest: [25, 3], post: [5, 6], vote: [3, 5], battle: [60, null] };
+  return {
+    state: () => base(state()),
+    wallet() {
+      const st = base(state());
+      const t = day();
+      const yest = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      const today = {};
+      for (const l of st.log) if (l.day === t && l.amount > 0) today[l.source] = (today[l.source] || 0) + 1;
+      return { coins: st.coins, streak: st.lastDaily === t || st.lastDaily === yest ? st.streak : 0, dailyClaimed: st.lastDaily === t, today };
+    },
+    claimDaily() {
+      const st = base(state());
+      const t = day();
+      if (st.lastDaily === t) throw new Error("You already got today's bonus. Come back tomorrow!");
+      const yest = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      const streak = st.lastDaily === yest ? st.streak + 1 : 1;
+      const amount = 20 + 10 * Math.min(streak, 7) + (streak % 7 === 0 ? 50 : 0);
+      save({ ...st, coins: st.coins + amount, streak, lastDaily: t, log: [...st.log, { source: 'daily', day: t, amount }].slice(-300) });
+      return { amount, streak, coins: st.coins + amount };
+    },
+    earn(src, ref, score) {
+      const st = base(state());
+      const rule = RULES[src];
+      if (!rule) throw new Error('Unknown activity');
+      const t = day();
+      const r = src === 'quest' ? `${t}:${ref}` : ref;
+      const amount = src === 'rush' ? Math.floor(Math.max(0, Math.min(score || 0, 100)) / 5) : rule[0];
+      const n = st.log.filter((l) => l.source === src && l.day === t).length;
+      if ((rule[1] != null && n >= rule[1]) || (r && st.log.some((l) => l.source === src && l.ref === r))) return { amount: 0, coins: st.coins };
+      save({ ...st, coins: st.coins + amount, log: [...st.log, { source: src, ref: r, day: t, amount }].slice(-300) });
+      return { amount, coins: st.coins + amount };
+    },
+    async deal() { return dealOf(await prices()); },
+    async buy(item) {
+      const p = await prices();
+      let cost = p[item];
+      if (cost == null) throw new Error("That isn't for sale");
+      if (cost === 0) throw new Error("That one is free, it's already yours");
+      const d = dealOf(p);
+      if (d?.item_id === item) cost = d.deal_price;
+      const st = base(state());
+      if (st.owned.includes(item)) throw new Error('You already own this');
+      if (st.coins < cost) throw new Error(`Not enough coins yet (${cost - st.coins} more needed)`);
+      save({ ...st, coins: st.coins - cost, owned: [...st.owned, item] });
+      return { coins: st.coins - cost, paid: cost };
+    },
+    saveRoom(layout) { save({ ...base(state()), room: layout }); },
+  };
+})();
 
 const cloud = {
   async getUser() {
@@ -652,6 +731,21 @@ const cloud = {
     if (challenge) q = q.eq('challenge', challenge);
     return withUrls(check(await q).map((r) => fromPostRow(r, uid)));
   },
+  // ── coins, the Mall and rooms (rules live in the database) ──
+  async wallet() { return check(await supabase.rpc('my_wallet')); },
+  async claimDaily() { return check(await supabase.rpc('claim_daily')); },
+  async earn(src, ref = null, score = 0) { return check(await supabase.rpc('earn', { src, ref, score })); },
+  async buy(item) { return check(await supabase.rpc('buy', { item })); },
+  async todaysDeal() { return (check(await supabase.rpc('todays_deal')) || [])[0] || null; },
+  async owned(userId) {
+    const uid = userId || (await myId());
+    return check(await supabase.from('owned').select('item_id').eq('user_id', uid)).map((r) => r.item_id);
+  },
+  async room(userId) {
+    const uid = userId || (await myId());
+    return check(await supabase.from('rooms').select('layout').eq('user_id', uid).maybeSingle())?.layout || null;
+  },
+  async saveRoom(layout) { check(await supabase.rpc('save_room', { layout })); },
   async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
     const uid = await myId();
     const ext = blob.type === 'image/png' ? 'png' : 'jpg';
