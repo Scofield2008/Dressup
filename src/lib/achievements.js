@@ -16,6 +16,7 @@ function bestStreak(dates) {
 export const ACHIEVEMENTS = [
   { id: 'red-carpet', icon: 'carpet', name: 'Red Carpet Debut', desc: 'Walk the red carpet', test: (c) => c.walks >= 1 },
   { id: 'cover-star', icon: 'star', name: 'Cover Star', desc: 'Post a magazine cover', test: (c) => c.covers >= 1 },
+  { id: 'battle-win', icon: 'vs', name: 'Undefeated?', desc: 'Win a fit battle', test: (c) => c.battleWins >= 1 },
   { id: 'a-list', icon: 'crown', name: 'A-List', desc: 'Reach 400 fame on the red carpet', test: (c) => c.fame >= 400 },
   { id: 'first-snap', icon: 'camera', name: 'First Snap', desc: 'Add your first piece', test: (c) => c.items >= 1 },
   { id: 'closet-10', icon: 'closet', name: 'Closet Builder', desc: '10 pieces in your closet', test: (c) => c.items >= 10 },
@@ -55,5 +56,6 @@ export function achievementContext({ items, outfits, checkDates = [], avatar = {
     walks: st.walks || 0,
     covers: st.covers || 0,
     fame: st.fame || 0,
+    battleWins: (st.battleClaims || []).length,
   };
 }

@@ -126,3 +126,89 @@ test("a mutual friend's name still shows on comments", async () => {
   const { data } = await vfriend.client.from('comments').select('body, author:profiles!comments_user_id_fkey(username)').eq('post_id', post.id);
   assert.equal(data[0]?.author?.username, vfriend2.username);
 });
+
+// ── fit battles ──
+const PNG = () => new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))], { type: 'image/png' });
+async function entry(u) {
+  const path = `${u.id}/battles/${crypto.randomUUID()}.png`;
+  const r = await u.client.storage.from('closet').upload(path, PNG(), { contentType: 'image/png' });
+  if (r.error) throw r.error;
+  return path;
+}
+const battle = {};
+
+test('a stranger cannot challenge you to a battle', async () => {
+  const { mallory, victim } = users;
+  const r = await mallory.client.rpc('start_battle', { opp: victim.id, theme: 'Owambe guest', img: await entry(mallory) });
+  assert.ok(r.error);
+});
+
+test("a battle entry cannot be someone else's private photo", async () => {
+  const { vfriend, victim } = users;
+  const stolen = await vfriend.client.rpc('start_battle', { opp: victim.id, theme: 'Owambe guest', img: `${victim.id}/secret.png` });
+  assert.ok(stolen.error, 'pointing at the victim photo must fail');
+  const missing = await vfriend.client.rpc('start_battle', { opp: victim.id, theme: 'Owambe guest', img: `${vfriend.id}/battles/${crypto.randomUUID()}.png` });
+  assert.ok(missing.error, 'a picture that was never uploaded must fail');
+});
+
+test('battles cannot be written directly, skipping the rules', async () => {
+  const { vfriend, victim } = users;
+  const r = await vfriend.client.from('battles').insert({ challenger: vfriend.id, opponent: victim.id, theme: 'x', challenger_image: 'x', status: 'live', ends_at: new Date().toISOString() });
+  assert.ok(r.error);
+});
+
+test('baseline: friends can start and answer a battle', async () => {
+  const { victim, vfriend } = users;
+  const s = await victim.client.rpc('start_battle', { opp: vfriend.id, theme: 'Owambe guest', img: await entry(victim) });
+  assert.ifError(s.error);
+  battle.id = s.data;
+  const a = await vfriend.client.rpc('answer_battle', { bid: battle.id, img: await entry(vfriend) });
+  assert.ifError(a.error);
+  const { data } = await victim.client.from('battles').select('status, opponent_image').eq('id', battle.id).single();
+  assert.equal(data.status, 'live');
+  battle.opponentImage = data.opponent_image;
+});
+
+test('a live battle cannot be edited to end early or change entries', async () => {
+  const { victim } = users;
+  await victim.client.from('battles').update({ ends_at: new Date(0).toISOString(), opponent_image: `${victim.id}/secret.png` }).eq('id', battle.id);
+  const { data } = await victim.client.from('battles').select('ends_at, opponent_image').eq('id', battle.id).single();
+  assert.ok(new Date(data.ends_at) > new Date());
+  assert.equal(data.opponent_image, battle.opponentImage);
+});
+
+test("a stranger cannot see, open the pictures of, or vote in a friends' battle", async () => {
+  const { mallory } = users;
+  const { data } = await mallory.client.from('battles').select('id').eq('id', battle.id);
+  assert.equal(data.length, 0);
+  const s = await mallory.client.storage.from('closet').createSignedUrl(battle.opponentImage, 60);
+  assert.ok(s.error);
+  const v = await mallory.client.rpc('vote_battle', { bid: battle.id, pick: 'a' });
+  assert.ok(v.error);
+});
+
+test('players cannot vote in their own battle', async () => {
+  const r = await users.vfriend.client.rpc('vote_battle', { bid: battle.id, pick: 'b' });
+  assert.ok(r.error);
+});
+
+test('one vote per person, secret until the battle ends', async () => {
+  const { vfriend2, victim } = users;
+  assert.ifError((await vfriend2.client.rpc('vote_battle', { bid: battle.id, pick: 'a' })).error);
+  assert.ifError((await vfriend2.client.rpc('vote_battle', { bid: battle.id, pick: 'b' })).error); // changes the vote, doesn't add one
+  const mine = await vfriend2.client.rpc('battle_tallies', { ids: [battle.id] });
+  assert.equal(mine.data[0].my_vote, 'b');
+  assert.equal(mine.data[0].votes_a, null, 'totals stay hidden while voting is open');
+  const peek = await victim.client.from('battle_votes').select('voter, side').eq('battle_id', battle.id);
+  assert.equal(peek.data.length, 0, 'a player cannot see who voted for whom');
+});
+
+test("a voter sees both entries, but still none of the other player's private photos", async () => {
+  const { vfriend2, vfriend } = users;
+  const ok = await vfriend2.client.storage.from('closet').createSignedUrl(battle.opponentImage, 60);
+  assert.ifError(ok.error);
+  const up = await vfriend.client.storage.from('closet').upload(`${vfriend.id}/private.png`, PNG(), { contentType: 'image/png' });
+  assert.ifError(up.error);
+  const no = await vfriend2.client.storage.from('closet').createSignedUrl(`${vfriend.id}/private.png`, 60);
+  assert.ok(no.error);
+});

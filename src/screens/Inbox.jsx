@@ -11,6 +11,8 @@ function text(n) {
     case 'comment': return <>{who} commented: “{n.body}”</>;
     case 'friend_request': return <>{who} sent you a friend request</>;
     case 'friend_accept': return <>{who} accepted your friend request ✦</>;
+    case 'battle': return <>{who} challenged you to a fit battle: “{n.body}”</>;
+    case 'battle_live': return <>{who} accepted your fit battle “{n.body}”. Voting is open!</>;
     case 'styled': return <>{who} styled a fit for you{n.body ? `: “${n.body}”` : ''}</>;
     default: return who;
   }
@@ -59,6 +61,7 @@ export default function Inbox({ me, allItems, go, onWear, onSaveFit, onRead, not
       <Chibi avatar={n.actor?.avatar} size={36} crop="head" still />
       <p>{text(n)}<small>{timeAgo(n.createdAt)}</small></p>
       {n.kind === 'styled' && <button className="b sm pink" onClick={() => setOpen(n)}>View</button>}
+      {(n.kind === 'battle' || n.kind === 'battle_live') && <button className="b sm pink" onClick={() => go('battle')}>Open</button>}
       {n.kind === 'friend_request' && <button className="b sm go" onClick={() => go('friends')}>Open</button>}
       {(n.kind === 'reaction' || n.kind === 'comment') && <button className="b sm" onClick={() => go('feed')}>See</button>}
     </div>

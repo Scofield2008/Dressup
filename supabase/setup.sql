@@ -410,6 +410,199 @@ create trigger limit_requests before insert on public.friendships for each row e
 -- Photos only: images up to 10 MB.
 update storage.buckets set file_size_limit = 10485760, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'] where id = 'closet';
 
+-- ───────────── fit battles ─────────────
+-- Two friends each enter a look for a theme; their friends vote for 24 hours.
+-- Every write goes through the functions below. Votes are secret: you only ever see your own,
+-- and the totals appear once the battle has ended.
+create table if not exists public.battles (
+  id uuid primary key default gen_random_uuid(),
+  challenger uuid not null references public.profiles (id) on delete cascade,
+  opponent uuid not null references public.profiles (id) on delete cascade,
+  theme text not null check (char_length(theme) between 1 and 60),
+  challenger_image text not null,
+  opponent_image text,
+  status text not null default 'pending' check (status in ('pending', 'live', 'declined')),
+  created_at timestamptz not null default now(),
+  ends_at timestamptz,
+  check (challenger <> opponent)
+);
+create index if not exists battles_challenger_idx on public.battles (challenger, created_at desc);
+create index if not exists battles_opponent_idx on public.battles (opponent, created_at desc);
+
+create table if not exists public.battle_votes (
+  battle_id uuid not null references public.battles (id) on delete cascade,
+  voter uuid not null references public.profiles (id) on delete cascade,
+  side text not null check (side in ('a', 'b')),
+  created_at timestamptz not null default now(),
+  primary key (battle_id, voter)
+);
+create index if not exists battle_votes_voter_idx on public.battle_votes (voter);
+
+alter table public.battles enable row level security;
+alter table public.battle_votes enable row level security;
+revoke insert, update, delete on public.battles from anon, authenticated;
+revoke insert, update, delete on public.battle_votes from anon, authenticated;
+
+-- A waiting or declined battle is seen by the two players only. A live one also by friends of either.
+create or replace function public.can_see_battle(bid uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.battles b
+    where b.id = bid
+      and (auth.uid() in (b.challenger, b.opponent)
+           or (b.status = 'live' and (public.can_see(b.challenger) or public.can_see(b.opponent))))
+  );
+$$;
+
+drop policy if exists "battles visible" on public.battles;
+create policy "battles visible" on public.battles for select to authenticated using (public.can_see_battle(id));
+drop policy if exists "battle votes mine" on public.battle_votes;
+create policy "battle votes mine" on public.battle_votes for select to authenticated using (voter = auth.uid());
+
+-- An entry must be a picture the player uploaded into their own battles folder.
+-- Otherwise someone could point a battle at a stranger's private photo and expose it.
+create or replace function public.own_battle_image(img text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select auth.uid() is not null
+     and img ~ ('^' || auth.uid()::text || '/battles/[0-9a-f-]{36}\.(png|jpg)$')
+     and exists (select 1 from storage.objects o where o.bucket_id = 'closet' and o.name = img);
+$$;
+
+alter table public.notifications add column if not exists battle_id uuid references public.battles (id) on delete cascade;
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check
+  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live'));
+
+create or replace function public.start_battle(opp uuid, theme text, img text)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  bid uuid;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  if not public.are_friends(me, opp) then raise exception 'You can only battle your friends'; end if;
+  if char_length(coalesce(theme, '')) not between 1 and 60 then raise exception 'Pick a theme'; end if;
+  if not public.own_battle_image(img) then raise exception 'That entry picture is not yours'; end if;
+  if (select count(*) from public.battles where challenger = me and status = 'pending') >= 5 then
+    raise exception 'You have 5 battles waiting already. Wait for some answers first.';
+  end if;
+  if exists (select 1 from public.battles where status = 'pending'
+             and ((challenger = me and opponent = opp) or (challenger = opp and opponent = me))) then
+    raise exception 'You already have a battle waiting with them';
+  end if;
+  insert into public.battles (challenger, opponent, theme, challenger_image) values (me, opp, theme, img) returning id into bid;
+  insert into public.notifications (user_id, actor_id, kind, battle_id, body) values (opp, me, 'battle', bid, theme);
+  return bid;
+end $$;
+
+create or replace function public.answer_battle(bid uuid, img text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  b public.battles;
+begin
+  select * into b from public.battles where id = bid for update;
+  if b.id is null or b.opponent is distinct from auth.uid() then raise exception 'Battle not found'; end if;
+  if b.status <> 'pending' then raise exception 'This battle was already answered'; end if;
+  if not public.own_battle_image(img) then raise exception 'That entry picture is not yours'; end if;
+  update public.battles set opponent_image = img, status = 'live', ends_at = now() + interval '24 hours' where id = bid;
+  insert into public.notifications (user_id, actor_id, kind, battle_id, body) values (b.challenger, b.opponent, 'battle_live', bid, b.theme);
+end $$;
+
+-- The opponent can decline a waiting battle; the challenger can take it back.
+create or replace function public.drop_battle(bid uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  b public.battles;
+begin
+  select * into b from public.battles where id = bid for update;
+  if b.id is null or auth.uid() not in (b.challenger, b.opponent) then raise exception 'Battle not found'; end if;
+  if b.status <> 'pending' then raise exception 'Only a waiting battle can be dropped'; end if;
+  if auth.uid() = b.challenger then
+    delete from public.battles where id = bid;
+  else
+    update public.battles set status = 'declined' where id = bid;
+  end if;
+end $$;
+
+-- Vote, or change your vote, while the battle is live. Players can't vote in their own battle.
+create or replace function public.vote_battle(bid uuid, pick text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  b public.battles;
+begin
+  select * into b from public.battles where id = bid;
+  if b.id is null or not public.can_see_battle(bid) then raise exception 'Battle not found'; end if;
+  if auth.uid() in (b.challenger, b.opponent) then raise exception 'You cannot vote in your own battle'; end if;
+  if b.status <> 'live' or now() >= b.ends_at then raise exception 'Voting has closed'; end if;
+  if pick not in ('a', 'b') then raise exception 'Pick a side'; end if;
+  insert into public.battle_votes (battle_id, voter, side) values (bid, auth.uid(), pick)
+    on conflict (battle_id, voter) do update set side = excluded.side, created_at = now();
+end $$;
+
+-- Your own vote, and the totals once voting has closed (null until then).
+create or replace function public.battle_tallies(ids uuid[])
+returns table (battle_id uuid, votes_a int, votes_b int, my_vote text)
+language sql stable security definer set search_path = ''
+as $$
+  select b.id,
+         case when b.status = 'live' and now() >= b.ends_at then (select count(*)::int from public.battle_votes v where v.battle_id = b.id and v.side = 'a') end,
+         case when b.status = 'live' and now() >= b.ends_at then (select count(*)::int from public.battle_votes v where v.battle_id = b.id and v.side = 'b') end,
+         (select v.side from public.battle_votes v where v.battle_id = b.id and v.voter = auth.uid())
+  from public.battles b
+  where b.id = any (ids[1:100]) and public.can_see_battle(b.id);
+$$;
+
+-- Your win / loss / draw record, counted by the database, so it can't be faked.
+create or replace function public.my_battle_record()
+returns table (wins int, losses int, draws int)
+language sql stable security definer set search_path = ''
+as $$
+  with done as (
+    select b.challenger = auth.uid() as mine_a,
+           (select count(*) from public.battle_votes v where v.battle_id = b.id and v.side = 'a') as a,
+           (select count(*) from public.battle_votes v where v.battle_id = b.id and v.side = 'b') as b
+    from public.battles b
+    where b.status = 'live' and now() >= b.ends_at and auth.uid() in (b.challenger, b.opponent)
+  )
+  select count(*) filter (where (mine_a and a > b) or (not mine_a and b > a))::int,
+         count(*) filter (where (mine_a and a < b) or (not mine_a and b < a))::int,
+         count(*) filter (where a = b)::int
+  from done;
+$$;
+
+-- Entry pictures are visible to whoever can see the battle.
+create or replace function public.battle_image_visible(img text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.battles b where img in (b.challenger_image, b.opponent_image) and public.can_see_battle(b.id));
+$$;
+drop policy if exists "battle pictures visible" on storage.objects;
+create policy "battle pictures visible" on storage.objects for select to authenticated
+  using (bucket_id = 'closet' and (storage.foldername(name))[2] = 'battles' and public.battle_image_visible(name));
+
+do $$
+declare f text;
+begin
+  foreach f in array array['can_see_battle(uuid)', 'own_battle_image(text)', 'start_battle(uuid, text, text)', 'answer_battle(uuid, text)',
+                           'drop_battle(uuid)', 'vote_battle(uuid, text)', 'battle_tallies(uuid[])', 'my_battle_record()', 'battle_image_visible(text)'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
 -- ───────────── delete my account ─────────────
 -- Removes the login and (via cascades) profile, closet, fits, posts, comments, reactions, friendships.
 -- The app deletes your photo files first.

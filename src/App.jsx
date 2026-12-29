@@ -27,6 +27,7 @@ import Boot from './screens/Boot.jsx';
 import MysteryBox from './screens/MysteryBox.jsx';
 import StyleRush from './screens/StyleRush.jsx';
 import RedCarpet from './screens/RedCarpet.jsx';
+import Battles from './screens/Battles.jsx';
 import Collections from './screens/Collections.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 
@@ -311,6 +312,7 @@ export default function App() {
         clearCompose={clearCompose}
       />
     ),
+    battle: <Battles me={me} profile={profile} avatar={avatar} wearing={wearing} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} go={open} />,
     carpet: (
       <RedCarpet
         profile={profile}
