@@ -9,7 +9,9 @@ export const supabase = isCloud ? createClient(cfg.SUPABASE_URL.trim(), cfg.SUPA
 
 const BUCKET = 'closet';
 const uuid = () =>
-  crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  crypto.randomUUID
+    ? crypto.randomUUID()
+    : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
 
 export const REACTIONS = ['fire', 'check', 'ate', 'crown', 'love'];
 const emptyReactions = () => Object.fromEntries(REACTIONS.map((r) => [r, { count: 0, mine: false }]));
@@ -167,6 +169,20 @@ const local = {
     const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
     return all.filter((p) => p.kind === 'check').map((p) => p.checkDate);
   },
+  async listBattles() {
+    return [];
+  },
+  async battleRecord() {
+    return { wins: 0, losses: 0, draws: 0 };
+  },
+  async startBattle() {
+    throw new Error('Fit battles need friends: connect Supabase first.');
+  },
+  async answerBattle() {
+    throw new Error('Fit battles need friends: connect Supabase first.');
+  },
+  async dropBattle() {},
+  async voteBattle() {},
   async listChallenge(key) {
     return (await local.listFeed()).filter((p) => p.challenge === key);
   },
@@ -326,7 +342,7 @@ const cloud = {
   // Deletes your photos, then your account + all rows (database cascades).
   async deleteAccount() {
     const uid = await myId();
-    for (const folder of [`${uid}/posts`, uid]) {
+    for (const folder of [`${uid}/posts`, `${uid}/battles`, uid]) {
       const { data } = await supabase.storage.from(BUCKET).list(folder, { limit: 1000 });
       const files = (data || []).filter((f) => f.id).map((f) => `${folder}/${f.name}`);
       for (let i = 0; i < files.length; i += 100) await supabase.storage.from(BUCKET).remove(files.slice(i, i + 100));
@@ -508,6 +524,69 @@ const cloud = {
     check(await supabase.from('friendships').delete().eq('id', fid));
   },
   // ── feed ──
+  // ── fit battles (all rules are enforced by the database functions in setup.sql) ──
+  async listBattles() {
+    const uid = await myId();
+    const rows = check(
+      await supabase
+        .from('battles')
+        .select('*, pa:profiles!battles_challenger_fkey(id, username, avatar), pb:profiles!battles_opponent_fkey(id, username, avatar)')
+        .neq('status', 'declined')
+        .order('created_at', { ascending: false })
+        .limit(60)
+    );
+    const ids = rows.map((r) => r.id);
+    const tallies = ids.length ? check(await supabase.rpc('battle_tallies', { ids })) : [];
+    const t = Object.fromEntries((tallies || []).map((x) => [x.battle_id, x]));
+    await signPaths(rows.flatMap((r) => [r.challenger_image, r.opponent_image]).filter(Boolean));
+    return rows.map((r) => ({
+      id: r.id,
+      theme: r.theme,
+      status: r.status,
+      createdAt: new Date(r.created_at).getTime(),
+      endsAt: r.ends_at ? new Date(r.ends_at).getTime() : null,
+      a: { ...fromProfileRow(r.pa), image: r.challenger_image, url: publicUrl(r.challenger_image) },
+      b: { ...fromProfileRow(r.pb), image: r.opponent_image, url: r.opponent_image ? publicUrl(r.opponent_image) : '' },
+      votesA: t[r.id]?.votes_a ?? null,
+      votesB: t[r.id]?.votes_b ?? null,
+      myVote: t[r.id]?.my_vote || null,
+      mySide: r.challenger === uid ? 'a' : r.opponent === uid ? 'b' : null,
+    }));
+  },
+  async battleRecord() {
+    const rows = check(await supabase.rpc('my_battle_record'));
+    return rows?.[0] || { wins: 0, losses: 0, draws: 0 };
+  },
+  async _battleImage(blob) {
+    const uid = await myId();
+    const path = `${uid}/battles/${uuid()}.png`;
+    check(await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/png', upsert: false }));
+    return path;
+  },
+  async startBattle(opponentId, theme, blob) {
+    const img = await cloud._battleImage(blob);
+    const { error } = await supabase.rpc('start_battle', { opp: opponentId, theme, img });
+    if (error) {
+      await supabase.storage.from(BUCKET).remove([img]);
+      throw new Error(error.message);
+    }
+  },
+  async answerBattle(id, blob) {
+    const img = await cloud._battleImage(blob);
+    const { error } = await supabase.rpc('answer_battle', { bid: id, img });
+    if (error) {
+      await supabase.storage.from(BUCKET).remove([img]);
+      throw new Error(error.message);
+    }
+  },
+  async dropBattle(battle) {
+    check(await supabase.rpc('drop_battle', { bid: battle.id }));
+    const mine = battle.mySide === 'a' ? battle.a.image : null;
+    if (mine) await supabase.storage.from(BUCKET).remove([mine]);
+  },
+  async voteBattle(id, side) {
+    check(await supabase.rpc('vote_battle', { bid: id, pick: side }));
+  },
   async listChallenge(key) {
     return cloud.listFeed({ challenge: key, limit: 100 });
   },
@@ -527,6 +606,7 @@ const cloud = {
       body: r.body,
       postId: r.post_id,
       suggestionId: r.suggestion_id,
+      battleId: r.battle_id,
       createdAt: new Date(r.created_at).getTime(),
       actor: fromProfileRow(r.actor),
     }));

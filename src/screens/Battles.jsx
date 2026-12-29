@@ -1,0 +1,295 @@
+// Fit Battles: challenge a friend on a theme, both enter a look, and your friends vote for 24 hours.
+// The database counts the votes, keeps them secret until the end, and stops players voting for themselves.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Chibi from '../components/Chibi.jsx';
+import Icon from '../components/Icon.jsx';
+import { Group } from '../components/Win.jsx';
+import { db, isCloud } from '../lib/db.js';
+import { snapshot } from '../lib/native.js';
+import { cheer, fanfare, shutter } from '../lib/sfx.js';
+
+export const BATTLE_THEMES = [
+  'Owambe guest', 'Detty December night out', 'First date', 'Job interview', 'Y2K throwback', 'Festival fit',
+  'All black everything', 'One colour, head to toe', 'Rainy day drip', 'Sunday best', 'Campus fit', 'Beach day',
+  'Red carpet', 'Airport fit', 'Old money', 'Streetwear king', 'Cosy at home', 'Concert night', 'Wedding guest',
+  'Gym but make it fashion', 'Graduation day', 'Business casual', 'Clash the prints', 'Dress like your favourite song',
+];
+const WIN_FAME = 50;
+const shuffle = (a) => [...a].sort(() => Math.random() - 0.5);
+
+function left(ms) {
+  if (ms <= 0) return 'ended';
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  return h ? `${h}h ${m}m left` : `${m}m left`;
+}
+
+export default function Battles({ me, profile, avatar, wearing, onSaveProfile, notify, setStatus, go }) {
+  const [list, setList] = useState(null);
+  const [record, setRecord] = useState(null);
+  const [friends, setFriends] = useState([]);
+  const [entryFor, setEntryFor] = useState(null); // { mode: 'start' } | { mode: 'answer', battle }
+  const [now, setNow] = useState(Date.now());
+  const [busyId, setBusyId] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [l, r, f] = await Promise.all([db.listBattles(), db.battleRecord(), db.listFriends()]);
+      setList(l);
+      setRecord(r);
+      setFriends(f || []);
+    } catch (e) {
+      notify(e.message);
+      setList([]);
+    }
+  }, [notify]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  const ended = (b) => b.status === 'live' && b.endsAt <= now;
+  const requests = (list || []).filter((b) => b.status === 'pending' && b.mySide === 'b');
+  const waiting = (list || []).filter((b) => b.status === 'pending' && b.mySide === 'a');
+  const live = (list || []).filter((b) => b.status === 'live' && !ended(b));
+  const results = (list || []).filter(ended);
+  const toVote = live.filter((b) => !b.mySide && !b.myVote).length;
+
+  useEffect(() => {
+    setStatus(list ? `${live.length} live · ${toVote} to vote on · ${requests.length} challenge(s) for you` : 'Loading battles…');
+  }, [list, live.length, toVote, requests.length, setStatus]);
+
+  // Fame for battles you won (the win itself is counted by the database).
+  const claimed = avatar.stats?.battleClaims || [];
+  useEffect(() => {
+    const won = results.filter((b) => b.mySide && b.votesA != null && winner(b) === b.mySide && !claimed.includes(b.id));
+    if (!won.length) return;
+    const st = avatar.stats || {};
+    onSaveProfile({ ...profile, avatar: { ...avatar, stats: { ...st, fame: (st.fame || 0) + WIN_FAME * won.length, battleClaims: [...claimed, ...won.map((b) => b.id)].slice(-100) } } })
+      .then(() => { fanfare(); notify(`You won ${won.length > 1 ? `${won.length} battles` : `"${won[0].theme}"`}! +${WIN_FAME * won.length} fame`); })
+      .catch(() => {});
+  }, [results.map((b) => b.id).join()]);
+
+  async function vote(b, side) {
+    setBusyId(b.id);
+    try {
+      await db.voteBattle(b.id, side);
+      shutter();
+      setList((xs) => xs.map((x) => (x.id === b.id ? { ...x, myVote: side } : x)));
+    } catch (e) {
+      notify(e.message);
+    }
+    setBusyId(null);
+  }
+  async function drop(b) {
+    setBusyId(b.id);
+    try {
+      await db.dropBattle(b);
+      setList((xs) => xs.filter((x) => x.id !== b.id));
+      notify(b.mySide === 'a' ? 'Challenge taken back' : 'Challenge declined');
+    } catch (e) {
+      notify(e.message);
+    }
+    setBusyId(null);
+  }
+
+  if (!isCloud) return <div className="empty"><Icon name="vs" size={48} />Fit battles need friends. Connect Supabase to play.</div>;
+
+  return (
+    <>
+      <section className="challenge-hero battle-hero">
+        <Icon name="vs" size={44} />
+        <div>
+          <span className="label">Fit Battles</span>
+          <h3>Your look vs theirs</h3>
+          <p>Challenge a friend on a theme. Your friends vote for 24 hours, in secret.</p>
+          {record && <span className="muted"><b>{record.wins}</b> won · <b>{record.losses}</b> lost · <b>{record.draws}</b> drawn</span>}
+        </div>
+      </section>
+      <div className="row">
+        <button className="b pink grow" onClick={() => (friends.length ? setEntryFor({ mode: 'start' }) : go('friends'))}>
+          <Icon name="vs" size={18} /> {friends.length ? 'Start a battle' : 'Add friends to battle'}
+        </button>
+        <button className="b grow" onClick={() => go('dress')}><Icon name="dress" size={18} /> Change my fit</button>
+      </div>
+
+      {list === null && <p className="muted">Loading battles…</p>}
+
+      {requests.length > 0 && (
+        <Group label="Challenged you">
+          {requests.map((b) => (
+            <div key={b.id} className="battle-req">
+              <img src={b.a.url} alt="" />
+              <div className="grow">
+                <b>@{b.a.username}</b> wants to battle
+                <div className="battle-theme">{b.theme}</div>
+              </div>
+              <div className="col">
+                <button className="b sm go" disabled={busyId === b.id} onClick={() => setEntryFor({ mode: 'answer', battle: b })}>Accept</button>
+                <button className="b sm" disabled={busyId === b.id} onClick={() => drop(b)}>Decline</button>
+              </div>
+            </div>
+          ))}
+        </Group>
+      )}
+
+      {live.length > 0 && (
+        <Group label={`Live now${toVote ? ` · ${toVote} to vote on` : ''}`}>
+          {live.map((b) => (
+            <BattleCard key={b.id} b={b} now={now} busy={busyId === b.id} onVote={(side) => vote(b, side)} />
+          ))}
+        </Group>
+      )}
+
+      {waiting.length > 0 && (
+        <Group label="Waiting for an answer">
+          {waiting.map((b) => (
+            <div key={b.id} className="battle-wait">
+              <span className="grow"><b>{b.theme}</b> vs @{b.b.username}</span>
+              <button className="b sm" disabled={busyId === b.id} onClick={() => drop(b)}>Take back</button>
+            </div>
+          ))}
+        </Group>
+      )}
+
+      {results.length > 0 && (
+        <Group label="Results">
+          {results.map((b) => <BattleCard key={b.id} b={b} now={now} done />)}
+        </Group>
+      )}
+
+      {list?.length === 0 && <div className="empty"><Icon name="vs" size={48} />No battles yet. Start one!</div>}
+
+      {entryFor && (
+        <EntryDialog
+          mode={entryFor.mode}
+          battle={entryFor.battle}
+          friends={friends}
+          me={me}
+          avatar={avatar}
+          wearing={wearing}
+          go={go}
+          notify={notify}
+          onClose={() => setEntryFor(null)}
+          onDone={async (msg) => { setEntryFor(null); notify(msg); await load(); }}
+        />
+      )}
+    </>
+  );
+}
+
+const winner = (b) => (b.votesA == null ? null : b.votesA > b.votesB ? 'a' : b.votesB > b.votesA ? 'b' : 'draw');
+
+function BattleCard({ b, now, busy, onVote, done }) {
+  const w = done ? winner(b) : null;
+  const total = (b.votesA || 0) + (b.votesB || 0);
+  const pct = (n) => (total ? Math.round((n / total) * 100) : 50);
+  const side = (s) => {
+    const p = b[s];
+    const votes = s === 'a' ? b.votesA : b.votesB;
+    const picked = b.myVote === s;
+    return (
+      <div className={`bt-side ${picked ? 'picked' : ''} ${w === s ? 'won' : ''} ${w && w !== s && w !== 'draw' ? 'lost' : ''}`}>
+        {w === s && <span className="bt-crown"><Icon name="crown" size={22} /></span>}
+        <img src={p.url} alt={`@${p.username}'s look`} />
+        <span className="bt-name">@{p.username}{b.mySide === s ? ' (you)' : ''}</span>
+        {done && votes != null && (
+          <span className="bt-bar"><i style={{ width: `${pct(votes)}%` }} /><em>{votes} vote{votes === 1 ? '' : 's'} · {pct(votes)}%</em></span>
+        )}
+        {!done && !b.mySide && (
+          <button className={`b sm ${picked ? 'go' : ''}`} disabled={busy} onClick={() => onVote(s)}>
+            {picked ? 'Your vote ✓' : 'Vote'}
+          </button>
+        )}
+      </div>
+    );
+  };
+  return (
+    <div className="battle">
+      <div className="bt-head">
+        <span className="battle-theme">{b.theme}</span>
+        <span className="muted">
+          {done ? (w === 'draw' ? "It's a draw" : w ? `@${b[w].username} won` : 'Counting votes…') : left(b.endsAt - now)}
+        </span>
+      </div>
+      <div className="bt-row">
+        {side('a')}
+        <span className="bt-vs">VS</span>
+        {side('b')}
+      </div>
+      {!done && b.mySide && <p className="muted bt-note">Your battle. Votes are secret and revealed when it ends.</p>}
+      {!done && !b.mySide && b.myVote && <p className="muted bt-note">You can change your vote until it ends.</p>}
+    </div>
+  );
+}
+
+function EntryDialog({ mode, battle, friends, me, avatar, wearing, go, notify, onClose, onDone }) {
+  const [themes, setThemes] = useState(() => shuffle(BATTLE_THEMES).slice(0, 3));
+  const [theme, setTheme] = useState(battle?.theme || themes[0]);
+  const [friendId, setFriendId] = useState(friends[0]?.id || null);
+  const [busy, setBusy] = useState(false);
+  const ref = useRef(null);
+
+  async function send() {
+    setBusy(true);
+    try {
+      const blob = await snapshot(ref.current);
+      if (mode === 'start') {
+        await db.startBattle(friendId, theme, blob);
+        await onDone(`Challenge sent to @${friends.find((f) => f.id === friendId)?.username} ✦`);
+      } else {
+        await db.answerBattle(battle.id, blob);
+        cheer();
+        await onDone('Battle on! Voting is open for 24 hours');
+      }
+    } catch (e) {
+      notify(e.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="dlg-backdrop" onClick={() => !busy && onClose()}>
+      <div className="dlg win battle-dlg" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Battle entry">
+        <header className="win-title"><Icon name="vs" size={18} /><span className="win-title-text">{mode === 'start' ? 'New battle' : `vs @${battle.a.username}`}</span></header>
+        <div className="win-body">
+          {mode === 'start' && (
+            <>
+              <span className="label">Who are you battling?</span>
+              <div className="bt-friends">
+                {friends.map((f) => (
+                  <button key={f.id} className={`bt-friend ${friendId === f.id ? 'on' : ''}`} onClick={() => setFriendId(f.id)}>
+                    <Chibi avatar={f.avatar} size={40} crop="head" still />
+                    <span>@{f.username}</span>
+                  </button>
+                ))}
+              </div>
+              <span className="label">Theme</span>
+              <div className="row">
+                {themes.map((t) => <button key={t} className={`b sm ${theme === t ? 'pink' : ''}`} onClick={() => setTheme(t)}>{t}</button>)}
+                <button className="b sm" onClick={() => { const n = shuffle(BATTLE_THEMES).slice(0, 3); setThemes(n); setTheme(n[0]); }}>Shuffle</button>
+              </div>
+            </>
+          )}
+          {mode === 'answer' && <p>Theme: <b>{battle.theme}</b>. Here's their look. Your entry is your current fit.</p>}
+          <div className="bt-entry-row">
+            {mode === 'answer' && <img className="bt-their" src={battle.a.url} alt="Their entry" />}
+            <div ref={ref} className="bt-entry">
+              <span className="bt-entry-theme">{theme}</span>
+              <Chibi avatar={avatar} wearing={wearing} size={150} emote="pose" still />
+              <span className="bt-entry-name">@{me.username}</span>
+            </div>
+          </div>
+          {!wearing.length && <p className="muted">You're in your basics. <button className="b sm" onClick={() => { onClose(); go('dress'); }}>Get dressed first</button></p>}
+          <div className="row">
+            <button className="b grow" disabled={busy} onClick={onClose}>Cancel</button>
+            <button className="b go grow" disabled={busy || (mode === 'start' && !friendId)} onClick={send}>
+              <Icon name="vs" size={18} /> {busy ? 'Sending…' : mode === 'start' ? 'Send challenge' : 'Enter the battle'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
