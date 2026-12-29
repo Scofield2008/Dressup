@@ -11,7 +11,7 @@
     "android:sync": "node -e \"require('fs').rmSync('dist/bundles',{recursive:true,force:true})\" && cap sync android"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.0",
+    "@capacitor/android": "^9.2.1",
     "@capacitor/camera": "^8.2.6",
     "@capacitor/core": "^8.6.0",
     "@capacitor/filesystem": "^8.1.5",
