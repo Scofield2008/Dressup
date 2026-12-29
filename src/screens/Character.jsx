@@ -9,6 +9,7 @@ import { EMOTES, FACIAL_HAIR } from '../components/Chibi.jsx';
 import { db, isCloud } from '../lib/db.js';
 import { remindersOn, setReminders } from '../lib/reminders.js';
 import { isNative } from '../lib/native.js';
+import { ACHIEVEMENTS, achievementContext } from '../lib/achievements.js';
 
 export const PRESETS = {
   masc: { frame: 'masc', build: 'regular', jaw: 'square', brows: 'thick', hair: 'waves', sides: 'low fade', lineup: true, facialHair: 'stubble', eyes: 'sharp', blush: false, earrings: false, edges: false },
@@ -107,6 +108,12 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
   useEffect(() => setDraft(profile.avatar), [profile.avatar]);
   useEffect(() => setStatus(dirty ? 'Unsaved changes' : 'Ready'), [dirty, setStatus]);
 
+  const [checkDates, setCheckDates] = useState([]);
+  useEffect(() => { db.myCheckDates().then(setCheckDates).catch(() => {}); }, []);
+  const ach = useMemo(() => {
+    const c = achievementContext({ items, outfits, checkDates, avatar: profile.avatar || {} });
+    return ACHIEVEMENTS.map((a) => ({ ...a, got: a.test(c) }));
+  }, [items, outfits, checkDates, profile.avatar]);
   const stats = useMemo(() => {
     const count = (fn) => {
       const c = {};
@@ -163,6 +170,18 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
             <div className="stat"><span>Favourite vibe</span><span className="v">{stats.vibes[0] || '???'}</span></div>
             <div className="stat"><span>Likes</span><span className="v">{stats.colors.slice(0, 3).join(', ') || '???'}</span></div>
             <div className="stat"><span>Collects</span><span className="v">{stats.cats[0] || '???'}</span></div>
+            <Group label={`Achievements ${ach.filter((a) => a.got).length}/${ach.length}`}>
+              <div className="ach-grid">
+                {ach.map((a) => (
+                  <div key={a.id} className={`ach ${a.got ? '' : 'locked'}`} title={a.desc}>
+                    <Icon name={a.icon} size={24} />
+                    <span><b>{a.name}</b>{a.desc}</span>
+                  </div>
+                ))}
+              </div>
+            </Group>
+            <div className="stat"><span>Style Rush best</span><span className="v">{profile.avatar?.stats?.rushBest || 0}</span></div>
+            <div className="stat"><span>Rare pieces</span><span className="v">{(profile.avatar?.unlocked || []).length}</span></div>
             <div className="stat"><span>Crowns</span><span className="v">{(profile.avatar?.badges || []).length ? profile.avatar.badges.map((b) => `👑 ${b.name}`).join(', ') : 'Win a weekly challenge!'}</span></div>
           </>
         )}

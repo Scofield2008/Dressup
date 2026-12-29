@@ -35,7 +35,32 @@ export const THEMES = [
   { name: 'Afro Drip', blurb: 'Ankara, kente, adire. Wear the culture.', tags: ['afro drip'] },
   { name: 'Soft Life', blurb: 'Pastels, bows, pearls. Gentle but expensive.', tags: ['soft', 'luxe'] },
   { name: 'Costume Party', blurb: 'Heroes, monsters, anything goes.', tags: ['costume'] },
+  { name: 'Black Tie', blurb: 'Tux, gowns, bow ties. Red carpet only.', tags: ['formal', 'luxe'] },
+  { name: 'Monochrome', blurb: 'One colour, head to toe. Any colour you like.', tags: [] },
+  { name: 'Pattern Clash', blurb: 'Mix prints that should NOT work. Make them work.', tags: ['vintage', 'y2k'] },
+  { name: 'Office Siren', blurb: 'Blazers, pencil skirts, sharp suits. Work but make it fashion.', tags: ['career', 'formal'] },
+  { name: 'Festival Fit', blurb: 'Main stage energy. Shades, chains, colour.', tags: ['going out', 'y2k'] },
+  { name: 'Old Money', blurb: 'Knits, loafers, quiet luxury.', tags: ['luxe', 'formal'] },
+  { name: 'Video Vixen', blurb: 'Dress like you\'re in an Afrobeats video.', tags: ['going out', 'afro drip'] },
+  { name: 'Jewelry Stack', blurb: 'Hoops, chains, rings, grills. More is more.', tags: ['luxe'] },
+  { name: 'Hat Week', blurb: 'The fit starts at the top. Hats only.', tags: [] },
+  { name: 'Career Day', blurb: 'Doctor, chef, pilot, CEO. Dress your dream job.', tags: ['career'] },
+  { name: 'Thrift Flip', blurb: 'Your most vintage, most thrifted fit.', tags: ['vintage'] },
+  { name: 'Twinning', blurb: 'Match with a friend. Post the same vibe.', tags: [] },
 ];
+
+// A small prompt for each day's Fit Check.
+const PROMPTS = [
+  'Wear something you forgot you owned.', 'One colour pop, everything else neutral.', 'Dress for the weather (honestly).',
+  'Your comfiest fit, no shame.', 'Add one accessory you never wear.', 'Pattern on pattern.', 'All black, but make it interesting.',
+  'Dress like your favourite artist (no logos!).', 'Something your parents would steal.', 'Fit that matches your mood today.',
+  'Tuck it in. Belt it. Style it.', 'Sneakers with something formal.', 'Wear a hat today.', 'Gold or silver? Commit.',
+];
+export function dailyPrompt(d = new Date()) {
+  const n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+  return PROMPTS[n % PROMPTS.length];
+
+}
 
 export function themeFor(key) {
   const [y, w] = key.split('-W').map(Number);

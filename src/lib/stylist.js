@@ -141,6 +141,10 @@ export function styleOutfit(own, starter, { occasion = 'any', weather = null, ex
     const acc = pickBest(of('accessories'), (x) => base(x) + (occasion === 'owambe' && ['gele', 'fila'].includes(x.shape) ? 4 : 0));
     if (acc) out.push(acc);
   }
+  if (Math.random() < 0.45 || ['party', 'date', 'owambe'].includes(occasion)) {
+    const bling = pickBest(of('jewelry'), (x) => base(x));
+    if (bling) out.push(bling);
+  }
   const why = [occ.id !== 'any' ? occ.label : null, weather ? weatherLabel(weather) : null].filter(Boolean).join(' · ');
   return { out: out.filter(Boolean), why };
 }

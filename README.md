@@ -14,10 +14,13 @@ Runs as a website (installable on iPhone with *Add to Home Screen*) and as an An
 ## Features
 
 - **Closet from photos.** Snap or upload clothes, and the background is cut out automatically: Google ML Kit on Android, an in-browser model on the web. A built-in starter wardrobe has hundreds of pieces, including streetwear, career outfits, Afro-inspired fits, costumes and seasonal drops, and any piece can be recoloured.
-- **Animated character.** An SVG chibi with masculine, feminine and neutral frames, many hairstyles (twists, locs, braids, waves, afros and more), separate brow and hair colours, facial hair and 30+ emotes. Your real clothing photos are mapped onto the garments.
+- **Animated character.** An SVG chibi with masculine, feminine and neutral frames, many hairstyles (twists, locs, braids, waves, afros and more) drawn with real hairlines and textures, separate brow and hair colours, facial hair and 30+ emotes. Your real clothing photos are mapped onto the garments.
 - **Style me.** Suggests outfits from your closet using the occasion, live weather (Open-Meteo) and colour harmony.
 - **Friends-only social.** Username friend requests, a feed with reactions and comments, a daily Fit Check with streaks, weekly challenges with crowns, "style my friend" suggestions, notifications, and live one-to-one chat with online status.
 - **Personalisation.** Themes, wallpaper patterns, colours or your own photo.
+- **Games and collecting (v1.1).** A daily Mystery Box with rare and legendary pieces, Style Rush (a timed outfit challenge), Icon Collections (looks inspired by famous artists' wardrobes, with matching hair), 16 achievements, a daily style prompt and 24 rotating weekly themes.
+- **More to wear (v1.1).** Formal wear (tuxes, waistcoats, bow ties, turtlenecks), more streetwear, hats (ushanka, fedora, top hat, cowboy hat, headwrap, crown and more) and a jewelry section: earrings, nose ring, grillz, chains, watches, bracelets and rings.
+- **Music (v1.1).** Original chiptune background tracks, with a mute button in the tray and a Sound tab in Display settings.
 
 ## Tech
 

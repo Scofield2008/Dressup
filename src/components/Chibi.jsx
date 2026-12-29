@@ -255,7 +255,7 @@ const sleeve = (x, long) => `M${x} 150 h18 v${long ? 56 : 26} a9 9 0 0 1 -18 0 Z
 
 function topBox(item) {
   if (item?.shape === 'longtop') return { x: 56, y: 144, w: 88, h: 110 };
-  return item?.shape === 'tank' ? { x: 70, y: 144, w: 60, h: 66 } : { x: 56, y: 144, w: 88, h: item?.shape === 'longsleeve' ? 72 : 66 };
+  return item?.shape === 'tank' ? { x: 70, y: 144, w: 60, h: 66 } : { x: 56, y: 144, w: 88, h: ['longsleeve', 'turtleneck'].includes(item?.shape) ? 72 : 66 };
 }
 function bottomBox(item) {
   const sh = item?.shape;
@@ -339,8 +339,8 @@ function Shoe({ side, item }) {
   return <g transform={flip} {...sw}>{body}</g>;
 }
 
-const HATS = ['cap', 'beanie', 'bucket', 'gele', 'fila', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap'];
-const NECK = ['chain', 'pearls', 'scarf', 'tie', 'stethoscope', 'lanyard'];
+const HATS = ['cap', 'beanie', 'bucket', 'gele', 'fila', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap', 'ushanka', 'fedora', 'tophat', 'cowboyhat', 'headwrap'];
+const NECK = ['chain', 'pearls', 'scarf', 'tie', 'stethoscope', 'lanyard', 'bowtie'];
 
 function NeckPiece({ item }) {
   const c = item.color;
@@ -365,6 +365,14 @@ function NeckPiece({ item }) {
       </g>
     );
   }
+  if (item.shape === 'bowtie') {
+    return (
+      <g {...sw} strokeWidth="1.8">
+        <path d="M100 151 L86 144 Q83 151 86 158 Z M100 151 L114 144 Q117 151 114 158 Z" fill={c} />
+        <rect x="96" y="147" width="8" height="8" rx="2.4" fill={shade(c, -0.15)} />
+      </g>
+    );
+  }
   if (item.shape === 'tie') {
     return <path d="M96 150 L104 150 L106 158 L102 162 L108 196 L100 206 L92 196 L98 162 L94 158 Z" fill={c} {...sw} strokeWidth="1.8" />;
   }
@@ -384,9 +392,79 @@ function NeckPiece({ item }) {
   );
 }
 
-function Accessory({ item }) {
+function Accessory({ item, uid }) {
   const c = item.color;
   switch (item.shape) {
+    case 'ushanka': {
+      const fur = item.draw?.pattern === 'fur' ? shade(c, 0.18) : c;
+      return (
+        <g {...sw}>
+          <path d="M30 80 Q24 118 36 136 Q50 140 56 124 L56 82 Z" fill={fur} />
+          <path d="M170 80 Q176 118 164 136 Q150 140 144 124 L144 82 Z" fill={fur} />
+          <path d="M40 78 C38 10 162 10 160 78 Z" fill={shade(c, -0.1)} />
+          <path d="M100 22 L100 60" strokeWidth="1.4" opacity=".35" />
+          <path d="M34 66 Q100 48 166 66 L168 86 Q100 70 32 86 Z" fill={fur} />
+          <path d="M44 70 L46 80 M70 62 L70 74 M100 58 L100 70 M130 62 L130 74 M156 70 L154 80" strokeWidth="1.2" opacity=".35" />
+        </g>
+      );
+    }
+    case 'fedora':
+      return (
+        <g {...sw}>
+          <path d="M18 66 Q100 46 182 66 Q172 82 100 84 Q28 82 18 66 Z" fill={shade(c, -0.08)} />
+          <path d="M54 64 Q54 16 100 14 Q146 16 146 64 Q100 72 54 64 Z" fill={c} />
+          <path d="M56 52 Q100 62 144 52 L146 64 Q100 72 54 64 Z" fill="#1b1b1f" />
+          <path d="M84 18 Q100 30 116 18" fill="none" strokeWidth="1.6" opacity=".5" />
+        </g>
+      );
+    case 'tophat':
+      return (
+        <g {...sw}>
+          <path d="M28 62 Q100 46 172 62 Q166 76 100 78 Q34 76 28 62 Z" fill={shade(c, -0.05)} />
+          <path d="M64 -10 L136 -10 L134 62 Q100 68 66 62 Z" fill={c} />
+          <path d="M65 44 L135 44 L134 60 Q100 66 66 60 Z" fill="#b5122c" />
+          <ellipse cx="100" cy="-10" rx="36" ry="5" fill={shade(c, 0.12)} />
+        </g>
+      );
+    case 'cowboyhat':
+      return (
+        <g {...sw}>
+          <path d="M6 54 Q26 80 100 76 Q174 80 194 54 Q186 90 100 92 Q14 90 6 54 Z" fill={shade(c, -0.08)} />
+          <path d="M58 72 Q52 14 78 16 Q100 28 122 16 Q148 14 142 72 Q100 80 58 72 Z" fill={c} />
+          <path d="M58 60 Q100 70 142 60 L142 72 Q100 80 58 72 Z" fill="#3a2a2a" />
+          <path d="M78 18 Q100 44 122 18" fill="none" strokeWidth="1.6" opacity=".45" />
+        </g>
+      );
+    case 'visor':
+      return (
+        <g {...sw}>
+          <path d="M40 66 Q100 50 160 66 L160 76 Q100 60 40 76 Z" fill={c} />
+          <path d="M56 72 Q100 56 144 72 Q138 92 100 94 Q62 92 56 72 Z" fill={shade(c, -0.12)} />
+        </g>
+      );
+    case 'headwrap':
+      return (
+        <g {...sw}>
+          <Fabric uid={uid} name="wrap" d="M36 84 Q24 14 100 10 Q176 14 164 84 Q132 66 100 68 Q68 66 36 84 Z" item={item} box={{ x: 24, y: -2, w: 152, h: 104 }} />
+          <path d="M84 14 Q100 -12 116 14 Q128 34 100 38 Q72 34 84 14 Z" fill={c} />
+          <path d="M84 14 Q100 -12 116 14 Q128 34 100 38 Q72 34 84 14 Z" fill="rgba(0,0,0,.12)" stroke="none" />
+        </g>
+      );
+    case 'crown':
+      return (
+        <g {...sw} strokeWidth="2">
+          <path d="M58 42 L54 4 L76 24 L100 -6 L124 24 L146 4 L142 42 Q100 34 58 42 Z" fill={c} />
+          <circle cx="100" cy="32" r="4.5" fill="#d23a3a" strokeWidth="1.4" /><circle cx="76" cy="35" r="3.4" fill="#3f6fd8" strokeWidth="1.4" /><circle cx="124" cy="35" r="3.4" fill="#2fa77a" strokeWidth="1.4" />
+          <circle cx="54" cy="3" r="3.2" fill="#fff" strokeWidth="1.2" /><circle cx="100" cy="-7" r="3.2" fill="#fff" strokeWidth="1.2" /><circle cx="146" cy="3" r="3.2" fill="#fff" strokeWidth="1.2" />
+        </g>
+      );
+    case 'halo':
+      return (
+        <g className="c-halo">
+          <ellipse cx="100" cy="6" rx="40" ry="9" fill="none" stroke={c} strokeWidth="7" opacity=".35" />
+          <ellipse cx="100" cy="6" rx="40" ry="9" fill="none" stroke={c} strokeWidth="4" />
+        </g>
+      );
     case 'beanie':
       return (
         <g {...sw}>
@@ -535,16 +613,101 @@ function Accessory({ item }) {
     case 'tie':
     case 'stethoscope':
     case 'lanyard':
+    case 'bowtie':
       return null;
     default:
       return (
         <g {...sw}>
           <path d="M38 80 C38 18 162 18 162 80 Z" fill={c} />
           <path d="M120 74 Q156 66 184 82 Q156 90 120 84 Z" fill={shade(c, -0.15)} />
-          <circle cx="100" cy="22" r="5" fill={shade(c, -0.2)} />
+          <circle cx="100" cy="34" r="4.5" fill={shade(c, -0.2)} />
         </g>
       );
   }
+}
+
+/* ─────────────── jewelry ─────────────── */
+const EAR_JEWELS = ['hoops', 'studs', 'drops'];
+function Earrings({ item }) {
+  const c = item.color;
+  const g = item.draw?.c2 || '#aeefff';
+  return [40, 160].map((x) => {
+    if (item.shape === 'hoops') return <circle key={x} cx={x} cy="124" r="7.5" fill="none" stroke={c} strokeWidth="2.6" />;
+    if (item.shape === 'studs') return <path key={x} d={`M${x} 112 l4 4 l-4 4 l-4 -4 z`} fill={g} stroke={INK} strokeWidth="1.2" />;
+    return (
+      <g key={x}>
+        <path d={`M${x} 114 L${x} 124`} stroke={c} strokeWidth="1.6" />
+        <circle cx={x} cy="127" r="3.6" fill={g} stroke={INK} strokeWidth="1.2" />
+      </g>
+    );
+  });
+}
+function FaceJewel({ item }) {
+  const c = item.color;
+  if (item.shape === 'nosering') return <path d="M104 108 a3.6 3.6 0 1 1 -3 -1.2" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" />;
+  if (item.shape === 'grillz') {
+    return (
+      <g stroke={INK} strokeWidth="1">
+        <rect x="91" y="121" width="18" height="5" rx="1.6" fill={c} />
+        <path d="M95.5 121 v5 M100 121 v5 M104.5 121 v5" opacity=".5" />
+        <circle cx="93" cy="123.5" r="1" fill={item.draw?.c2 || '#fff'} stroke="none" />
+      </g>
+    );
+  }
+  return null;
+}
+function NeckJewel({ item }) {
+  const c = item.color;
+  if (item.shape === 'choker') {
+    return (
+      <g>
+        <path d="M89 142 Q100 149 111 142" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+        <path d="M89 142 Q100 149 111 142" fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" />
+        <path d="M100 145 l3 3 l-3 3 l-3 -3 z" fill={item.draw?.c2 || '#c9b6ff'} stroke={INK} strokeWidth="1" />
+      </g>
+    );
+  }
+  if (item.shape === 'cuban') {
+    return (
+      <g>
+        <path d="M82 150 Q100 174 118 150" fill="none" stroke={INK} strokeWidth="6.5" strokeLinecap="round" />
+        <path d="M82 150 Q100 174 118 150" fill="none" stroke={c} strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M82 150 Q100 174 118 150" fill="none" stroke={INK} strokeWidth="4.5" strokeDasharray=".8 3.2" opacity=".55" />
+      </g>
+    );
+  }
+  if (item.shape === 'cross') {
+    return (
+      <g>
+        <path d="M84 150 Q100 182 116 150" fill="none" stroke={c} strokeWidth="1.6" />
+        <path d="M98 172 h4 v4 h4 v4 h-4 v10 h-4 v-10 h-4 v-4 h4 z" fill={c} stroke={INK} strokeWidth="1.2" />
+      </g>
+    );
+  }
+  return null;
+}
+function WristJewel({ item, hx }) {
+  const c = item.color;
+  if (item.shape === 'watch') {
+    return (
+      <g {...sw} strokeWidth="1.4">
+        <rect x={hx - 10} y="195" width="20" height="7" rx="2" fill={shade(c, -0.15)} />
+        <circle cx={hx} cy="198.5" r="5.5" fill={c} />
+        <circle cx={hx} cy="198.5" r="3.2" fill={item.draw?.c2 || '#aeefff'} />
+      </g>
+    );
+  }
+  if (item.shape === 'bracelet') return <rect x={hx - 10} y="197" width="20" height="5" rx="2.5" fill={c} stroke={INK} strokeWidth="1.2" />;
+  if (item.shape === 'rings') {
+    return (
+      <g stroke={INK} strokeWidth="1">
+        <rect x={hx - 7} y="218" width="5" height="3" rx="1.2" fill={c} />
+        <rect x={hx + 1} y="218" width="5" height="3" rx="1.2" fill={c} />
+        <circle cx={hx - 4.5} cy="217.5" r="1.6" fill={item.draw?.c2 || '#d23a3a'} />
+      </g>
+    );
+  }
+  return null;
 }
 
 /* ─────────────── facial hair ─────────────── */
@@ -629,6 +792,8 @@ export default function Chibi({
   }
   const bag = by('bags');
   const accs = wearing.filter((i) => i && i.category === 'accessories');
+  const jewels = wearing.filter((i) => i && i.category === 'jewelry');
+  const J = (...shapes) => jewels.filter((j) => shapes.includes(j.shape));
   const inspo = by('inspo');
   if (C) {
     // a costume replaces the outfit
@@ -639,13 +804,14 @@ export default function Chibi({
     if (C.type !== 'ghost') shoes = { color: C.c2 || '#1b1b1f', shape: 'boots' };
   }
   const hat = accs.some((a) => HATS.includes(a.shape));
+  const earFlaps = accs.some((a) => a.shape === 'ushanka');
   const hideHair = C && (C.type === 'ghost' || C.type === 'pumpkin');
   const suit = C && CT.suit ? { color: C.c1 } : null;
   const defaultTop = !top && !dress ? (suit ? { ...suit, shape: 'longsleeve' } : { color: '#fbfbf8', shape: 'tee' }) : null;
   const defaultBottom = !bottom && !dress ? (suit ? { ...suit, shape: 'jeans' } : { color: '#5a7bb5', shape: 'jeans' }) : null;
   const T = top || defaultTop;
   const Bt = bottom || defaultBottom;
-  const long = T?.shape === 'longsleeve' || T?.shape === 'shirt' || T?.shape === 'longtop';
+  const long = ['longsleeve', 'shirt', 'longtop', 'turtleneck'].includes(T?.shape);
   const skirtLike = Bt?.shape === 'skirt' || Bt?.shape === 'maxi';
   const noSleeves = T?.shape === 'tank' || T?.shape === 'corset';
   const masc = avatar.frame === 'masc';
@@ -665,7 +831,7 @@ export default function Chibi({
           <Fabric uid={uid} name={`sl${side}`} d={sleeve(x, long)} item={top} box={topBox(T)} color={T.color} />
         )}
         {dress && <Fabric uid={uid} name={`dsl${side}`} d={sleeve(x, false)} item={dress} box={{ x: 56, y: 144, w: 88, h: 114 }} />}
-        {outer && outer.shape !== 'hivis' && <Fabric uid={uid} name={`osl${side}`} d={outer.shape === 'puffer' ? `M${x - 5} 146 h28 v60 a14 14 0 0 1 -28 0 Z` : `M${x - 2} 148 h22 v60 a11 11 0 0 1 -22 0 Z`} item={outer} box={{ x: 52, y: 144, w: 96, h: 80 }} />}
+        {outer && outer.shape !== 'hivis' && outer.shape !== 'waistcoat' && <Fabric uid={uid} name={`osl${side}`} d={outer.shape === 'puffer' ? `M${x - 5} 146 h28 v60 a14 14 0 0 1 -28 0 Z` : `M${x - 2} 148 h22 v60 a11 11 0 0 1 -22 0 Z`} item={outer} box={{ x: 52, y: 144, w: 96, h: 80 }} />}
         {side === 'l' && inspo && (
           <g transform="rotate(-10 66 230)" className="c-polaroid">
             <rect x="38" y="200" width="50" height="60" rx="2" fill="#fffdf6" {...sw} strokeWidth="1.8" />
@@ -674,7 +840,9 @@ export default function Chibi({
             <path d="M50 254 h26" stroke="#c9b6ff" strokeWidth="2.5" strokeLinecap="round" />
           </g>
         )}
+        {J('watch', 'bracelet').filter((_, i) => i === (side === 'l' ? 0 : 1)).map((j) => <WristJewel key={j.id || j.shape} item={j} hx={hx} />)}
         <circle cx={hx} cy="214" r={masc ? 9.5 : 8.5} fill={skin} {...sw} />
+        {side === 'r' && J('rings').map((j) => <WristJewel key={j.id || j.shape} item={j} hx={hx} />)}
         {side === 'r' && bag && (
           bag.url ? (
             <g className="c-bag">
@@ -760,11 +928,22 @@ export default function Chibi({
             )}
             {C && <CostumeChest c={C} />}
             {accs.filter((a) => NECK.includes(a.shape)).map((a) => <NeckPiece key={a.id || a.shape} item={a} />)}
+            {J('cuban', 'cross').map((j) => <NeckJewel key={j.id || j.shape} item={j} />)}
             {outer && (
               <>
                 {(() => {
                   const closed = outer.shape === 'hoodie' || outer.shape === 'puffer';
-                  const end = outer.shape === 'coat' ? 258 : 220;
+                  const end = outer.shape === 'coat' ? 258 : outer.shape === 'waistcoat' ? 212 : 220;
+                  if (outer.shape === 'waistcoat') {
+                    const box = { x: 66, y: 144, w: 68, h: 72 };
+                    return (
+                      <>
+                        <Fabric uid={uid} name="outL" d="M72 148 L86 146 L100 180 L100 212 L71 210 Z" item={outer} box={box} />
+                        <Fabric uid={uid} name="outR" d="M128 148 L114 146 L100 180 L100 212 L129 210 Z" item={outer} box={box} />
+                        {[188, 198, 207].map((y) => <circle key={y} cx="104" cy={y} r="2.2" fill="#e9c46a" stroke={INK} strokeWidth="1" />)}
+                      </>
+                    );
+                  }
                   const box = { x: 52, y: 144, w: 96, h: end - 140 };
                   if (closed) {
                     return (
@@ -793,6 +972,8 @@ export default function Chibi({
 
           <g className="c-head">
             <rect x={masc ? 88 : 91} y="134" width={masc ? 24 : 18} height="18" fill={skinD} {...sw} />
+            {!dress && T?.shape === 'turtleneck' && <Fabric uid={uid} name="collar" d={masc ? 'M84 136 L116 136 L118 153 Q100 160 82 153 Z' : 'M87 136 L113 136 L115 153 Q100 160 85 153 Z'} item={top} box={topBox(T)} color={T.color} />}
+            {J('choker').map((j) => <NeckJewel key={j.id || j.shape} item={j} />)}
             <ellipse cx="40" cy="104" rx="9" ry="12" fill={skin} {...sw} />
             <ellipse cx="160" cy="104" rx="9" ry="12" fill={skin} {...sw} />
             {avatar.jaw === 'square' ? (
@@ -816,10 +997,12 @@ export default function Chibi({
             <Mouth mood={mood} />
             {C && <CostumeMouth c={C} />}
             <Mustache kind={avatar.facialHair} c={browC} />
+            {J('nosering', 'grillz').map((j) => <FaceJewel key={j.id || j.shape} item={j} />)}
             {!hideHair && <HairFront a={A} uid={uid} hat={hat} />}
-            {accs.filter((a) => !NECK.includes(a.shape)).map((a) => <Accessory key={a.id || a.shape} item={a} />)}
+            {accs.filter((a) => !NECK.includes(a.shape)).map((a) => <Accessory key={a.id || a.shape} item={a} uid={uid} />)}
+            {!earFlaps && J(...EAR_JEWELS).slice(0, 1).map((j) => <Earrings key={j.id || j.shape} item={j} />)}
             {C && <CostumeHead c={C} />}
-            {avatar.earrings && !hat && (
+            {avatar.earrings && !hat && !J(...EAR_JEWELS).length && (
               <g {...sw} strokeWidth="1.6"><circle cx="38" cy="122" r="4.5" fill="#ffd34d" /><circle cx="162" cy="122" r="4.5" fill="#ffd34d" /></g>
             )}
           </g>

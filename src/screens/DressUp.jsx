@@ -18,6 +18,11 @@ export function defaultBox(item) {
       if (s === 'glasses') return { x: 38, y: 9, w: 24, h: 7, z: 7 };
       if (s === 'chain') return { x: 39, y: 22, w: 22, h: 12, z: 7 };
       return { x: 35, y: 1, w: 30, h: 13, z: 7 };
+    case 'jewelry':
+      if (['hoops', 'studs', 'drops'].includes(s)) return { x: 30, y: 10, w: 40, h: 10, z: 8 };
+      if (['watch', 'bracelet', 'rings'].includes(s)) return { x: 64, y: 44, w: 14, h: 10, z: 8 };
+      if (['nosering', 'grillz'].includes(s)) return { x: 44, y: 14, w: 12, h: 6, z: 8 };
+      return { x: 40, y: 22, w: 20, h: 12, z: 8 };
     case 'outerwear': return { x: 17, y: 18, w: 66, h: 38, z: 5 };
     case 'tops': return { x: 23, y: 19, w: 54, h: 30, z: 4 };
     case 'dresses': return { x: 21, y: 18, w: 58, h: 54, z: 4 };
@@ -98,7 +103,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
     let next;
     if (wearingIds.includes(item.id)) next = wearing.filter((i) => i.id !== item.id);
     else {
-      next = wearing.filter((i) => i.category !== item.category || (item.category === 'accessories' && i.shape !== item.shape));
+      next = wearing.filter((i) => i.category !== item.category || (['accessories', 'jewelry'].includes(item.category) && i.shape !== item.shape));
       if (item.category === 'inspo') speak('Ooh, inspo! Let me hold that for you 📸', 'wow', 'jump');
       if (item.category === 'dresses') next = next.filter((i) => i.category !== 'tops' && i.category !== 'bottoms');
       if (item.category === 'tops' || item.category === 'bottoms') next = next.filter((i) => i.category !== 'dresses');

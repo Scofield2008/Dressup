@@ -145,6 +145,117 @@ const grid = (x0, x1, y0, y1, step, inside) => {
 };
 const inCrown = (x, y) => ((x - 100) / 50) ** 2 + ((y - 62) / 40) ** 2 < 1 && y < 66;
 
+/* ---------- scalp-hugging shapes ---------- */
+// Seeded random so a style looks the same every render.
+function rng(seed) {
+  let t = seed >>> 0;
+  return () => {
+    t = (t + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const f1 = (n) => Math.round(n * 10) / 10;
+
+// Hair that sits ON the skull: an outer edge t px above the head (bumpy for coily textures)
+// and a real hairline across the forehead that dips to the temples.
+function capPath({ t = 6, hairline = 62, templeY = 96, bumpy = 0, seed = 7, narrow = 0 }) {
+  const rx = 61 + t * 0.55 - narrow;
+  const ry = 57 + t;
+  const r = rng(seed);
+  const a0 = Math.PI - Math.asin(Math.min(0.95, (templeY - 92) / ry));
+  const a1 = 3 * Math.PI - a0;
+  const N = 44;
+  const pts = [];
+  for (let i = 0; i <= N; i++) {
+    const a = a0 + ((a1 - a0) * i) / N;
+    const k = bumpy ? bumpy * (0.55 + 0.45 * Math.sin(i * 2.1 + r() * 0.8)) * (i % 2 ? 0.35 : 1) : 0;
+    pts.push([100 + (rx + k * 0.6) * Math.cos(a), 92 + (ry + k) * Math.sin(a)]);
+  }
+  const [lx, ly] = pts[0];
+  const [qx, qy] = pts[N];
+  const ix = 100 - (rx - 6);
+  const jx = 100 + (rx - 6);
+  let d = `M${f1(lx)} ${f1(ly)}`;
+  for (let i = 1; i <= N; i++) d += ` L${f1(pts[i][0])} ${f1(pts[i][1])}`;
+  d += ` L${f1(qx)} ${f1(qy)} L${f1(jx)} ${templeY} C${f1(jx - 2)} ${hairline + 18} ${f1(jx - 18)} ${hairline + 3} 112 ${hairline} Q100 ${hairline - 2} 88 ${hairline} C${f1(ix + 18)} ${hairline + 3} ${f1(ix + 2)} ${hairline + 18} ${f1(ix)} ${templeY} Z`;
+  return d;
+}
+// Same hairline, but a straight-sided "box" top (high-top / flat-top).
+function boxTop({ top, templeY = 82, hairline = 62, bumpy = 1.6, seed = 3 }) {
+  const r = rng(seed);
+  let d = `M50 ${templeY} L48 ${top + 10} Q49 ${top} 60 ${top}`;
+  for (let x = 66; x <= 140; x += 6) d += ` L${x} ${f1(top - bumpy * (0.4 + r()))}`;
+  d += ` Q151 ${top} 152 ${top + 10} L150 ${templeY} C146 ${hairline + 12} 128 ${hairline + 2} 112 ${hairline} Q100 ${hairline - 2} 88 ${hairline} C72 ${hairline + 2} 54 ${hairline + 12} 50 ${templeY} Z`;
+  return d;
+}
+function bumpyCircle(cx, cy, r, n, amp, seed = 5) {
+  const g = rng(seed);
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2;
+    const a1 = ((i + 1) / n) * Math.PI * 2;
+    const am = (a0 + a1) / 2;
+    const R = r + amp * (0.7 + g() * 0.6);
+    const p0 = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)];
+    const p1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)];
+    const c = [cx + R * 1.06 * Math.cos(am), cy + R * 1.06 * Math.sin(am)];
+    d += `${i ? '' : `M${f1(p0[0])} ${f1(p0[1])}`} Q${f1(c[0])} ${f1(c[1])} ${f1(p1[0])} ${f1(p1[1])}`;
+  }
+  return `${d} Z`;
+}
+// Highlight colour that still shows on black hair.
+const lift = (c, amt = 0.16) => shadeHex(c, amt);
+// Tiny curl marks scattered inside a shape (coily texture).
+function CurlTexture({ id, d, c, size = 2.6, gap = 7, seed = 11, y0 = -20, y1 = 110 }) {
+  const r = rng(seed);
+  const marks = [];
+  for (let y = y0; y <= y1; y += gap) {
+    for (let x = 24 + ((y / gap) % 2) * (gap / 2); x <= 176; x += gap) {
+      const jx = x + (r() - 0.5) * gap * 0.7;
+      const jy = y + (r() - 0.5) * gap * 0.7;
+      const s2 = size * (0.75 + r() * 0.5);
+      marks.push(`M${f1(jx - s2)} ${f1(jy)} a${f1(s2)} ${f1(s2)} 0 1 1 ${f1(s2 * 0.9)} ${f1(s2 * 0.9)}`);
+    }
+  }
+  return (
+    <g>
+      <clipPath id={id}><path d={d} /></clipPath>
+      <g clipPath={`url(#${id})`}>
+        <path d={marks.join(' ')} fill="none" stroke={lift(c, 0.2)} strokeWidth="1.3" strokeLinecap="round" opacity=".75" />
+        <path d={marks.join(' ')} fill="none" stroke="rgba(0,0,0,.35)" strokeWidth="1.1" strokeLinecap="round" transform="translate(1.2 1.4)" opacity=".6" />
+      </g>
+    </g>
+  );
+}
+// Soft shine across the top of the head.
+function Sheen({ id, d, strength = 0.22 }) {
+  return (
+    <g>
+      <defs>
+        <radialGradient id={`${id}-g`} cx="40%" cy="22%" r="55%">
+          <stop offset="0" stopColor="#fff" stopOpacity={strength} />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <path d={d} fill={`url(#${id}-g)`} />
+    </g>
+  );
+}
+// Hair with a texture: base fill + texture + sheen + outline.
+function TexturedCap({ uid, name, d, c, texture = 'curl', size, gap, seed, strokeOuter = true }) {
+  const id = `${uid}-${name}`;
+  return (
+    <g>
+      <path d={d} fill={c} />
+      {texture === 'curl' && <CurlTexture id={`${id}-t`} d={d} c={c} size={size} gap={gap} seed={seed} />}
+      <Sheen id={id} d={d} strength={0.16} />
+      <path d={d} fill="none" {...sw} strokeWidth={strokeOuter ? 2.4 : 0} />
+    </g>
+  );
+}
+
 /* ---------- fade gradient ---------- */
 function SideFade({ uid, sides, c }) {
   const stops = FADES[sides];
@@ -190,13 +301,22 @@ export function HairBack({ a, uid }) {
           <path d="M60 120 L56 220 M140 120 L144 220" stroke="rgba(255,255,255,.18)" strokeWidth="5" />
         </g>
       );
-    case 'afro':
-      return <Bumpy cx={100} cy={80} r={70} c={d} n={22} br={13} />;
+    case 'afro': {
+      const shape = bumpyCircle(100, 74, 76, 30, 5, 21);
+      return (
+        <g>
+          <path d={shape} fill={c} />
+          <CurlTexture id={`${uid}-afb`} d={shape} c={c} size={3.2} gap={8} seed={4} y0={-12} y1={164} />
+          <path d={shape} fill="none" {...sw} />
+        </g>
+      );
+    }
     case 'afro-puff':
       return (
         <g>
-          <Bumpy cx={100} cy={10} r={30} c={d} n={14} br={10} />
-          <rect x="82" y="34" width="36" height="9" rx="4" fill={a.beads ? '#e9c46a' : '#ff8fbf'} {...sw} />
+          <path d={bumpyCircle(100, 12, 30, 16, 3.5, 9)} fill={c} {...sw} />
+          <CurlTexture id={`${uid}-pf`} d={bumpyCircle(100, 12, 30, 16, 3.5, 9)} c={c} size={2.8} gap={7} seed={8} y0={-24} y1={46} />
+          <rect x="84" y="36" width="32" height="8" rx="4" fill={a.beads ? '#e9c46a' : '#ff8fbf'} {...sw} />
         </g>
       );
     case 'bun':
@@ -208,19 +328,36 @@ export function HairBack({ a, uid }) {
           {[-14, -5, 4, 13].map((o) => <path key={o} d={`M${100 + o} -4 q${o * 0.3} 22 0 44`} stroke="rgba(0,0,0,.28)" strokeWidth="2" fill="none" />)}
         </g>
       );
-    case 'twists': {
-      const faded = usesSides(h) && a.sides && a.sides !== 'none';
-      return <g>{haloStrands({ from: faded ? 214 : 190, to: faded ? 326 : 350, step: 10, len: faded ? 26 : 40, w: 9, c: d, droop: 150, topShort: 0.4, sideLong: 0.8 })}</g>;
-    }
+    case 'twists':
     case 'starter-locs': {
+      // strands hang DOWN behind the ears (gravity), never sticking out like rays
       const faded = usesSides(h) && a.sides && a.sides !== 'none';
-      return <g>{haloStrands({ from: faded ? 216 : 196, to: faded ? 324 : 344, step: 13, len: 16, w: 12, c: d, droop: 40, Comp: Loc })}</g>;
+      if (faded) return null;
+      const loc = h === 'starter-locs';
+      const xs = loc ? [40, 50, 150, 160] : [39, 46, 53, 147, 154, 161];
+      return (
+        <g>
+          {xs.map((x, i) => {
+            const left = x < 100;
+            const Comp = loc ? Loc : Twist;
+            return <Comp key={x} x={x} y={left ? 66 + i * 3 : 66 + (xs.length - 1 - i) * 3} len={loc ? 40 : 46} w={loc ? 12 : 9} c={shadeHex(d, i % 2 ? 0.05 : 0)} tilt={left ? 3 : -3} />;
+          })}
+        </g>
+      );
     }
     case 'space-buns':
       return (
         <g>
-          <Bumpy cx={48} cy={30} r={18} c={d} n={10} br={8} />
-          <Bumpy cx={152} cy={30} r={18} c={d} n={10} br={8} />
+          {[[50, 34], [150, 34]].map(([x, y], i) => {
+            const shape = bumpyCircle(x, y, 20, 12, 3, 30 + i);
+            return (
+              <g key={x}>
+                <path d={shape} fill={c} />
+                <CurlTexture id={`${uid}-sb${i}`} d={shape} c={c} size={2.6} gap={6.5} seed={9 + i} y0={0} y1={70} />
+                <path d={shape} fill="none" {...sw} />
+              </g>
+            );
+          })}
         </g>
       );
     case 'ponytail':
@@ -263,6 +400,7 @@ export function HairFront({ a, uid, hat }) {
   if (hw === 'bonnet') return <Bonnet col={a.headwearColor || '#c9b6ff'} />;
 
   const base = faded ? CROWN : CAP_CROP;
+  const tY = faded ? 76 : 96; // with a fade, the hair stops higher up the temples
   const pieces = [];
 
   if (faded) pieces.push(<SideFade key="fade" uid={uid} sides={sides} c={c} />);
@@ -271,69 +409,90 @@ export function HairFront({ a, uid, hat }) {
     case 'bald':
       pieces.push(<path key="shine" d="M70 46 Q90 38 112 42" stroke="rgba(255,255,255,.5)" strokeWidth="5" fill="none" strokeLinecap="round" />);
       break;
-    case 'buzz':
-      pieces.push(<path key="b" d={base} fill={c} opacity=".88" {...sw} strokeWidth="1.6" />);
-      pieces.push(<g key="s" fill="rgba(0,0,0,.25)">{grid(56, 144, 30, 62, 7, inCrown).map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r=".9" />)}</g>);
+    case 'buzz': {
+      const d = capPath({ t: 1.5, hairline: 62, templeY: tY, seed: 2 });
+      pieces.push(<path key="b" d={d} fill={c} opacity=".9" />);
+      pieces.push(<CurlTexture key="t" id={`${uid}-bz`} d={d} c={c} size={0.9} gap={4} seed={3} />);
+      pieces.push(<path key="o" d={d} fill="none" {...sw} strokeWidth="1.6" />);
       break;
-    case 'waves':
-      pieces.push(<path key="b" d={base} fill={c} {...sw} />);
+    }
+    case 'waves': {
+      const d = capPath({ t: 3, hairline: 62, templeY: tY, seed: 5 });
+      const id = `${uid}-wv`;
+      pieces.push(<path key="b" d={d} fill={c} />);
       pieces.push(
-        <g key="w" fill="none" stroke={shadeHex(c, 0.22)} strokeWidth="2.2" strokeLinecap="round">
-          {[0, 1, 2, 3].map((i) => <path key={i} d={`M${62 + i * 8} ${62 - i * 7} Q100 ${44 - i * 7} ${138 - i * 8} ${62 - i * 7}`} />)}
+        <g key="w">
+          <clipPath id={id}><path d={d} /></clipPath>
+          <g clipPath={`url(#${id})`} fill="none" strokeLinecap="round">
+            {[10, 18, 26, 34, 42, 50, 58, 66, 74].map((r, i) => (
+              <g key={r}>
+                <ellipse cx="100" cy="40" rx={r * 1.25} ry={r} stroke="rgba(0,0,0,.4)" strokeWidth="2.6" strokeDasharray={`${10 + i} 4`} />
+                <ellipse cx="100" cy="38.6" rx={r * 1.25} ry={r} stroke={lift(c, 0.24)} strokeWidth="1.6" strokeDasharray={`${10 + i} 4`} />
+              </g>
+            ))}
+          </g>
         </g>
       );
+      pieces.push(<Sheen key="sh" id={`${uid}-wvs`} d={d} strength={0.2} />);
+      pieces.push(<path key="o" d={d} fill="none" {...sw} />);
       break;
+    }
     case 'twa':
-      pieces.push(<Bumpy key="t" cx={100} cy={58} r={44} c={c} n={16} br={9} />);
-      pieces.push(<path key="cut" d="M44 92 C50 70 72 62 100 62 C128 62 150 70 156 92 L160 120 L40 120 Z" fill="none" />);
-      pieces.push(<Coils key="co" c={c} pts={grid(64, 136, 26, 58, 9, inCrown)} />);
+      pieces.push(<TexturedCap key="t" uid={uid} name="twa" d={capPath({ t: 13, hairline: 62, templeY: tY, bumpy: 3.2, seed: 9 })} c={c} size={2.7} gap={6.5} seed={12} />);
       break;
-    case 'sponge':
-      pieces.push(<path key="b" d={base} fill={c} {...sw} />);
-      pieces.push(<Coils key="co" c={c} r={4.2} pts={grid(54, 146, 24, 66, 9, (x, y) => ((x - 100) / 52) ** 2 + ((y - 64) / 42) ** 2 < 1 && y < 68)} />);
-      break;
-    case 'curly-top':
-      pieces.push(<path key="b" d={CROWN} fill={c} {...sw} />);
+    case 'sponge': {
+      const d = capPath({ t: 11, hairline: 62, templeY: tY, bumpy: 2.4, seed: 4 });
+      const r = rng(31);
+      const nubs = grid(46, 154, 26, 64, 8.5, (x, y) => ((x - 100) / 60) ** 2 + ((y - 92) / 66) ** 2 < 1 && y < 64 - Math.abs(x - 100) * 0.04 + (Math.abs(x - 100) > 40 ? 14 : 0));
+      pieces.push(<path key="b" d={d} fill={c} />);
       pieces.push(
-        <g key="cl" fill={c} {...sw} strokeWidth="1.8">
-          {[[60, 54], [72, 38], [88, 28], [106, 26], [124, 32], [138, 46], [80, 54], [100, 44], [120, 54], [142, 62]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={11} />)}
+        <g key="n">
+          {nubs.map(([x, y], i) => {
+            const jx = x + (r() - 0.5) * 3;
+            const jy = y + (r() - 0.5) * 3;
+            return (
+              <g key={i}>
+                <circle cx={jx + 0.8} cy={jy + 1} r="3.6" fill="rgba(0,0,0,.35)" />
+                <circle cx={jx} cy={jy} r="3.4" fill={lift(c, 0.1)} />
+                <path d={`M${f1(jx - 1.6)} ${f1(jy)} a1.6 1.6 0 1 1 1.6 1.6`} stroke={lift(c, 0.3)} strokeWidth=".9" fill="none" />
+              </g>
+            );
+          })}
         </g>
       );
-      pieces.push(<Coils key="co" c={c} r={3} pts={[[72, 38], [106, 26], [124, 32], [88, 28], [60, 54], [138, 46]]} />);
+      pieces.push(<path key="o" d={d} fill="none" {...sw} />);
+      break;
+    }
+    case 'curly-top':
+      pieces.push(<TexturedCap key="t" uid={uid} name="ct" d={capPath({ t: 20, hairline: 62, templeY: faded ? 74 : tY, bumpy: 5, seed: 14, narrow: 6 })} c={c} size={3.6} gap={8} seed={5} />);
       break;
     case 'high-top':
-    case 'flat-top': {
-      const top = h === 'high-top' ? -6 : 16;
-      pieces.push(<path key="b" d={`M54 76 L52 ${top + 8} Q100 ${top - 4} 148 ${top + 8} L146 76 C136 64 120 59 100 59 C80 59 64 64 54 76 Z`} fill={c} {...sw} />);
-      pieces.push(<Coils key="co" c={c} r={3.4} pts={grid(60, 140, top + 12, 54, 9, () => true)} />);
+    case 'flat-top':
+      pieces.push(<TexturedCap key="t" uid={uid} name="ht" d={boxTop({ top: h === 'high-top' ? -8 : 18, templeY: faded ? 80 : tY, hairline: 62 })} c={c} size={2.6} gap={6.5} seed={6} />);
+      break;
+    case 'frohawk': {
+      const d = 'M74 64 C70 40 74 8 86 -2 Q100 -10 114 -2 C126 8 130 40 126 64 Q113 60 100 61 Q87 60 74 64 Z';
+      pieces.push(<path key="sc" d={capPath({ t: 1, hairline: 62, templeY: 82, seed: 2 })} fill={c} opacity=".35" />);
+      pieces.push(<TexturedCap key="t" uid={uid} name="fh" d={bumpyCircle(100, 30, 1, 1, 0) && d} c={c} size={3} gap={7} seed={8} />);
       break;
     }
-    case 'frohawk':
-      pieces.push(
-        <g key="f" fill={c} {...sw} strokeWidth="1.8">
-          {[[100, 64], [100, 48], [100, 32], [100, 18], [88, 40], [112, 40], [90, 58], [110, 58]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={13} />)}
-        </g>
-      );
-      pieces.push(<Coils key="co" c={c} pts={[[100, 18], [92, 34], [108, 34], [100, 50], [90, 60], [110, 60]]} />);
-      break;
-    case 'twists': {
-      pieces.push(<path key="b" d={base} fill={c} {...sw} />);
-      // fringe: twists hanging forward over the forehead, tilted out from the middle
-      const fringe = [[64, 50, 24, 14], [76, 44, 27, 9], [89, 40, 29, 4], [100, 39, 30, 0], [111, 40, 29, -4], [124, 44, 27, -9], [136, 50, 24, -14]];
-      pieces.push(
-        <g key="tw">
-          {fringe.map(([x, y, len, tilt], i) => <Twist key={i} x={x} y={y} len={len} w={9} c={shadeHex(c, i % 2 ? 0.06 : 0)} tilt={tilt} />)}
-        </g>
-      );
-      break;
-    }
+    case 'twists':
     case 'starter-locs': {
-      pieces.push(<path key="b" d={base} fill={c} {...sw} />);
-      // short thick coils standing up all over the crown
-      const coils = [[70, 52, 160], [86, 44, 172], [100, 42, 180], [114, 44, 188], [130, 52, 200], [78, 58, 168], [100, 54, 180], [122, 58, 192], [60, 62, 150], [140, 62, 210]];
+      const loc = h === 'starter-locs';
+      const d = capPath({ t: loc ? 10 : 8, hairline: 60, templeY: tY, bumpy: 2.6, seed: 17 });
+      pieces.push(<TexturedCap key="b" uid={uid} name="tw" d={d} c={c} texture="none" />);
+      // strands start up on the crown and fall forward/outward, ending just over the hairline
+      const r = rng(loc ? 41 : 23);
+      const Comp = loc ? Loc : Twist;
+      const row = loc ? [58, 72, 86, 100, 114, 128, 142] : [54, 64, 74, 84, 94, 106, 116, 126, 136, 146];
       pieces.push(
-        <g key="sl">
-          {coils.map(([x, y, tilt], i) => <Loc key={i} x={x} y={y} len={15} w={11} c={shadeHex(c, i % 2 ? 0.06 : 0)} tilt={tilt} />)}
+        <g key="st">
+          {row.map((x, i) => {
+            const off = (x - 100) / 50;
+            const y = 34 + Math.abs(off) ** 2 * 22 - (loc ? 4 : 0);
+            const len = (loc ? 28 : 34) - Math.abs(off) * 6 + r() * 4;
+            return <Comp key={x} x={x} y={y} len={len} w={loc ? 12 : 9} c={shadeHex(c, i % 2 ? 0.07 : 0)} tilt={-off * 18} />;
+          })}
         </g>
       );
       break;
@@ -365,13 +524,22 @@ export function HairFront({ a, uid, hat }) {
     case 'box-braids':
     case 'knotless': {
       const w = h === 'knotless' ? 6.5 : 8;
-      pieces.push(<path key="b" d={CAP_FULL} fill={c} {...sw} />);
+      const d = capPath({ t: 5, hairline: 60, templeY: 100, seed: 3 });
+      const id = `${uid}-bg`;
+      pieces.push(<path key="b" d={d} fill={c} />);
+      // parted sections that follow the curve of the head, each braid root a little raised
       pieces.push(
-        <g key="grid" stroke="rgba(0,0,0,.28)" strokeWidth="1.3" fill="none">
-          {[70, 85, 100, 115, 130].map((x) => <path key={x} d={`M${x} ${62 + Math.abs(x - 100) * 0.2} L${100 + (x - 100) * 0.6} 22`} />)}
-          {[34, 46].map((y) => <path key={y} d={`M${56 - (y - 34) * 0.4} ${y + 20} Q100 ${y - 4} ${144 + (y - 34) * 0.4} ${y + 20}`} />)}
+        <g key="grid">
+          <clipPath id={id}><path d={d} /></clipPath>
+          <g clipPath={`url(#${id})`} fill="none">
+            {[-48, -34, -20, -7, 7, 20, 34, 48].map((o) => <path key={o} d={`M${100 + o * 1.25} 108 Q${100 + o * 1.05} 62 ${100 + o * 0.4} 22`} stroke={lift(c, 0.12)} strokeWidth={w * 0.95} strokeLinecap="round" />)}
+            {[-48, -34, -20, -7, 7, 20, 34, 48].map((o) => <path key={`p${o}`} d={`M${100 + o * 1.25} 108 Q${100 + o * 1.05} 62 ${100 + o * 0.4} 22`} stroke="rgba(0,0,0,.4)" strokeWidth="1.2" strokeDasharray="3 3" />)}
+            {[-41, -27, -13, 0, 13, 27, 41].map((o) => <path key={`l${o}`} d={`M${100 + o * 1.25} 108 Q${100 + o * 1.05} 62 ${100 + o * 0.4} 22`} stroke="rgba(255,225,205,.35)" strokeWidth="1.2" />)}
+          </g>
         </g>
       );
+      pieces.push(<Sheen key="sh" id={`${uid}-bgs`} d={d} strength={0.16} />);
+      pieces.push(<path key="o" d={d} fill="none" {...sw} />);
       pieces.push(
         <g key="fb">
           {[38, 47, 153, 162].map((x, i) => <Braid key={x} x={x} y={88} len={h === 'knotless' ? 118 : 106} w={w} c={c} bead={bead && (i % 2 ? bead : '#ffffff')} />)}
@@ -379,28 +547,33 @@ export function HairFront({ a, uid, hat }) {
       );
       break;
     }
-    case 'bantu':
-      pieces.push(<path key="b" d={CAP_CROP} fill={c} opacity=".55" {...sw} strokeWidth="1.4" />);
-      pieces.push(
-        <g key="parts" stroke="rgba(255,220,200,.6)" strokeWidth="1.5" fill="none">
-          <path d="M70 62 L84 30 M100 60 L100 26 M130 62 L116 30 M56 74 L80 56 M144 74 L120 56" />
-        </g>
-      );
+    case 'bantu': {
+      const d = capPath({ t: 2, hairline: 62, templeY: tY, seed: 2 });
+      pieces.push(<path key="b" d={d} fill={c} />);
+      pieces.push(<path key="parts" d="M74 64 L86 40 M100 61 L100 34 M126 64 L114 40 M54 80 L76 58 M146 80 L124 58" stroke="rgba(255,220,200,.55)" strokeWidth="1.5" fill="none" />);
+      pieces.push(<path key="o" d={d} fill="none" {...sw} strokeWidth="1.8" />);
+      // knots sit ON the scalp (head top is y≈35), each a spiral of hair
       pieces.push(
         <g key="k">
-          {[[60, 58], [84, 38], [116, 38], [140, 58], [100, 22]].map(([x, y]) => (
+          {[[58, 66, 10], [80, 46, 11], [120, 46, 11], [142, 66, 10], [100, 36, 12]].map(([x, y, r]) => (
             <g key={`${x}${y}`}>
-              <circle cx={x} cy={y} r="12" fill={c} {...sw} strokeWidth="1.8" />
-              <path d={`M${x - 6} ${y + 2} a6 6 0 1 1 6 6 a3 3 0 1 1 0 -6`} stroke={shadeHex(c, 0.22)} strokeWidth="1.8" fill="none" />
+              <ellipse cx={x + 1} cy={y + 4} rx={r} ry={r * 0.55} fill="rgba(0,0,0,.25)" />
+              <circle cx={x} cy={y} r={r} fill={c} {...sw} strokeWidth="1.8" />
+              <path d={`M${x - r * 0.55} ${y + 1} a${r * 0.55} ${r * 0.55} 0 1 1 ${r * 0.55} ${r * 0.55} a${r * 0.28} ${r * 0.28} 0 1 1 0 -${r * 0.55}`} stroke={lift(c, 0.26)} strokeWidth="1.8" fill="none" />
             </g>
           ))}
         </g>
       );
       break;
-    case 'afro':
-      pieces.push(<path key="b" d="M44 86 C44 46 70 40 100 40 C130 40 156 46 156 86 C144 64 120 60 100 60 C80 60 56 64 44 86 Z" fill={c} {...sw} />);
-      pieces.push(<Coils key="co" c={c} pts={grid(58, 142, 40, 60, 10, () => true)} />);
+    }
+    case 'afro': {
+      // only the hairline sits in front of the face; the volume is the back layer, same texture
+      const d = capPath({ t: 0, hairline: 60, templeY: 100, seed: 2 });
+      pieces.push(<path key="b" d={d} fill={c} />);
+      pieces.push(<CurlTexture key="t" id={`${uid}-aff`} d={d} c={c} size={3.2} gap={8} seed={4} y0={-12} y1={164} />);
+      pieces.push(<path key="hl" d="M44 100 C46 80 66 63 88 61 Q100 59 112 61 C134 63 154 80 156 100" fill="none" {...sw} />);
       break;
+    }
     case 'afro-puff':
     case 'bun':
     case 'space-buns':
@@ -413,12 +586,7 @@ export function HairFront({ a, uid, hat }) {
       }
       break;
     case 'curly':
-      pieces.push(
-        <g key="c" fill={c} {...sw}>
-          {[[44, 84], [50, 60], [66, 42], [86, 32], [108, 30], [130, 38], [148, 56], [156, 82]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={17} />)}
-          <path d="M40 98 C44 64 70 56 100 56 C130 56 156 64 160 98 C146 74 124 68 100 68 C76 68 54 74 40 98 Z" stroke="none" />
-        </g>
-      );
+      pieces.push(<TexturedCap key="t" uid={uid} name="cu" d={capPath({ t: 16, hairline: 60, templeY: 112, bumpy: 6, seed: 19 })} c={c} size={4} gap={8.5} seed={21} />);
       break;
     case 'long':
       pieces.push(<path key="s" d="M40 100 L34 168 Q44 132 52 104 Z M160 100 L166 168 Q156 132 148 104 Z" fill={c} {...sw} />);
@@ -430,11 +598,25 @@ export function HairFront({ a, uid, hat }) {
       pieces.push(<path key="s" d="M40 104 L36 182 Q44 150 54 106 Z M160 104 L164 182 Q156 150 146 106 Z" fill={c} {...sw} />);
       pieces.push(<path key="hl" d="M58 52 Q74 36 92 34 M108 34 Q128 36 142 52" stroke={HI} strokeWidth="5" fill="none" strokeLinecap="round" />);
       break;
-    case 'locs':
-      pieces.push(<path key="f" d={FRINGE} fill={c} {...sw} />);
-      pieces.push(<g key="fl">{[[40, 88], [52, 76], [148, 76], [160, 88]].map(([x, y], i) => <Loc key={x} x={x} y={y} len={78 - i * 0} w={12} c={c} tie={a.beads ? '#e9c46a' : null} />)}</g>);
-      pieces.push(<path key="hl" d="M66 40 Q90 28 118 33" stroke={HI} strokeWidth="5" fill="none" strokeLinecap="round" />);
+    case 'locs': {
+      const d = capPath({ t: 8, hairline: 58, templeY: 102, bumpy: 1.4, seed: 6 });
+      const id = `${uid}-lc`;
+      pieces.push(<path key="b" d={d} fill={c} />);
+      pieces.push(
+        <g key="parts">
+          <clipPath id={id}><path d={d} /></clipPath>
+          <g clipPath={`url(#${id})`} fill="none">
+            {[-44, -30, -16, -3, 10, 24, 38].map((o) => <path key={o} d={`M${100 + o * 1.3} 110 Q${100 + o * 1.1} 64 ${100 + o * 0.5} 24`} stroke={lift(c, 0.1)} strokeWidth="11" strokeLinecap="round" />)}
+            {[-37, -23, -10, 3, 17, 31].map((o) => <path key={`p${o}`} d={`M${100 + o * 1.3} 110 Q${100 + o * 1.1} 64 ${100 + o * 0.5} 24`} stroke="rgba(0,0,0,.4)" strokeWidth="1.4" />)}
+          </g>
+        </g>
+      );
+      pieces.push(<Sheen key="sh" id={`${uid}-lcs`} d={d} strength={0.15} />);
+      pieces.push(<path key="o" d={d} fill="none" {...sw} />);
+      // a few locs fall in front, framing the face
+      pieces.push(<g key="fl">{[[42, 92, 4], [54, 84, 2], [146, 84, -2], [158, 92, -4]].map(([x, y, t]) => <Loc key={x} x={x} y={y} len={76} w={11} c={shadeHex(c, x % 2 ? 0.05 : 0)} tilt={t} tie={a.beads ? '#e9c46a' : null} />)}</g>);
       break;
+    }
     default: // short
       pieces.push(<path key="f" d={faded ? CROWN : FRINGE} fill={c} {...sw} />);
       pieces.push(<path key="hl" d="M68 40 Q90 30 116 34" stroke={HI} strokeWidth="5" fill="none" strokeLinecap="round" />);

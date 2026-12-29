@@ -1,11 +1,12 @@
 export const CATEGORIES = [
-  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank', 'crop', 'corset', 'shirt', 'polo', 'longtop'] },
+  { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank', 'crop', 'corset', 'shirt', 'polo', 'longtop', 'turtleneck'] },
   { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'wide', 'shorts', 'jorts', 'skirt', 'maxi'] },
   { id: 'dresses', label: 'Dresses', shapes: ['dress', 'gown', 'jumpsuit'] },
-  { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie', 'puffer', 'coat', 'hivis'] },
+  { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie', 'puffer', 'coat', 'hivis', 'waistcoat'] },
   { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'hightop', 'chunky', 'boots', 'fluffy', 'platform', 'tabi', 'heels', 'flats', 'loafers', 'slides'] },
   { id: 'bags', label: 'Bags', shapes: ['shoulder', 'tote'] },
-  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears', 'gele', 'fila', 'tie', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap', 'stethoscope', 'lanyard'] },
+  { id: 'accessories', label: 'Extras', shapes: ['cap', 'beanie', 'bucket', 'beret', 'glasses', 'heartshades', 'chain', 'pearls', 'scarf', 'headphones', 'bow', 'clips', 'tiara', 'catears', 'gele', 'fila', 'tie', 'balaclava', 'hardhat', 'chefhat', 'pilotcap', 'gradcap', 'stethoscope', 'lanyard', 'bowtie', 'ushanka', 'fedora', 'tophat', 'cowboyhat', 'visor', 'headwrap', 'crown', 'halo'] },
+  { id: 'jewelry', label: 'Jewelry', shapes: ['hoops', 'studs', 'drops', 'nosering', 'grillz', 'watch', 'bracelet', 'rings', 'cuban', 'cross', 'choker'] },
   { id: 'costumes', label: 'Costumes', shapes: ['costume'], builtinOnly: true },
   { id: 'inspo', label: 'Inspo', shapes: ['photo'] },
 ];
