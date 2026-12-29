@@ -131,7 +131,7 @@ export default function Character({ profile, items, outfits, wearing, user, onSa
     setEmote(e);
     setAct((p) => ({ ...p, k: p.k + 1 }));
     clearTimeout(emoteTimer.current);
-    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' ? 3200 : 2400);
+    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' || EMOTES[e]?.pose ? 3300 : 2400);
   };
 
   return (

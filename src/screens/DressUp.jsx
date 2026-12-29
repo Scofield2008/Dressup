@@ -91,7 +91,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
     setEmote(e);
     setAct((p) => ({ ...p, k: p.k + 1 }));
     clearTimeout(emoteTimer.current);
-    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' ? 3200 : 2400);
+    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' || EMOTES[e]?.pose ? 3300 : 2400);
   }
 
   function speak(line, m = 'happy', a = null) {
@@ -294,7 +294,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
       )}
       {emoteOpen && (
         <div className="emotes" role="group" aria-label="Emotes" style={{ flex: 'none' }}>
-          {Object.entries(EMOTES).map(([id, e]) => <button key={id} className="b sm" onClick={() => doEmote(id)}>{e.label}</button>)}
+          {Object.entries(EMOTES).map(([id, e]) => <button key={id} className={`b sm ${e.group === 'drama' ? 'drama' : ''}`} onClick={() => doEmote(id)}>{e.label}</button>)}
         </div>
       )}
       {shareOpen && (

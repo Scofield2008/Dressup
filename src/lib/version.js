@@ -18,6 +18,16 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.4.0',
+    title: "What's new in DressUp 1.4",
+    items: [
+      ['dress', '50 new pieces', 'Y2K, grunge, indie, coquette, emo, skater and cottagecore: halters, low-rise flares, corduroy vests, mary janes and more.'],
+      ['tops', 'Legwear and belts', 'Two new closet sections: tights, fishnets, knee socks and leg warmers, plus studded, star, butterfly and chain belts.'],
+      ['star', 'Aesthetics looks', 'A new tab in Icon Collections with 8 full looks. Tap one to wear it.'],
+      ['heart', 'Dramatic poses', 'Eight over-the-top poses, with ゴゴゴ. Find them in purple under Emotes.'],
+    ],
+  },
+  {
     version: '1.3.1',
     title: "What's new in DressUp 1.3",
     items: [
