@@ -33,6 +33,12 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<local anon key> npm run t
 
 The tests refuse to run against anything except a local database.
 
+## In CI
+
+Every push runs the attack tests against a fresh database, applies the rules twice to prove they are safe to re-run, and reports known vulnerabilities in dependencies; Dependabot keeps packages patched. See [docs/CI.md](docs/CI.md). Secrets (Netlify token, Android signing key, database URL) live only in GitHub's encrypted secrets, never in the repo, and the live database is only changed by a manual, confirmed workflow.
+
+**Known and assessed:** `npm audit` flags `zod` 3.x (GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized input), pulled in by the in-browser cut-out library to check its own settings. No user input reaches it, there is no patched 3.x release, and zod 4 would break that library, so it is accepted until the library updates.
+
 ## Reporting a problem
 
 If you find a security issue, please message me privately on [LinkedIn](https://linkedin.com/in/scofield-lori-965a01258) rather than opening a public issue.

@@ -7,8 +7,9 @@ android {
         applicationId "com.dresup.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        // CI sets these; local builds fall back to the values here.
+        versionCode((System.getenv("DRESUP_VERSION_CODE") ?: "3") as int)
+        versionName(System.getenv("DRESUP_VERSION_NAME") ?: "1.2.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +17,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing key: kept OUT of the repo. Point DRESUP_KEYSTORE at the .jks file and set the
+    // passwords in DRESUP_KEYSTORE_PASSWORD / DRESUP_KEY_ALIAS / DRESUP_KEY_PASSWORD (GitHub secrets in CI).
+    def keystorePath = System.getenv("DRESUP_KEYSTORE")
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv("DRESUP_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("DRESUP_KEY_ALIAS") ?: "dresup"
+                keyPassword System.getenv("DRESUP_KEY_PASSWORD") ?: System.getenv("DRESUP_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystorePath) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
