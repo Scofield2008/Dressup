@@ -10,8 +10,15 @@ import App from './App.jsx';
 import './styles.css';
 import { isNative, prepareCutout } from './lib/native.js';
 import { initMusic } from './lib/music.js';
+import { appStarted, prepareUpdate } from './lib/appUpdate.js';
 
 createRoot(document.getElementById('root')).render(<App />);
+
+// Android app: confirm this version started (or it rolls back), then fetch any newer one in the background.
+if (isNative && import.meta.env.PROD) {
+  appStarted();
+  setTimeout(() => prepareUpdate().catch(() => {}), 3000);
+}
 
 // Android: start downloading Google's cut-out model in the background so the first scan is quick.
 prepareCutout();

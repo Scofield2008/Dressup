@@ -6,6 +6,20 @@
     "backgroundColor": "#0b0a19"
   },
   "plugins": {
-    "StatusBar": { "overlaysWebView": false, "style": "DARK", "backgroundColor": "#6f6ae6" }
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#6f6ae6"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "updateUrl": "",
+      "statsUrl": "",
+      "channelUrl": "",
+      "appReadyTimeout": 15000,
+      "resetWhenUpdate": true,
+      "allowModifyUrl": false,
+      "shakeMenu": false
+    }
   }
 }

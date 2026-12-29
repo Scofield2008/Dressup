@@ -1,16 +1,18 @@
-// "A new version is ready" banner (web), and a one-time "What's new" pop-up after an update.
+// "A new version is ready" banner (website and Android app), and a one-time "What's new" pop-up after an update.
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { isNative } from '../lib/native.js';
 import { VERSION, WHATS_NEW, checkForUpdate } from '../lib/version.js';
+import { applyUpdate, prepareUpdate } from '../lib/appUpdate.js';
 
 const SEEN = 'dresup.seen.version';
 
 export function UpdateBanner() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (isNative || !import.meta.env.PROD) return;
-    const check = () => checkForUpdate().then((b) => b && setReady(true));
+    if (!import.meta.env.PROD) return;
+    // web: a newer site is live. app: a newer bundle has downloaded and is ready to switch to.
+    const check = () => (isNative ? prepareUpdate().catch(() => false) : checkForUpdate()).then((b) => b && setReady(true));
     const t = setInterval(check, 20 * 60 * 1000);
     const onShow = () => document.visibilityState === 'visible' && check();
     document.addEventListener('visibilitychange', onShow);
@@ -22,7 +24,7 @@ export function UpdateBanner() {
     <div className="update-banner" role="status">
       <Icon name="star" size={18} />
       <span className="grow">A new version of DressUp is ready.</span>
-      <button className="b sm go" onClick={() => location.reload()}>Restart</button>
+      <button className="b sm go" onClick={() => (isNative ? applyUpdate() : location.reload())}>Restart</button>
       <button className="b sm" aria-label="Later" onClick={() => setReady(false)}>Later</button>
     </div>
   );
