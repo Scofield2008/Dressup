@@ -1,0 +1,143 @@
+# Every push: build, then attack-test the database rules on a throwaway local Supabase.
+# Pushes to main then publish the website (Netlify) and a signed Android APK (GitHub Release).
+# Secrets are set in GitHub → Settings → Secrets and variables → Actions (see docs/CI.md).
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build + security tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Known vulnerabilities in dependencies (report only)
+        run: npm audit --omit=dev --audit-level=high || echo "::warning::npm audit found issues, see the log above"
+      - name: Build the web app
+        run: npm run build
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - name: Start a throwaway Supabase
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir sb && cd sb
+          supabase init
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+      - name: Apply the database rules
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -q -f supabase/setup.sql
+      - name: Apply them twice (setup.sql must be safe to re-run)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -q -f supabase/setup.sql
+      - name: Attack tests
+        working-directory: ${{ runner.temp }}/sb
+        run: |
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
+          cd "$GITHUB_WORKSPACE"
+          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" npm run test:security
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+          retention-days: 7
+
+  deploy-web:
+    name: Publish website (Netlify)
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+      - name: Deploy
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "::warning::NETLIFY_AUTH_TOKEN / NETLIFY_SITE_ID not set, so the website was not published. See docs/CI.md."
+            exit 0
+          fi
+          npx --yes netlify-cli@17 deploy --prod --dir=dist --site="$NETLIFY_SITE_ID" --message "CI ${GITHUB_SHA::7}"
+
+  android:
+    name: Build Android APK
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to publish the GitHub Release
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Build
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DRESUP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DRESUP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DRESUP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export DRESUP_VERSION_NAME="$(node -p "require('./package.json').version")"
+          export DRESUP_VERSION_CODE="$((100 + GITHUB_RUN_NUMBER))"
+          cd android
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export DRESUP_KEYSTORE="$RUNNER_TEMP/release.jks"
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/DresUp.apk"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key secret, so this is a debug APK (installs, but can't update a signed one). See docs/CI.md."
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/DresUp.apk"
+          fi
+          rm -f "$RUNNER_TEMP/release.jks"
+          echo "VERSION_NAME=$DRESUP_VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$DRESUP_VERSION_CODE" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DresUp-apk
+          path: ${{ runner.temp }}/DresUp.apk
+          retention-days: 14
+      - name: Publish a GitHub Release with the APK
+        if: env.SIGNED == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${VERSION_NAME}-build.${VERSION_CODE}"
+          gh release create "$TAG" "$RUNNER_TEMP/DresUp.apk" \
+            --title "Dres Up ${VERSION_NAME} (build ${VERSION_CODE})" \
+            --notes "Automatic build from ${GITHUB_SHA::7}. On your phone: download DresUp.apk and open it to install or update." \
+            --latest

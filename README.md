@@ -25,6 +25,10 @@ Runs as a website (installable on iPhone with *Add to Home Screen*) and as an An
 - **Fit Battles (v1.2).** Challenge a friend on a theme like "Owambe guest"; both enter a look and your friends vote for 24 hours. Votes are secret until the end, the database counts them, and winners get a crown, fame and a win on their record.
 - **Music (v1.1).** Original chiptune background tracks, with a mute button in the tray and a Sound tab in Display settings.
 
+## CI/CD
+
+Every push is built and attack-tested on a throwaway database; pushes to `main` then publish the website and a signed Android APK automatically. See [docs/CI.md](docs/CI.md).
+
 ## Security
 
 Privacy is enforced by the database, not the app, and checked by attack tests that try to break in. See [SECURITY.md](SECURITY.md).
