@@ -18,8 +18,9 @@ Runs as a website (installable on iPhone with *Add to Home Screen*) and as an An
 - **Style me.** Suggests outfits from your closet using the occasion, live weather (Open-Meteo) and colour harmony.
 - **Friends-only social.** Username friend requests, a feed with reactions and comments, a daily Fit Check with streaks, weekly challenges with crowns, "style my friend" suggestions, notifications, and live one-to-one chat with online status.
 - **Personalisation.** Themes, wallpaper patterns, colours or your own photo.
-- **Games and collecting (v1.1).** A daily Mystery Box with rare and legendary pieces, Style Rush (a timed outfit challenge), Icon Collections (looks inspired by famous artists' wardrobes, with matching hair), 16 achievements, a daily style prompt and 24 rotating weekly themes.
+- **Games and collecting (v1.1).** A daily Mystery Box with rare and legendary pieces, Style Rush (a timed outfit challenge), Icon Collections (looks inspired by famous artists' wardrobes, with matching hair), 19 achievements, a daily style prompt and 24 rotating weekly themes.
 - **More to wear (v1.1).** Formal wear (tuxes, waistcoats, bow ties, turtlenecks), more streetwear, hats (ushanka, fedora, top hat, cowboy hat, headwrap, crown and more) and a jewelry section: earrings, nose ring, grillz, chains, watches, bracelets and rings.
+- **Red Carpet (v1.2).** Walk the carpet in your fit while paparazzi flash and shout and a host asks who you're wearing; the answer is built from your actual pieces. Strike poses, earn fame and climb from Local Star to Icon. Turn the moment into a magazine cover with four styles and generated headlines, then save it or post it to DresUp Net. All sounds are synthesized in the browser.
 - **Music (v1.1).** Original chiptune background tracks, with a mute button in the tray and a Sound tab in Display settings.
 
 ## Security

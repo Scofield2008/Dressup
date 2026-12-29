@@ -26,6 +26,7 @@ import Login from './screens/Login.jsx';
 import Boot from './screens/Boot.jsx';
 import MysteryBox from './screens/MysteryBox.jsx';
 import StyleRush from './screens/StyleRush.jsx';
+import RedCarpet from './screens/RedCarpet.jsx';
 import Collections from './screens/Collections.jsx';
 import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 
@@ -308,6 +309,17 @@ export default function App() {
         }}
         composeRequest={composeRequest}
         clearCompose={clearCompose}
+      />
+    ),
+    carpet: (
+      <RedCarpet
+        profile={profile}
+        avatar={avatar}
+        wearing={wearing}
+        onSaveProfile={saveProfile}
+        onPostCover={(blob, itemIds) => { setComposeRequest({ kind: 'fit', blob, itemIds }); open('feed'); }}
+        go={open}
+        notify={notify}
       />
     ),
     mystery: <MysteryBox profile={profile} onSaveProfile={saveProfile} onWear={actions.wear} notify={notify} />,

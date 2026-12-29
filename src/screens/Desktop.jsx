@@ -10,6 +10,7 @@ export const APPS = [
   { id: 'snap', icon: 'camera', label: 'Snap', file: 'snap.exe' },
   { id: 'dress', icon: 'dress', label: 'Dress Up', file: 'dressup - untitled' },
   { id: 'fits', icon: 'folder', label: 'My Fits', file: 'C:\\My Fits' },
+  { id: 'carpet', icon: 'carpet', label: 'Red Carpet', file: 'red_carpet.exe' },
   { id: 'mystery', icon: 'gift', label: 'Mystery Box', file: 'mystery_box.exe' },
   { id: 'rush', icon: 'timer', label: 'Style Rush', file: 'style_rush.exe' },
   { id: 'icons', icon: 'star', label: 'Icon Collections', file: 'C:\\Icon Collections' },
