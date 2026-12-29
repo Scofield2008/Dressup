@@ -796,12 +796,11 @@ export default function Chibi({
   const J = (...shapes) => jewels.filter((j) => shapes.includes(j.shape));
   const inspo = by('inspo');
   if (C) {
-    // a costume replaces the outfit
+    // a costume replaces the outfit, but layers (jacket, shoes, bag, extras, overalls) still go on top
     top = null;
-    bottom = null;
-    outer = null;
-    dress = CT.dress ? { category: 'dresses', color: C.c1 } : null;
-    if (C.type !== 'ghost') shoes = { color: C.c2 || '#1b1b1f', shape: 'boots' };
+    bottom = bottom?.shape === 'overalls' ? bottom : null;
+    dress = CT.dress && !bottom ? { category: 'dresses', color: C.c1 } : null;
+    if (!shoes && C.type !== 'ghost') shoes = { color: C.c2 || '#1b1b1f', shape: 'boots' };
   }
   const hat = accs.some((a) => HATS.includes(a.shape));
   const earFlaps = accs.some((a) => a.shape === 'ushanka');
@@ -927,6 +926,15 @@ export default function Chibi({
               </>
             )}
             {C && <CostumeChest c={C} />}
+            {!dress && Bt?.shape === 'overalls' && (
+              <>
+                <Fabric uid={uid} name="bib" d="M83 166 L117 166 L119 212 L81 212 Z" item={bottom} box={bottomBox(Bt)} color={Bt.color} />
+                <path d="M84 168 L78 147 M116 168 L122 147" stroke={Bt.color} strokeWidth="5" strokeLinecap="round" />
+                <path d="M84 168 L78 147 M116 168 L122 147" stroke={INK} strokeWidth="1.2" strokeLinecap="round" opacity=".5" />
+                <path d="M92 176 h16 v12 h-16 Z" fill="none" stroke={INK} strokeWidth="1.4" opacity=".6" />
+                {[86, 114].map((x) => <circle key={x} cx={x} cy="170" r="2.6" fill="#e9c46a" stroke={INK} strokeWidth="1" />)}
+              </>
+            )}
             {accs.filter((a) => NECK.includes(a.shape)).map((a) => <NeckPiece key={a.id || a.shape} item={a} />)}
             {J('cuban', 'cross').map((j) => <NeckJewel key={j.id || j.shape} item={j} />)}
             {outer && (

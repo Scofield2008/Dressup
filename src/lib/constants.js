@@ -1,6 +1,6 @@
 export const CATEGORIES = [
   { id: 'tops', label: 'Tops', shapes: ['tee', 'longsleeve', 'tank', 'crop', 'corset', 'shirt', 'polo', 'longtop', 'turtleneck'] },
-  { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'wide', 'shorts', 'jorts', 'skirt', 'maxi'] },
+  { id: 'bottoms', label: 'Bottoms', shapes: ['jeans', 'flares', 'wide', 'shorts', 'jorts', 'skirt', 'maxi', 'overalls'] },
   { id: 'dresses', label: 'Dresses', shapes: ['dress', 'gown', 'jumpsuit'] },
   { id: 'outerwear', label: 'Outerwear', shapes: ['jacket', 'hoodie', 'puffer', 'coat', 'hivis', 'waistcoat'] },
   { id: 'shoes', label: 'Shoes', shapes: ['sneakers', 'hightop', 'chunky', 'boots', 'fluffy', 'platform', 'tabi', 'heels', 'flats', 'loafers', 'slides'] },

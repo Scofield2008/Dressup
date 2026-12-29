@@ -28,6 +28,11 @@ export function UpdateBanner() {
   );
 }
 
+/** A brand-new player has nothing to compare with, so skip "what's new" for them. */
+export function markWhatsNewSeen() {
+  try { localStorage.setItem(SEEN, VERSION); } catch { /* ignore */ }
+}
+
 export function WhatsNew({ setupDone }) {
   const [show, setShow] = useState(null);
   useEffect(() => {
