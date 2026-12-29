@@ -1,0 +1,651 @@
+// One place for all saving/loading.
+// If /config.js has Supabase keys → everything goes to Supabase (shared with friends).
+// If not → everything stays on this phone (IndexedDB).
+import { createClient } from '@supabase/supabase-js';
+
+const cfg = window.DRESUP_CONFIG || {};
+export const isCloud = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_KEY);
+export const supabase = isCloud ? createClient(cfg.SUPABASE_URL.trim(), cfg.SUPABASE_KEY.trim()) : null;
+
+const BUCKET = 'closet';
+const uuid = () =>
+  crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+export const REACTIONS = ['fire', 'check', 'ate', 'crown', 'love'];
+const emptyReactions = () => Object.fromEntries(REACTIONS.map((r) => [r, { count: 0, mine: false }]));
+export const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/* ───────────────────────── local (phone only) ───────────────────────── */
+
+let dbPromise;
+function idb() {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open('dresup', 2);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        const add = (name, opts) => !d.objectStoreNames.contains(name) && d.createObjectStore(name, opts);
+        add('items', { keyPath: 'id' });
+        add('outfits', { keyPath: 'id' });
+        add('kv');
+        add('posts', { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  return dbPromise;
+}
+
+async function run(store, mode, fn) {
+  const d = await idb();
+  return new Promise((resolve, reject) => {
+    const t = d.transaction(store, mode);
+    const req = fn(t.objectStore(store));
+    t.oncomplete = () => resolve(req ? req.result : undefined);
+    t.onerror = () => reject(t.error);
+  });
+}
+
+const urlCache = new Map();
+function localUrl(rec) {
+  if (!urlCache.has(rec.id)) urlCache.set(rec.id, URL.createObjectURL(rec.blob));
+  return urlCache.get(rec.id);
+}
+const localItem = (rec) => {
+  const { blob, ...rest } = rec;
+  return { ...rest, url: localUrl(rec) };
+};
+
+const local = {
+  async getUser() {
+    return { id: 'local', email: null };
+  },
+  onAuthChange() {
+    return () => {};
+  },
+  async deleteAccount() {
+    indexedDB.deleteDatabase('dresup');
+    dbPromise = null;
+  },
+  async listItems() {
+    const all = (await run('items', 'readonly', (s) => s.getAll())) || [];
+    return all.sort((a, b) => b.createdAt - a.createdAt).map(localItem);
+  },
+  async addItem({ blob, ...meta }) {
+    const rec = { id: uuid(), blob, ...meta, userId: 'local', createdAt: Date.now() };
+    await run('items', 'readwrite', (s) => s.put(rec));
+    return localItem(rec);
+  },
+  async updateItem(item, patch) {
+    const rec = await run('items', 'readonly', (s) => s.get(item.id));
+    const next = { ...rec, ...patch };
+    await run('items', 'readwrite', (s) => s.put(next));
+    return localItem(next);
+  },
+  async deleteItem(item) {
+    await run('items', 'readwrite', (s) => s.delete(item.id));
+    urlCache.delete(item.id);
+  },
+  async listOutfits() {
+    const all = (await run('outfits', 'readonly', (s) => s.getAll())) || [];
+    return all.sort((a, b) => b.createdAt - a.createdAt);
+  },
+  async saveOutfit({ name, itemIds, layout }) {
+    const rec = { id: uuid(), name, itemIds, layout: layout || {}, userId: 'local', createdAt: Date.now() };
+    await run('outfits', 'readwrite', (s) => s.put(rec));
+    return rec;
+  },
+  async deleteOutfit(id) {
+    await run('outfits', 'readwrite', (s) => s.delete(id));
+  },
+  async getProfile() {
+    return (await run('kv', 'readonly', (s) => s.get('profile'))) || null;
+  },
+  async saveProfile(profile) {
+    await run('kv', 'readwrite', (s) => s.put(profile, 'profile'));
+    return profile;
+  },
+  async listFriends() {
+    return [];
+  },
+  // ── social (solo mode: your own posts only) ──
+  async searchUsers() {
+    return [];
+  },
+  async getFriendships() {
+    return { friends: [], incoming: [], outgoing: [] };
+  },
+  async sendFriendRequest() {
+    throw new Error('Friends need the cloud closet (Supabase).');
+  },
+  async acceptFriend() {},
+  async removeFriendship() {},
+  async listFeed({ userId } = {}) {
+    const me = await local.getProfile();
+    const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
+    return all
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((r) => localPost(r, me));
+  },
+  async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
+    if (kind === 'check') {
+      const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
+      if (all.some((p) => p.kind === 'check' && p.checkDate === checkDate)) throw new Error("You already posted today's Fit Check!");
+    }
+    const rec = { id: uuid(), blob, caption, kind, itemIds: itemIds || [], checkDate: kind === 'check' ? checkDate : null, challenge: challenge || null, createdAt: Date.now(), reactions: {}, comments: [] };
+    await run('posts', 'readwrite', (s) => s.put(rec));
+    return localPost(rec, await local.getProfile());
+  },
+  async deletePost(post) {
+    await run('posts', 'readwrite', (s) => s.delete(post.id));
+    urlCache.delete(post.id);
+  },
+  async react(postId, emoji, on) {
+    const rec = await run('posts', 'readonly', (s) => s.get(postId));
+    rec.reactions = { ...(rec.reactions || {}), [emoji]: on };
+    await run('posts', 'readwrite', (s) => s.put(rec));
+  },
+  async listComments(postId) {
+    const rec = await run('posts', 'readonly', (s) => s.get(postId));
+    const me = await local.getProfile();
+    return (rec?.comments || []).map((c) => ({ ...c, author: { id: 'local', username: me?.username || 'me', avatar: me?.avatar || {} } }));
+  },
+  async addComment(postId, body) {
+    const rec = await run('posts', 'readonly', (s) => s.get(postId));
+    const c = { id: uuid(), body, userId: 'local', createdAt: Date.now() };
+    rec.comments = [...(rec.comments || []), c];
+    await run('posts', 'readwrite', (s) => s.put(rec));
+    return c;
+  },
+  async deleteComment(postId, id) {
+    const rec = await run('posts', 'readonly', (s) => s.get(postId));
+    rec.comments = (rec.comments || []).filter((c) => c.id !== id);
+    await run('posts', 'readwrite', (s) => s.put(rec));
+  },
+  async myCheckDates() {
+    const all = (await run('posts', 'readonly', (s) => s.getAll())) || [];
+    return all.filter((p) => p.kind === 'check').map((p) => p.checkDate);
+  },
+  async listChallenge(key) {
+    return (await local.listFeed()).filter((p) => p.challenge === key);
+  },
+  async listNotifications() {
+    return [];
+  },
+  async listConversations() {
+    return [];
+  },
+  async listMessages() {
+    return [];
+  },
+  async sendMessage() {
+    throw new Error('Chat needs the cloud closet (Supabase).');
+  },
+  async markChatRead() {},
+  async unreadMessageCount() {
+    return 0;
+  },
+  async deleteMessage() {},
+  subscribeMessages() {
+    return () => {};
+  },
+  joinPresence() {
+    return () => {};
+  },
+  async markNotificationsRead() {},
+  async sendSuggestion() {
+    throw new Error('Styling friends needs the cloud closet (Supabase).');
+  },
+  async getSuggestion() {
+    return null;
+  },
+  async deleteSuggestion() {},
+};
+
+function localPost(r, me) {
+  const reactions = emptyReactions();
+  for (const [k, on] of Object.entries(r.reactions || {})) if (on && reactions[k]) reactions[k] = { count: 1, mine: true };
+  const { blob, comments, ...rest } = r;
+  return {
+    ...rest,
+    userId: 'local',
+    url: localUrl(r),
+    author: { id: 'local', username: me?.username || 'me', avatar: me?.avatar || {} },
+    reactions,
+    commentCount: (comments || []).length,
+  };
+}
+
+
+/* ───────────────────────── cloud (Supabase) ───────────────────────── */
+
+// Photos live in a PRIVATE bucket. The app asks Supabase for signed links that expire,
+// and Supabase only hands them out for your own photos and your friends' photos.
+const signed = new Map(); // path -> { url, exp }
+const SIGN_FOR = 60 * 60 * 24 * 7; // seconds
+const publicUrl = (path) => signed.get(path)?.url || '';
+async function signPaths(paths) {
+  const now = Date.now();
+  const need = [...new Set(paths)].filter((p) => p && !(signed.get(p)?.exp > now + 3600 * 1000));
+  for (let i = 0; i < need.length; i += 100) {
+    const chunk = need.slice(i, i + 100);
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(chunk, SIGN_FOR);
+    if (error) throw new Error(error.message);
+    for (const d of data || []) if (d.signedUrl) signed.set(d.path, { url: d.signedUrl, exp: now + SIGN_FOR * 1000 });
+  }
+}
+async function withUrls(list) {
+  await signPaths(list.map((x) => x.imagePath));
+  return list.map((x) => ({ ...x, url: publicUrl(x.imagePath) }));
+}
+const fromItemRow = (r) => ({
+  id: r.id,
+  userId: r.user_id,
+  imagePath: r.image_path,
+  url: publicUrl(r.image_path),
+  category: r.category,
+  shape: r.shape,
+  color: r.color,
+  colorName: r.color_name,
+  tags: r.tags || [],
+  createdAt: new Date(r.created_at).getTime(),
+});
+const fromOutfitRow = (r) => ({
+  id: r.id,
+  userId: r.user_id,
+  name: r.name,
+  itemIds: r.item_ids || [],
+  layout: r.layout || {},
+  createdAt: new Date(r.created_at).getTime(),
+});
+const fromProfileRow = (r) => (r ? { id: r.id, username: r.username, avatar: r.avatar || {}, bio: r.bio || '', mood: r.mood || '' } : null);
+
+function check({ data, error }) {
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+async function myId() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error('Please log in again.');
+  return data.session.user.id;
+}
+
+const cloud = {
+  async getUser() {
+    const { data } = await supabase.auth.getSession();
+    return data.session ? { id: data.session.user.id, email: data.session.user.email } : null;
+  },
+  onAuthChange(cb) {
+    const { data } = supabase.auth.onAuthStateChange((_e, session) =>
+      cb(session ? { id: session.user.id, email: session.user.email } : null)
+    );
+    return () => data.subscription.unsubscribe();
+  },
+  // Sign-up sends a 6-digit code by email; the account works once the code is entered.
+  async signUp({ email, password, username }) {
+    const data = check(
+      await supabase.auth.signUp({ email, password, options: { data: { username } } })
+    );
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error('That email already has an account. Log in instead (or use "Forgot password").');
+    }
+    return { needsCode: !data.session };
+  },
+  async signIn({ email, password }) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      const e = new Error(error.code === 'email_not_confirmed' ? 'Confirm your email first. We sent you a code.' : error.code === 'invalid_credentials' ? 'Wrong email or password.' : error.message);
+      e.code = error.code;
+      throw e;
+    }
+  },
+  async verifyCode(email, code, purpose = 'signup') {
+    const token = code.replace(/\s/g, '');
+    if (purpose === 'recovery') {
+      check(await supabase.auth.verifyOtp({ email, token, type: 'recovery' }));
+      return;
+    }
+    let r = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+    if (r.error) r = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
+    if (r.error) throw new Error(/expired|invalid/i.test(r.error.message) ? 'That code is wrong or expired. Tap "Send a new code".' : r.error.message);
+  },
+  async resendCode(email) {
+    check(await supabase.auth.resend({ type: 'signup', email }));
+  },
+  async sendPasswordReset(email) {
+    check(await supabase.auth.resetPasswordForEmail(email));
+  },
+  async setNewPassword(password) {
+    check(await supabase.auth.updateUser({ password }));
+  },
+  async signOut(everywhere = false) {
+    await supabase.auth.signOut({ scope: everywhere ? 'global' : 'local' });
+  },
+  // Deletes your photos, then your account + all rows (database cascades).
+  async deleteAccount() {
+    const uid = await myId();
+    for (const folder of [`${uid}/posts`, uid]) {
+      const { data } = await supabase.storage.from(BUCKET).list(folder, { limit: 1000 });
+      const files = (data || []).filter((f) => f.id).map((f) => `${folder}/${f.name}`);
+      for (let i = 0; i < files.length; i += 100) await supabase.storage.from(BUCKET).remove(files.slice(i, i + 100));
+    }
+    check(await supabase.rpc('delete_my_account'));
+    await supabase.auth.signOut({ scope: 'local' });
+  },
+  async listItems(userId) {
+    const uid = userId || (await myId());
+    const rows = check(
+      await supabase.from('items').select('*').eq('user_id', uid).order('created_at', { ascending: false })
+    );
+    return withUrls(rows.map(fromItemRow));
+  },
+  async addItem({ blob, category, shape, color, colorName, tags }) {
+    const uid = await myId();
+    const path = `${uid}/${uuid()}.png`;
+    check(
+      await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/png', upsert: false })
+    );
+    const row = check(
+      await supabase
+        .from('items')
+        .insert({ user_id: uid, image_path: path, category, shape, color, color_name: colorName, tags })
+        .select()
+        .single()
+    );
+    return (await withUrls([fromItemRow(row)]))[0];
+  },
+  async updateItem(item, { category, shape, color, colorName, tags }) {
+    const row = check(
+      await supabase
+        .from('items')
+        .update({ category, shape, color, color_name: colorName, tags })
+        .eq('id', item.id)
+        .select()
+        .single()
+    );
+    return (await withUrls([fromItemRow(row)]))[0];
+  },
+  async deleteItem(item) {
+    check(await supabase.from('items').delete().eq('id', item.id));
+    if (item.imagePath) await supabase.storage.from(BUCKET).remove([item.imagePath]);
+  },
+  async listOutfits(userId) {
+    const uid = userId || (await myId());
+    const rows = check(
+      await supabase.from('outfits').select('*').eq('user_id', uid).order('created_at', { ascending: false })
+    );
+    return rows.map(fromOutfitRow);
+  },
+  async saveOutfit({ name, itemIds, layout }) {
+    const uid = await myId();
+    const row = check(
+      await supabase.from('outfits').insert({ user_id: uid, name, item_ids: itemIds, layout: layout || {} }).select().single()
+    );
+    return fromOutfitRow(row);
+  },
+  async deleteOutfit(id) {
+    check(await supabase.from('outfits').delete().eq('id', id));
+  },
+  async getProfile(userId) {
+    const uid = userId || (await myId());
+    const row = check(await supabase.from('profiles').select('*').eq('id', uid).maybeSingle());
+    return fromProfileRow(row);
+  },
+  // Username (your @handle) is set at sign-up; this saves your character, bio and mood.
+  async saveProfile({ avatar, bio, mood }) {
+    const uid = await myId();
+    const patch = { avatar };
+    if (bio !== undefined) patch.bio = bio;
+    if (mood !== undefined) patch.mood = mood;
+    const row = check(await supabase.from('profiles').update(patch).eq('id', uid).select().maybeSingle());
+    return fromProfileRow(row);
+  },
+  async listFriends() {
+    return (await cloud.getFriendships()).friends.map((f) => f.profile);
+  },
+  // ── messenger ──
+  async listConversations() {
+    const uid = await myId();
+    const [{ friends }, rows] = await Promise.all([
+      cloud.getFriendships(),
+      supabase.from('messages').select('id, sender, recipient, body, item_ids, read_at, created_at').order('created_at', { ascending: false }).limit(400).then(check),
+    ]);
+    const last = {};
+    const unread = {};
+    for (const m of rows) {
+      const other = m.sender === uid ? m.recipient : m.sender;
+      if (!last[other]) last[other] = fromMessageRow(m);
+      if (m.recipient === uid && !m.read_at) unread[other] = (unread[other] || 0) + 1;
+    }
+    return friends
+      .map((f) => ({ friend: f.profile, last: last[f.profile.id] || null, unread: unread[f.profile.id] || 0 }))
+      .sort((a, b) => (b.last?.createdAt || 0) - (a.last?.createdAt || 0) || a.friend.username.localeCompare(b.friend.username));
+  },
+  async listMessages(friendId) {
+    const uid = await myId();
+    const rows = check(
+      await supabase
+        .from('messages')
+        .select('id, sender, recipient, body, item_ids, read_at, created_at')
+        .or(`and(sender.eq.${uid},recipient.eq.${friendId}),and(sender.eq.${friendId},recipient.eq.${uid})`)
+        .order('created_at', { ascending: false })
+        .limit(150)
+    );
+    return rows.map(fromMessageRow).reverse();
+  },
+  async sendMessage(to, { body = '', itemIds = [] }) {
+    const uid = await myId();
+    const row = check(
+      await supabase.from('messages').insert({ sender: uid, recipient: to, body, item_ids: itemIds }).select().single()
+    );
+    return fromMessageRow(row);
+  },
+  async markChatRead(friendId) {
+    const uid = await myId();
+    await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('sender', friendId).eq('recipient', uid).is('read_at', null);
+  },
+  async unreadMessageCount() {
+    const uid = await myId();
+    const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('recipient', uid).is('read_at', null);
+    return count || 0;
+  },
+  async deleteMessage(id) {
+    check(await supabase.from('messages').delete().eq('id', id));
+  },
+  // Live: calls cb(message) whenever someone sends you a message.
+  subscribeMessages(uid, cb) {
+    const ch = supabase
+      .channel(`dm-${uid}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `recipient=eq.${uid}` }, (p) => cb(fromMessageRow(p.new)))
+      .subscribe();
+    return () => supabase.removeChannel(ch);
+  },
+  // "Online now" dots: everyone logged in shares their id on a presence channel.
+  joinPresence(uid, onChange) {
+    const ch = supabase.channel('online', { config: { presence: { key: uid } } });
+    ch.on('presence', { event: 'sync' }, () => onChange(new Set(Object.keys(ch.presenceState()))))
+      .subscribe((status) => { if (status === 'SUBSCRIBED') ch.track({ at: Date.now() }); });
+    return () => supabase.removeChannel(ch);
+  },
+  // ── friends ──
+  async searchUsers(q) {
+    const uid = await myId();
+    const term = q.trim().replace(/^@/, '').replace(/[%_\\]/g, '');
+    if (term.length < 2) return [];
+    const rows = check(
+      await supabase.from('profiles').select('id, username, avatar').ilike('username', `${term}%`).neq('id', uid).order('username').limit(20)
+    );
+    return rows.map(fromProfileRow);
+  },
+  async getFriendships() {
+    const uid = await myId();
+    const cols = 'id, username, avatar, bio, mood';
+    const rows = check(
+      await supabase
+        .from('friendships')
+        .select(`id, status, requester, addressee, req:profiles!friendships_requester_fkey(${cols}), adr:profiles!friendships_addressee_fkey(${cols})`)
+        .or(`requester.eq.${uid},addressee.eq.${uid}`)
+    );
+    const out = { friends: [], incoming: [], outgoing: [] };
+    for (const r of rows) {
+      const other = fromProfileRow(r.requester === uid ? r.adr : r.req);
+      const entry = { fid: r.id, profile: other };
+      if (r.status === 'accepted') out.friends.push(entry);
+      else if (r.addressee === uid) out.incoming.push(entry);
+      else out.outgoing.push(entry);
+    }
+    out.friends.sort((a, b) => a.profile.username.localeCompare(b.profile.username));
+    return out;
+  },
+  async sendFriendRequest(userId) {
+    const uid = await myId();
+    check(await supabase.from('friendships').insert({ requester: uid, addressee: userId }));
+  },
+  async acceptFriend(fid) {
+    check(await supabase.from('friendships').update({ status: 'accepted' }).eq('id', fid));
+  },
+  async removeFriendship(fid) {
+    check(await supabase.from('friendships').delete().eq('id', fid));
+  },
+  // ── feed ──
+  async listChallenge(key) {
+    return cloud.listFeed({ challenge: key, limit: 100 });
+  },
+  async listNotifications() {
+    const rows = check(
+      await supabase
+        .from('notifications')
+        .select('*, actor:profiles!notifications_actor_id_fkey(id, username, avatar)')
+        .order('created_at', { ascending: false })
+        .limit(50)
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      read: r.read,
+      emoji: r.emoji,
+      body: r.body,
+      postId: r.post_id,
+      suggestionId: r.suggestion_id,
+      createdAt: new Date(r.created_at).getTime(),
+      actor: fromProfileRow(r.actor),
+    }));
+  },
+  async markNotificationsRead() {
+    const uid = await myId();
+    await supabase.from('notifications').update({ read: true }).eq('user_id', uid).eq('read', false);
+  },
+  async sendSuggestion(toUser, itemIds, note) {
+    check(await supabase.from('suggestions').insert({ to_user: toUser, item_ids: itemIds, note: note || '' }));
+  },
+  async getSuggestion(id) {
+    const r = check(await supabase.from('suggestions').select('*').eq('id', id).maybeSingle());
+    return r ? { id: r.id, fromUser: r.from_user, itemIds: r.item_ids || [], note: r.note } : null;
+  },
+  async deleteSuggestion(id) {
+    await supabase.from('suggestions').delete().eq('id', id);
+  },
+  async listFeed({ before, userId, challenge, limit = 20 } = {}) {
+    const uid = await myId();
+    let q = supabase
+      .from('posts')
+      .select('*, author:profiles(id, username, avatar), reactions(emoji, user_id), comments(count)')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (before) q = q.lt('created_at', new Date(before).toISOString());
+    if (userId) q = q.eq('user_id', userId);
+    if (challenge) q = q.eq('challenge', challenge);
+    return withUrls(check(await q).map((r) => fromPostRow(r, uid)));
+  },
+  async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
+    const uid = await myId();
+    const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+    const path = `${uid}/posts/${uuid()}.${ext}`;
+    check(await supabase.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg' }));
+    const { data, error } = await supabase
+      .from('posts')
+      .insert({ user_id: uid, image_path: path, caption, kind, item_ids: itemIds || [], check_date: kind === 'check' ? checkDate : null, challenge: challenge || null })
+      .select('*, author:profiles(id, username, avatar)')
+      .single();
+    if (error) {
+      await supabase.storage.from(BUCKET).remove([path]);
+      throw new Error(error.code === '23505' ? "You already posted today's Fit Check!" : error.message);
+    }
+    return (await withUrls([fromPostRow({ ...data, reactions: [], comments: [{ count: 0 }] }, uid)]))[0];
+  },
+  async deletePost(post) {
+    check(await supabase.from('posts').delete().eq('id', post.id));
+    if (post.imagePath) await supabase.storage.from(BUCKET).remove([post.imagePath]);
+  },
+  async react(postId, emoji, on) {
+    const uid = await myId();
+    if (on) {
+      const { error } = await supabase.from('reactions').insert({ post_id: postId, user_id: uid, emoji });
+      if (error && error.code !== '23505') throw new Error(error.message);
+    } else {
+      check(await supabase.from('reactions').delete().match({ post_id: postId, user_id: uid, emoji }));
+    }
+  },
+  async listComments(postId) {
+    const rows = check(
+      await supabase.from('comments').select('id, body, user_id, created_at, author:profiles(id, username, avatar)').eq('post_id', postId).order('created_at')
+    );
+    return rows.map((r) => ({ id: r.id, body: r.body, userId: r.user_id, createdAt: new Date(r.created_at).getTime(), author: fromProfileRow(r.author) }));
+  },
+  async addComment(postId, body) {
+    const uid = await myId();
+    const r = check(await supabase.from('comments').insert({ post_id: postId, user_id: uid, body }).select().single());
+    return { id: r.id, body: r.body, userId: uid, createdAt: new Date(r.created_at).getTime() };
+  },
+  async deleteComment(_postId, id) {
+    check(await supabase.from('comments').delete().eq('id', id));
+  },
+  async myCheckDates() {
+    const uid = await myId();
+    const rows = check(
+      await supabase.from('posts').select('check_date').eq('user_id', uid).eq('kind', 'check').order('check_date', { ascending: false }).limit(400)
+    );
+    return rows.map((r) => r.check_date);
+  },
+};
+
+function fromMessageRow(r) {
+  return {
+    id: r.id,
+    sender: r.sender,
+    recipient: r.recipient,
+    body: r.body || '',
+    itemIds: r.item_ids || [],
+    read: !!r.read_at,
+    createdAt: new Date(r.created_at).getTime(),
+  };
+}
+
+function fromPostRow(r, me) {
+  const reactions = emptyReactions();
+  for (const x of r.reactions || []) {
+    if (!reactions[x.emoji]) continue;
+    reactions[x.emoji].count++;
+    if (x.user_id === me) reactions[x.emoji].mine = true;
+  }
+  return {
+    id: r.id,
+    userId: r.user_id,
+    kind: r.kind,
+    imagePath: r.image_path,
+    url: publicUrl(r.image_path),
+    caption: r.caption,
+    itemIds: r.item_ids || [],
+    checkDate: r.check_date,
+    challenge: r.challenge || null,
+    createdAt: new Date(r.created_at).getTime(),
+    author: fromProfileRow(r.author),
+    reactions,
+    commentCount: r.comments?.[0]?.count || 0,
+  };
+}
+
+
+export const db = isCloud ? cloud : local;
