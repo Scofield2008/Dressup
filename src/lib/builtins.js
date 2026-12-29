@@ -135,6 +135,15 @@ const SHAPES = {
   fila: { w: 200, h: 110, d: 'M20 96 Q20 30 100 26 Q170 24 186 70 Q190 86 176 96 Z', extra: `<path d="M100 26 Q150 10 170 40 Q140 40 120 54 Z" fill="#000" opacity=".2" stroke="${INK}" stroke-width="2.5"/>` },
   tie: { w: 80, h: 220, d: 'M28 4 L52 4 L56 30 L44 40 L62 190 L40 216 L18 190 L36 40 L24 30 Z', extra: line('M24 30 L56 30', INK, 2) },
   balaclava: { w: 180, h: 200, d: 'M90 6 C30 6 14 60 16 110 C18 160 40 196 90 196 C140 196 162 160 164 110 C166 60 150 6 90 6 Z', extra: `<path d="M40 86 Q90 70 140 86 L136 118 Q90 128 44 118 Z" fill="#c98a62" stroke="${INK}" stroke-width="3"/>` },
+  chef: { w: 200, h: 190, d: 'M62 12 L84 6 L116 6 L138 12 L172 30 L198 170 L172 178 L150 84 L150 186 L50 186 L50 84 L28 178 L2 170 L28 30 Z', extra: `<rect x="80" y="4" width="40" height="14" rx="5" fill="#fff" stroke="${INK}" stroke-width="2.5"/>` + [44, 74, 104, 134].map((y) => `<circle cx="86" cy="${y}" r="3.6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="114" cy="${y}" r="3.6" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`).join('') + line('M100 18 L100 186', INK, 1.4, 'opacity=".35"') },
+  hivis: { w: 160, h: 180, d: 'M40 4 L64 4 L80 60 L96 4 L120 4 L126 40 Q140 60 140 80 L140 176 L20 176 L20 80 Q20 60 34 40 Z', extra: line('M20 112 L76 112 M84 112 L140 112 M20 146 L76 146 M84 146 L140 146', '#e8e8f0', 9) + line('M52 4 L54 104 M108 4 L106 104', '#e8e8f0', 8) + line('M80 60 L80 176', INK, 2.5) },
+  jumpsuit: { w: 200, h: 244, d: 'M60 10 L80 4 L100 24 L120 4 L140 10 L176 30 L160 112 L146 92 L146 240 L108 240 L100 140 L92 240 L54 240 L54 92 L40 112 L24 30 Z', extra: line('M100 24 L100 140', INK, 2.5) + `<rect x="54" y="126" width="92" height="10" fill="#000" opacity=".25"/>` + `<rect x="64" y="40" width="24" height="20" rx="3" fill="none" stroke="${INK}" stroke-width="2"/><rect x="112" y="40" width="24" height="20" rx="3" fill="none" stroke="${INK}" stroke-width="2"/>` },
+  hardhat: { w: 210, h: 120, d: 'M44 86 Q46 18 105 16 Q164 18 166 86 Z', extra: `<path d="M20 84 L190 84 L186 100 L24 100 Z" fill="#000" opacity=".15" stroke="${INK}" stroke-width="3"/>` + line('M105 16 L105 84 M78 22 Q72 50 74 84 M132 22 Q138 50 136 84', INK, 2, 'opacity=".45"') },
+  chefhat: { w: 200, h: 170, d: 'M40 120 L40 92 Q14 70 40 48 Q46 14 84 22 Q100 0 120 22 Q156 12 162 48 Q188 70 160 92 L160 120 Z', extra: `<rect x="40" y="110" width="120" height="44" rx="4" fill="#000" opacity=".06" stroke="${INK}" stroke-width="3"/>` + line('M70 60 L72 110 M100 50 L100 110 M130 60 L128 110', INK, 1.6, 'opacity=".35"') },
+  pilotcap: { w: 210, h: 130, d: 'M30 74 Q34 20 105 16 Q176 20 180 74 Z', extra: `<rect x="40" y="70" width="130" height="20" fill="#1b1b1f" stroke="${INK}" stroke-width="3"/><path d="M60 90 Q105 124 150 90 Z" fill="#1b1b1f" stroke="${INK}" stroke-width="3"/><circle cx="105" cy="46" r="11" fill="#e9c46a" stroke="${INK}" stroke-width="2.5"/>` + line('M84 46 L94 46 M116 46 L126 46', '#e9c46a', 5) },
+  gradcap: { w: 220, h: 150, d: 'M60 90 Q60 54 110 52 Q160 54 160 90 Z', extra: `<path d="M110 6 L210 40 L110 74 L10 40 Z" fill="${'#1b1b1f'}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="110" cy="40" r="5" fill="#e9c46a"/><path d="M110 40 L178 54 L180 112" fill="none" stroke="#e9c46a" stroke-width="4"/><rect x="172" y="108" width="16" height="22" rx="3" fill="#e9c46a"/>` },
+  stethoscope: { w: 180, h: 180, d: '', extra: '' },
+  lanyard: { w: 160, h: 200, d: '', extra: '' },
   catears: { w: 210, h: 110, d: 'M20 100 L28 10 L92 70 Z M190 100 L182 10 L118 70 Z', extra: `<path d="M34 84 L38 34 L74 70 Z M176 84 L172 34 L136 70 Z" fill="#ffb3d1"/>` + line('M20 100 Q105 70 190 100', INK, 6) },
 };
 
@@ -162,9 +171,17 @@ function draw(spec) {
     return svg(180, 160, beads.join(''));
   }
   if (shape === 'costume') return costumeCard(spec.costume);
+  if (shape === 'stethoscope') {
+    return svg(180, 180, `<path d="M40 10 Q40 110 90 112 Q140 110 140 10" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/><path d="M90 112 Q92 150 120 152" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/><circle cx="132" cy="152" r="18" fill="#c9ced8" stroke="${INK}" stroke-width="3"/><circle cx="132" cy="152" r="8" fill="#9aa1ae"/><circle cx="40" cy="10" r="7" fill="#c9ced8" stroke="${INK}" stroke-width="2"/><circle cx="140" cy="10" r="7" fill="#c9ced8" stroke="${INK}" stroke-width="2"/>`);
+  }
+  if (shape === 'lanyard') {
+    return svg(160, 200, `<path d="M30 4 L80 110 L130 4" fill="none" stroke="${color}" stroke-width="12" stroke-linejoin="round"/><rect x="50" y="110" width="60" height="84" rx="6" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="50" y="110" width="60" height="18" rx="6" fill="${color}"/><circle cx="80" cy="152" r="14" fill="#c9b6ff" stroke="${INK}" stroke-width="2"/><path d="M62 180 L98 180" stroke="${INK}" stroke-width="3"/>`);
+  }
   let body = part(S.d, fill) + (S.extra || '');
   if (graphic === 'star') body += `<path d="M100 76 L109 100 L134 100 L114 115 L121 140 L100 125 L79 140 L86 115 L66 100 L91 100 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
   if (graphic === 'butterfly') body += `<g transform="translate(100 ${S.h > 150 ? 100 : 72})" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M0 0 C-10 -24 -36 -22 -30 -2 C-26 8 -10 6 0 0 Z M0 0 C10 -24 36 -22 30 -2 C26 8 10 6 0 0 Z" fill="${c2}"/><path d="M0 0 C-8 14 -26 20 -22 8 C-20 2 -8 2 0 0 Z M0 0 C8 14 26 20 22 8 C20 2 8 2 0 0 Z" fill="${c3}"/><path d="M0 -10 L0 12" stroke-width="3.5"/></g>`;
+  if (graphic === 'epaulets') body += `<rect x="58" y="14" width="26" height="10" rx="2" fill="#1b1b1f"/><rect x="116" y="14" width="26" height="10" rx="2" fill="#1b1b1f"/>` + line('M62 19 L80 19 M120 19 L138 19', '#e9c46a', 2.5) + `<rect x="58" y="44" width="22" height="6" fill="#e9c46a"/>`;
+  if (graphic === 'pocket') body += `<path d="M60 74 L84 74 L84 96 Q72 102 60 96 Z" fill="none" stroke="${INK}" stroke-width="2"/>`;
   if (graphic === 'heart') body += `<path d="M100 132 C70 112 66 92 80 84 C90 78 98 84 100 92 C102 84 110 78 120 84 C134 92 130 112 100 132Z" fill="${c2}" stroke="${INK}" stroke-width="2.5"/>`;
   if (graphic === 'sleeves') body += line('M8 52 L28 62 M192 52 L172 62', c2, 8) + line('M60 10 L80 4 Q100 22 120 4 L140 10', c2, 6);
   if (number) body += `<text x="100" y="128" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="56" fill="${c2}" stroke="${INK}" stroke-width="2.5">${number}</text>`;
@@ -353,6 +370,30 @@ const CATALOG = [
   ['bunny-slippers', 'shoes', 'slippers', '#ffb3d1', {}, ['cozy', 'soft'], 'fluffy slippers'],
   ['raincoat', 'outerwear', 'coat', '#f2d64b', {}, ['casual'], 'yellow raincoat'],
 
+  // ── career pack ──
+  ['teal-scrubs-top', 'tops', 'tee', '#2d9c9c', { graphic: 'pocket' }, ['career'], 'scrubs top (teal)'],
+  ['teal-scrubs-pants', 'bottoms', 'jeans', '#2d9c9c', {}, ['career'], 'scrubs pants (teal)'],
+  ['navy-scrubs-top', 'tops', 'tee', '#22305a', { graphic: 'pocket' }, ['career'], 'scrubs top (navy)'],
+  ['navy-scrubs-pants', 'bottoms', 'jeans', '#22305a', {}, ['career'], 'scrubs pants (navy)'],
+  ['lab-coat', 'outerwear', 'coat', '#ffffff', {}, ['career', 'formal'], 'lab coat'],
+  ['stethoscope', 'accessories', 'stethoscope', '#3a3a44', {}, ['career'], 'stethoscope'],
+  ['chef-jacket', 'tops', 'chef', '#ffffff', {}, ['career'], 'chef jacket'],
+  ['chef-pants', 'bottoms', 'jeans', '#f5f5f2', { pattern: 'houndstooth', c2: '#1b1b1f' }, ['career'], 'chef pants'],
+  ['chef-hat', 'accessories', 'chefhat', '#ffffff', {}, ['career'], 'chef hat'],
+  ['hi-vis-vest', 'outerwear', 'hivis', '#f08a32', {}, ['career'], 'hi-vis vest'],
+  ['hard-hat', 'accessories', 'hardhat', '#f2d64b', {}, ['career'], 'hard hat'],
+  ['work-boots', 'shoes', 'boots', '#a5602f', {}, ['career', 'street'], 'work boots'],
+  ['pilot-shirt', 'tops', 'shirt', '#ffffff', { graphic: 'epaulets' }, ['career', 'formal'], 'pilot shirt'],
+  ['pilot-cap', 'accessories', 'pilotcap', '#22305a', {}, ['career', 'formal'], 'pilot cap'],
+  ['navy-trousers', 'bottoms', 'wide', '#22305a', {}, ['career', 'formal'], 'navy trousers'],
+  ['coverall', 'dresses', 'jumpsuit', '#3f6fd8', {}, ['career'], 'mechanic coverall'],
+  ['grad-gown', 'dresses', 'gown', '#1b1b1f', {}, ['career', 'formal'], 'graduation gown'],
+  ['grad-cap', 'accessories', 'gradcap', '#1b1b1f', {}, ['career', 'formal'], 'graduation cap'],
+  ['navy-blazer', 'outerwear', 'blazer', '#22305a', {}, ['career', 'formal'], 'navy suit blazer'],
+  ['pencil-skirt', 'bottoms', 'skirt', '#6b6b75', {}, ['career', 'formal'], 'pencil skirt'],
+  ['blouse', 'tops', 'shirt', '#f5e6ee', {}, ['career', 'formal'], 'blouse'],
+  ['office-lanyard', 'accessories', 'lanyard', '#3f6fd8', {}, ['career'], 'work lanyard'],
+
   // ── seasonal drops (only visible during their dates) ──
   ['sequin-mini', 'dresses', 'dress', '#c9a227', { pattern: 'sequin', c2: '#fff4c2', season: 'detty-december' }, ['going out', 'luxe'], 'gold sequin mini'],
   ['silver-sequin-top', 'tops', 'crop', '#c9ced8', { pattern: 'sequin', c2: '#ffffff', season: 'detty-december' }, ['going out', 'y2k'], 'silver sequin top'],
@@ -397,7 +438,7 @@ const CATALOG = [
 const WEAR_AS = {
   cargo: 'jeans', vest: 'tank', tracktop: 'jacket', pleated: 'skirt', trackpants: 'jeans', cowboy: 'boots',
   chainbag: 'shoulder', baguette: 'shoulder', backpack: 'shoulder', bucketbag: 'tote', costume: 'costume',
-  kaftan: 'longtop', agbada: 'coat', cardigan: 'crop', blazer: 'jacket', bballtank: 'tank', slippers: 'slides',
+  kaftan: 'longtop', agbada: 'coat', cardigan: 'crop', blazer: 'jacket', bballtank: 'tank', slippers: 'slides', chef: 'shirt',
 };
 
 export const BUILTINS = CATALOG.map(([id, category, shape, color, spec, tags, label]) => ({

@@ -3,7 +3,7 @@ import Icon from '../components/Icon.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { Group, Options, Swatches, Tabs } from '../components/Win.jsx';
-import { BROW_COLORS, BROWS, BUILDS, EYES, HAIR_COLORS, JAWS, SKINS } from '../lib/constants.js';
+import { BROW_COLORS, BROWS, BUILDS, EYES, FRAMES, HAIR_COLORS, JAWS, SKINS } from '../lib/constants.js';
 import { HAIR_STYLES, HEADWEAR, PARTS, SIDES, normHair, usesBeads, usesSides } from '../components/Hair.jsx';
 import { EMOTES, FACIAL_HAIR } from '../components/Chibi.jsx';
 import { db, isCloud } from '../lib/db.js';
@@ -11,9 +11,9 @@ import { remindersOn, setReminders } from '../lib/reminders.js';
 import { isNative } from '../lib/native.js';
 
 export const PRESETS = {
-  masc: { build: 'broad', jaw: 'square', brows: 'thick', hair: 'waves', sides: 'low fade', lineup: true, facialHair: 'stubble', eyes: 'round', earrings: false },
-  femme: { build: 'slim', jaw: 'soft', brows: 'thin', hair: 'knotless', sides: 'none', facialHair: 'none', eyes: 'lashes', edges: true, earrings: true },
-  neutral: { build: 'regular', jaw: 'round', brows: 'regular', hair: 'twists', sides: 'mid fade', facialHair: 'none', eyes: 'round' },
+  masc: { frame: 'masc', build: 'regular', jaw: 'square', brows: 'thick', hair: 'waves', sides: 'low fade', lineup: true, facialHair: 'stubble', eyes: 'sharp', blush: false, earrings: false, edges: false },
+  femme: { frame: 'femme', build: 'slim', jaw: 'soft', brows: 'thin', hair: 'knotless', sides: 'none', facialHair: 'none', eyes: 'lashes', blush: true, edges: true, earrings: true },
+  neutral: { frame: 'neutral', build: 'regular', jaw: 'round', brows: 'regular', hair: 'twists', sides: 'mid fade', facialHair: 'none', eyes: 'round', blush: true },
 };
 
 export function LookEditor({ draft, set, compact = false }) {
@@ -35,6 +35,7 @@ export function LookEditor({ draft, set, compact = false }) {
         </div>
       </Group>
       <Group label="Body">
+        <Options options={FRAMES.map((f) => ({ value: f, label: f === 'masc' ? 'Masc frame' : f === 'femme' ? 'Femme frame' : 'Neutral frame' }))} value={draft.frame || 'neutral'} onChange={set('frame')} />
         <Options options={BUILDS} value={draft.build || 'regular'} onChange={set('build')} />
         <Options options={JAWS.map((j) => ({ value: j, label: `${j} face` }))} value={draft.jaw || 'round'} onChange={set('jaw')} />
       </Group>
@@ -82,6 +83,7 @@ export function LookEditor({ draft, set, compact = false }) {
       </Group>
       <Group label="Extras">
         <label className="check"><input type="checkbox" checked={!!draft.freckles} onChange={(e) => set('freckles')(e.target.checked)} /> Freckles</label>
+        <label className="check"><input type="checkbox" checked={draft.blush ?? draft.frame !== 'masc'} onChange={(e) => set('blush')(e.target.checked)} /> Rosy cheeks</label>
         <label className="check"><input type="checkbox" checked={!!draft.earrings} onChange={(e) => set('earrings')(e.target.checked)} /> Gold earrings</label>
       </Group>
     </>

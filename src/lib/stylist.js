@@ -6,7 +6,7 @@ export const OCCASIONS = [
   { id: 'date', label: 'Date', tags: ['going out', 'soft', 'luxe'] },
   { id: 'owambe', label: 'Owambe', tags: ['afro drip', 'formal'] },
   { id: 'party', label: 'Party', tags: ['going out', 'y2k', 'luxe'] },
-  { id: 'work', label: 'Work', tags: ['formal', 'luxe'] },
+  { id: 'work', label: 'Work', tags: ['career', 'formal'] },
   { id: 'gym', label: 'Gym', tags: ['sporty'] },
   { id: 'chill', label: 'Chill', tags: ['cozy', 'casual'] },
 ];
