@@ -4,9 +4,9 @@ import Pet from '../components/Pet.jsx';
 import { LINES, pick } from '../lib/constants.js';
 
 export const APPS = [
-  { id: 'feed', icon: 'globe', label: 'DresUp Net', file: 'dresup.net — Feed' },
+  { id: 'feed', icon: 'globe', label: 'DressUp Net', file: 'dresup.net — Feed' },
   { id: 'challenge', icon: 'crown', label: 'Challenges', file: 'challenge.exe' },
-  { id: 'messenger', icon: 'mail', label: 'Messenger', file: 'DresUp Messenger' },
+  { id: 'messenger', icon: 'mail', label: 'Messenger', file: 'DressUp Messenger' },
   { id: 'closet', icon: 'closet', label: 'My Closet', file: 'closet.exe' },
   { id: 'snap', icon: 'camera', label: 'Snap', file: 'snap.exe' },
   { id: 'dress', icon: 'dress', label: 'Dress Up', file: 'dressup - untitled' },

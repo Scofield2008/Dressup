@@ -1,6 +1,6 @@
 # Security
 
-Dres Up holds photos of people's real clothes and private chats, so the server enforces privacy itself. The app never decides who can see what; the database does.
+DressUp holds photos of people's real clothes and private chats, so the server enforces privacy itself. The app never decides who can see what; the database does.
 
 ## How data is protected
 

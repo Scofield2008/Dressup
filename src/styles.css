@@ -1,4 +1,4 @@
-/* ═══════════════ Dres Up — Y2K desktop ═══════════════ */
+/* ═══════════════ DressUp — Y2K desktop ═══════════════ */
 :root {
   --face: #ece8fb; --face2: #dcd5f6; --ink: #2b2238; --muted: #6d6487;
   --hl: #fff; --sh: #9a90bf; --dk: #4b4170;
@@ -643,7 +643,7 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 .cs-wall {
   position: absolute; left: 0; right: 0; top: 0; height: 46%;
   background-color: #1d0d2e;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='64'%3E%3Ctext x='8' y='26' font-family='monospace' font-weight='700' font-size='15' fill='%23ffffff' fill-opacity='.13'%3EDRES UP%3C/text%3E%3Ctext x='83' y='58' font-family='monospace' font-weight='700' font-size='15' fill='%23ff8fbf' fill-opacity='.16'%3E%E2%9C%A6 FIT%3C/text%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='64'%3E%3Ctext x='8' y='26' font-family='monospace' font-weight='700' font-size='15' fill='%23ffffff' fill-opacity='.13'%3EDRESSUP%3C/text%3E%3Ctext x='83' y='58' font-family='monospace' font-weight='700' font-size='15' fill='%23ff8fbf' fill-opacity='.16'%3E%E2%9C%A6 FIT%3C/text%3E%3C/svg%3E");
   border-bottom: 3px solid #e9c46a; box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
 }
 .cs-spot { position: absolute; top: -10%; width: 60%; height: 120%; pointer-events: none; mix-blend-mode: screen; opacity: .55;

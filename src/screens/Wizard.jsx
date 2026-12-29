@@ -21,7 +21,7 @@ export default function Wizard({ profile, theme, setTheme, onFinish }) {
 
   return (
     <div className="login-wrap">
-      <Window title="Dres Up Setup Wizard" icon="sparkle" className="login-win" bodyClass="">
+      <Window title="DressUp Setup Wizard" icon="sparkle" className="login-win" bodyClass="">
         <div className="wizard" style={{ minHeight: 380 }}>
           <div className="wizard-side">
             <Chibi avatar={d} size={104} action={act.a} actionKey={act.k} mood={step === 'done' ? 'love' : 'idle'} />
@@ -29,7 +29,7 @@ export default function Wizard({ profile, theme, setTheme, onFinish }) {
           <div className="wizard-main">
             {step === 'welcome' && (
               <>
-                <h3>Welcome to Dres Up</h3>
+                <h3>Welcome to DressUp</h3>
                 <p>This wizard will set up your character, your little digital twin who wears your real clothes.</p>
                 <p className="muted">Click Next to continue.</p>
               </>

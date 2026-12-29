@@ -1,4 +1,4 @@
-// DresUp Messenger: friends-only 1:1 chat, live, with fit sharing.
+// DressUp Messenger: friends-only 1:1 chat, live, with fit sharing.
 import { useEffect, useRef, useState } from 'react';
 import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';

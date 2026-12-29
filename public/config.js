@@ -1,4 +1,4 @@
-// ─── Dres Up settings ──────────────────────────────────────────────
+// ─── DressUp settings ──────────────────────────────────────────────
 // Supabase project (Project Settings → API / Connect).
 // The publishable key is meant to be public; the database rules protect the data.
 // Never put a "secret" / "service_role" key here.

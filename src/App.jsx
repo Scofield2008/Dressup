@@ -429,7 +429,7 @@ export default function App() {
       {startOpen && <div className="scrim" onClick={() => setStartOpen(false)} />}
       {startOpen && (
         <div className="start-menu" role="menu">
-          <div className="start-side">Dres<b>Up</b> 2000</div>
+          <div className="start-side">Dress<b>Up</b> 2000</div>
           <div className="start-items">
             {APPS.filter((a) => !a.hidden).map((a) => (
               <button key={a.id} className="start-item" role="menuitem" onClick={() => open(a.id)}>

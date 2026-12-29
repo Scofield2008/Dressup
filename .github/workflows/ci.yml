@@ -115,20 +115,20 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             export DRESUP_KEYSTORE="$RUNNER_TEMP/release.jks"
             ./gradlew --no-daemon assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/DresUp.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/DressUp.apk"
             echo "SIGNED=1" >> "$GITHUB_ENV"
           else
             echo "::warning::No signing key secret, so this is a debug APK (installs, but can't update a signed one). See docs/CI.md."
             ./gradlew --no-daemon assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/DresUp.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/DressUp.apk"
           fi
           rm -f "$RUNNER_TEMP/release.jks"
           echo "VERSION_NAME=$DRESUP_VERSION_NAME" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$DRESUP_VERSION_CODE" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: DresUp-apk
-          path: ${{ runner.temp }}/DresUp.apk
+          name: DressUp-apk
+          path: ${{ runner.temp }}/DressUp.apk
           retention-days: 14
       - name: Publish a GitHub Release with the APK
         if: env.SIGNED == '1'
@@ -136,7 +136,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${VERSION_NAME}-build.${VERSION_CODE}"
-          gh release create "$TAG" "$RUNNER_TEMP/DresUp.apk" \
-            --title "Dres Up ${VERSION_NAME} (build ${VERSION_CODE})" \
-            --notes "Automatic build from ${GITHUB_SHA::7}. On your phone: download DresUp.apk and open it to install or update." \
+          gh release create "$TAG" "$RUNNER_TEMP/DressUp.apk" \
+            --title "DressUp ${VERSION_NAME} (build ${VERSION_CODE})" \
+            --notes "Automatic build from ${GITHUB_SHA::7}. On your phone: download DressUp.apk and open it to install or update." \
             --latest

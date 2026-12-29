@@ -11,9 +11,9 @@ export function DialogProvider({ children }) {
 
   const open = useCallback((opts) => new Promise((resolve) => setDlg({ ...opts, resolve })), []);
   const api = useMemo(() => ({
-    alert: (message, o = {}) => open({ kind: 'alert', icon: 'info', title: 'Dres Up', message, ...o }),
+    alert: (message, o = {}) => open({ kind: 'alert', icon: 'info', title: 'DressUp', message, ...o }),
     confirm: (message, o = {}) => open({ kind: 'confirm', icon: 'question', title: 'Confirm', message, ...o }),
-    prompt: (message, def = '', o = {}) => open({ kind: 'prompt', icon: 'question', title: 'Dres Up', message, def, ...o }),
+    prompt: (message, def = '', o = {}) => open({ kind: 'prompt', icon: 'question', title: 'DressUp', message, def, ...o }),
   }), [open]);
 
   const close = (value) => {

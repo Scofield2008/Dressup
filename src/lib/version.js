@@ -19,7 +19,7 @@ export async function checkForUpdate() {
 export const WHATS_NEW = [
   {
     version: '1.2.0',
-    title: "What's new in Dres Up 1.2",
+    title: "What's new in DressUp 1.2",
     items: [
       ['carpet', 'Red Carpet', 'Walk the carpet, pose for the paparazzi, earn fame and make magazine covers.'],
       ['vs', 'Fit Battles', 'Challenge a friend on a theme. Friends vote in secret for 24 hours.'],

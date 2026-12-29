@@ -57,13 +57,13 @@ export async function shareImage(blob, filename = 'dresup-fit.png') {
     const { Share } = await import('@capacitor/share');
     const data = await blobToBase64(blob);
     const file = await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache });
-    await Share.share({ title: 'My Dres Up fit', files: [file.uri] });
+    await Share.share({ title: 'My DressUp fit', files: [file.uri] });
     return 'shared';
   }
   const file = new File([blob], filename, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'My Dres Up fit' });
+      await navigator.share({ files: [file], title: 'My DressUp fit' });
       return 'shared';
     } catch (e) {
       if (e?.name === 'AbortError') return 'cancelled';

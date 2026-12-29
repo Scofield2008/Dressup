@@ -1,6 +1,6 @@
 {
   "appId": "com.dresup.app",
-  "appName": "Dres Up",
+  "appName": "DressUp",
   "webDir": "dist",
   "android": {
     "backgroundColor": "#0b0a19"

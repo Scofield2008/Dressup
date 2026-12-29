@@ -300,7 +300,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
           <div className="win dlg" onClick={(e) => e.stopPropagation()}>
             <header className="win-title"><Icon name="share" size={18} /><span className="win-title-text">Share this fit</span></header>
             <div className="dlg-body" style={{ display: 'grid', gap: 8 }}>
-              <button className="b go wide" onClick={() => share('fit')}><Icon name="globe" size={18} /> Post to DresUp Net</button>
+              <button className="b go wide" onClick={() => share('fit')}><Icon name="globe" size={18} /> Post to DressUp Net</button>
               <button className="b pink wide" onClick={() => share('check')}><Icon name="flame" size={18} /> Post as today's Fit Check</button>
               <button className="b wide" onClick={() => { setShareOpen(false); onPost({ kind: 'dm', itemIds: wearingIds }); }}><Icon name="mail" size={18} /> Send to a friend</button>
               <button className="b wide" onClick={() => share('challenge')}><Icon name="crown" size={18} /> Enter {themeFor(weekKey()).name}</button>

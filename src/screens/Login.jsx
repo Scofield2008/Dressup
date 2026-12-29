@@ -15,7 +15,7 @@ const USERNAME = /^[a-z0-9_.]{3,20}$/;
 function friendly(err) {
   const m = String(err?.message || err || '');
   const code = err?.code || '';
-  if (/failed to fetch|network|load failed|fetch/i.test(m)) return "Can't reach Dres Up right now. Check your internet and try again. If it keeps happening, the server may be waking up: give it a minute.";
+  if (/failed to fetch|network|load failed|fetch/i.test(m)) return "Can't reach DressUp right now. Check your internet and try again. If it keeps happening, the server may be waking up: give it a minute.";
   if (code === 'over_email_send_rate_limit' || /only request this after|rate limit/i.test(m)) {
     const s = m.match(/after (\d+) seconds?/)?.[1];
     return `Too many emails in a row. Wait ${s ? `${s} seconds` : 'a minute'} and try again.`;
@@ -111,7 +111,7 @@ export default function Login() {
   };
 
   const titles = {
-    signin: 'Log On to Dres Up',
+    signin: 'Log On to DressUp',
     signup: 'Create an account',
     code: 'Confirm your email',
     forgot: 'Forgot password',
