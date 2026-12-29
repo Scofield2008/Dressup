@@ -24,6 +24,10 @@ import Display from './screens/Display.jsx';
 import Wizard from './screens/Wizard.jsx';
 import Login from './screens/Login.jsx';
 import Boot from './screens/Boot.jsx';
+import MysteryBox from './screens/MysteryBox.jsx';
+import StyleRush from './screens/StyleRush.jsx';
+import Collections from './screens/Collections.jsx';
+import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 
 const appById = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
@@ -198,7 +202,8 @@ export default function App() {
     },
     wear: (item) => {
       const byId = Object.fromEntries([...items, ...BUILTINS].map((i) => [i.id, i]));
-      setWearingIds((ids) => [...ids.filter((id) => byId[id]?.category !== item.category), item.id]);
+      const stacks = ['accessories', 'jewelry'].includes(item.category);
+      setWearingIds((ids) => [...ids.filter((id) => byId[id]?.category !== item.category || (stacks && byId[id]?.shape !== item.shape)), item.id]);
       open('dress');
     },
     loadFit: (o, pieces) => {
@@ -230,7 +235,8 @@ export default function App() {
   }
 
   const allItems = [...items, ...BUILTINS];
-  const starterNow = visibleStarter();
+  const starterNow = visibleStarter(profile.avatar?.unlocked || []);
+  const wearPieces = (pieces) => { setWearingIds(pieces.map((p) => p.id)); setLayout({}); open('dress'); };
   const byId = Object.fromEntries(allItems.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const avatar = profile.avatar;
@@ -304,6 +310,9 @@ export default function App() {
         clearCompose={clearCompose}
       />
     ),
+    mystery: <MysteryBox profile={profile} onSaveProfile={saveProfile} onWear={actions.wear} notify={notify} />,
+    rush: <StyleRush profile={profile} items={[...items, ...starterNow]} onSaveProfile={saveProfile} notify={notify} />,
+    icons: <Collections avatar={avatar} onWear={wearPieces} onHair={(hair) => saveProfile({ ...profile, avatar: { ...profile.avatar, ...hair } })} notify={notify} />,
     display: <Display theme={theme} setTheme={setTheme} notify={notify} setStatus={setStatus} />,
     challenge: (
       <Challenges
@@ -392,6 +401,7 @@ export default function App() {
             <Icon name="chat" size={18} />
             {unread > 0 && <i>{unread > 9 ? '9+' : unread}</i>}
           </button>
+          <MusicButton />
           <Clock />
         </div>
       </footer>
@@ -422,5 +432,15 @@ export default function App() {
       {toast && <div className="toast" role="status"><Icon name="info" size={20} />{toast}</div>}
       {showBoot}
     </DialogProvider>
+  );
+}
+
+function MusicButton() {
+  const [m, setM] = useState(loadSettings);
+  useEffect(() => subscribeMusic(setM), []);
+  return (
+    <button className="tray-btn" onClick={() => applySettings({ ...m, on: !m.on })} aria-label={m.on ? 'Mute music' : 'Play music'} title={m.on ? 'Music on' : 'Music off'}>
+      <Icon name={m.on ? 'speaker' : 'mute'} size={18} />
+    </button>
   );
 }

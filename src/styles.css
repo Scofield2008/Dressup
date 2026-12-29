@@ -578,3 +578,50 @@ textarea.field { resize: vertical; font-size: 15px; }
 @keyframes legworkBody { 12.5%, 37.5%, 62.5%, 87.5% { transform: translateY(-5px) rotate(-3deg); } 25%, 50%, 75% { transform: translateY(0) rotate(3deg); } }
 @keyframes kickL { 0%, 25%, 50%, 75%, 100% { transform: rotate(0); } 12.5%, 62.5% { transform: rotate(28deg); } }
 @keyframes kickR { 0%, 25%, 50%, 75%, 100% { transform: rotate(0); } 37.5%, 87.5% { transform: rotate(-28deg); } }
+
+/* ───── Mystery Box ───── */
+.box-stage { display: grid; place-items: center; padding: 14px 0; flex: none; }
+.mystery { display: grid; justify-items: center; gap: 6px; background: none; border: 0; font: inherit; font-weight: 800; font-size: 18px; color: var(--ink); cursor: pointer; }
+.mystery:disabled { opacity: .55; cursor: default; }
+.mystery:not(:disabled) svg { animation: boxBob 1.6s ease-in-out infinite; }
+.mystery.shake svg { animation: boxShake .12s linear infinite; }
+@keyframes boxBob { 50% { transform: translateY(-6px) rotate(-3deg); } }
+@keyframes boxShake { 0%, 100% { transform: rotate(-7deg) scale(1.05); } 50% { transform: rotate(7deg) scale(1.1); } }
+.prize { display: grid; justify-items: center; gap: 6px; padding: 14px 18px; border-radius: 6px; background: var(--field); box-shadow: 0 0 0 2px var(--dk), 0 0 24px 4px color-mix(in srgb, var(--accent) 50%, transparent); animation: winOpen .4s ease-out; }
+.prize.legendary { box-shadow: 0 0 0 2px #c8941c, 0 0 30px 8px rgba(255, 200, 40, .6); }
+.prize img { width: 110px; height: 110px; object-fit: contain; }
+.prize .rarity { font-family: var(--px); font-weight: 800; letter-spacing: 1px; color: var(--accent); }
+.prize.legendary .rarity { color: #c8941c; }
+
+/* ───── Icon Collections ───── */
+.collection { display: flex; gap: 10px; padding: 10px; border-radius: 4px; background: var(--field); box-shadow: inset 1px 1px 0 var(--sh), 0 0 0 1px var(--dk); flex: none; }
+.col-doll { flex: none; display: grid; place-items: center; width: 92px; }
+.col-info { min-width: 0; display: grid; gap: 4px; }
+.col-info p { font-size: 13px; font-weight: 600; }
+.thumbs { display: flex; gap: 4px; flex-wrap: wrap; }
+.thumbs img { width: 38px; height: 38px; object-fit: contain; background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 4px; }
+
+/* ───── Style Rush ───── */
+.rush { display: grid; gap: 8px; }
+.rush-top { display: flex; gap: 8px; align-items: center; }
+.rush-clock { display: inline-flex; align-items: center; gap: 4px; font-family: var(--px); font-weight: 800; font-size: 20px; }
+.rush-clock.hurry { color: #d64545; animation: blinkTxt .5s steps(1) infinite; }
+.rush-bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 15%, transparent); overflow: hidden; }
+.rush-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 1s linear; }
+.rush-body { display: flex; gap: 8px; align-items: flex-start; }
+.tabs-row { gap: 4px; }
+.b.on { outline: 2px solid var(--accent); outline-offset: -3px; }
+.rush-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; margin-top: 6px; max-height: 260px; overflow: auto; padding: 4px; background: var(--field); border-radius: 4px; box-shadow: inset 1px 1px 0 var(--sh); }
+.rush-pick { aspect-ratio: 1; border: 0; border-radius: 4px; background: none; padding: 2px; cursor: pointer; }
+.rush-pick img { width: 100%; height: 100%; object-fit: contain; }
+.rush-pick.on { background: color-mix(in srgb, var(--accent) 25%, transparent); outline: 2px solid var(--accent); }
+.rush-done { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.rush-grade { font-family: var(--px); font-size: 64px; font-weight: 900; line-height: 1; color: var(--accent2); text-shadow: 3px 3px 0 var(--accent); }
+.rush-parts { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 2px; font-size: 14px; }
+.rush-parts b { float: right; margin-left: 16px; }
+
+/* ───── Achievements ───── */
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.ach { display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 4px; background: var(--field); box-shadow: 0 0 0 1px var(--dk); font-size: 12px; }
+.ach b { display: block; font-size: 13px; }
+.ach.locked { opacity: .45; filter: grayscale(1); }

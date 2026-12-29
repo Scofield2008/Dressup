@@ -5,7 +5,7 @@ import Composer from '../components/Composer.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
 import { db, isCloud, REACTIONS } from '../lib/db.js';
 import { REACTION_META, streakFrom, timeAgo } from '../lib/social.js';
-import { themeFor } from '../lib/weekly.js';
+import { dailyPrompt, themeFor } from '../lib/weekly.js';
 
 function Comments({ post, me, onCount, notify }) {
   const [list, setList] = useState(null);
@@ -157,6 +157,7 @@ export default function Feed({ me, notify, setStatus, go, openProfile, composeRe
           <span className="muted">
             {checkins.streak ? `${checkins.streak}-day streak${checkins.checkedToday ? '' : ' — post today to keep it!'}` : 'Post what you wore today and start a streak.'}
           </span>
+          <span className="muted" style={{ fontStyle: 'italic' }}>Today's prompt: {dailyPrompt()}</span>
         </div>
         {!checkins.checkedToday && <button className="b sm pink" onClick={() => setCompose({ kind: 'check' })}>Check in</button>}
       </section>

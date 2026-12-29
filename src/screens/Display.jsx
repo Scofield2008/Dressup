@@ -3,11 +3,15 @@ import Icon from '../components/Icon.jsx';
 import { Group, Tabs } from '../components/Win.jsx';
 import { PATTERNS, THEMES, patternCss } from '../lib/theme.js';
 import { resize } from '../lib/image.js';
+import { TRACKS, applySettings, loadSettings, subscribeMusic } from '../lib/music.js';
 
 const WALL_COLORS = ['#d9d0f7', '#f7c1d6', '#bfe8d4', '#ffe7a3', '#a9d6ff', '#ffd1b3', '#2a0f14', '#0d0f24', '#1d1c2b', '#ffffff', '#b9c2cf', '#c6f1ff'];
 
 export default function Display({ theme, setTheme, notify, setStatus }) {
   const [tab, setTab] = useState('themes');
+  const [music, setMusic] = useState(loadSettings);
+  useEffect(() => subscribeMusic(setMusic), []);
+  const setM = (patch) => applySettings({ ...music, ...patch });
   const fileRef = useRef(null);
   useEffect(() => { setStatus?.(`Theme: ${THEMES[theme.theme]?.label || ''}`); }, [theme.theme, setStatus]);
   const th = THEMES[theme.theme] || THEMES.lilac;
@@ -29,7 +33,7 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
         <div className="scr"><div><div className="mini-win" /><div className="mini-task" /></div></div>
         <div className="stand" /><div className="base" />
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'themes', label: 'Themes', icon: 'palette' }, { id: 'wall', label: 'Wallpaper', icon: 'gallery' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'themes', label: 'Themes', icon: 'palette' }, { id: 'wall', label: 'Wallpaper', icon: 'gallery' }, { id: 'sound', label: 'Sound', icon: 'speaker' }]} />
       <div className="tab-panel">
         {tab === 'themes' && (
           <div className="theme-list">
@@ -40,6 +44,26 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
               </button>
             ))}
           </div>
+        )}
+        {tab === 'sound' && (
+          <>
+            <label className="check">
+              <input type="checkbox" checked={music.on} onChange={(e) => setM({ on: e.target.checked })} /> Background music
+            </label>
+            <Group label="Track">
+              <div className="theme-list">
+                {TRACKS.map((t, i) => (
+                  <button key={t.name} className={`theme-chip ${music.track === i ? 'on' : ''}`} onClick={() => setM({ track: i, on: true })}>
+                    <Icon name="speaker" size={18} /> {t.name}
+                  </button>
+                ))}
+              </div>
+            </Group>
+            <Group label="Volume">
+              <input type="range" min="0" max="1" step="0.05" value={music.volume} onChange={(e) => setM({ volume: Number(e.target.value) })} style={{ width: '100%' }} aria-label="Music volume" />
+            </Group>
+            <p className="muted">All tracks are original Dres Up chiptunes, made for the app.</p>
+          </>
         )}
         {tab === 'wall' && (
           <>

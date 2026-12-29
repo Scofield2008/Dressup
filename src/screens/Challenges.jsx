@@ -110,7 +110,11 @@ export default function Challenges({ me, profile, onSaveProfile, notify, setStat
           notify={notify}
           go={compose.blob ? null : go}
           onClose={() => setCompose(null)}
-          onPosted={(p) => setEntries((xs) => [...(xs || []), p])}
+          onPosted={(p) => {
+            setEntries((xs) => [...(xs || []), p]);
+            const st = profile.avatar?.stats || {};
+            onSaveProfile({ ...profile, avatar: { ...profile.avatar, stats: { ...st, challenges: (st.challenges || 0) + 1 } } }).catch(() => {});
+          }}
         />
       )}
     </>

@@ -7,7 +7,7 @@ import { visibleStarter } from '../lib/builtins.js';
 import { db } from '../lib/db.js';
 
 export default function StyleFriend({ friend, items, onDone, notify }) {
-  const starter = visibleStarter();
+  const starter = visibleStarter(friend?.avatar?.unlocked || []);
   const [cat, setCat] = useState('tops');
   const [ids, setIds] = useState([]);
   const [note, setNote] = useState('');
@@ -20,7 +20,7 @@ export default function StyleFriend({ friend, items, onDone, notify }) {
 
   function toggle(item) {
     if (ids.includes(item.id)) return setIds(ids.filter((x) => x !== item.id));
-    let next = wearing.filter((i) => i.category !== item.category || (item.category === 'accessories' && i.shape !== item.shape));
+    let next = wearing.filter((i) => i.category !== item.category || (['accessories', 'jewelry'].includes(item.category) && i.shape !== item.shape));
     if (item.category === 'dresses') next = next.filter((i) => i.category !== 'tops' && i.category !== 'bottoms');
     if (item.category === 'tops' || item.category === 'bottoms') next = next.filter((i) => i.category !== 'dresses');
     setIds([...next.map((i) => i.id), item.id]);
