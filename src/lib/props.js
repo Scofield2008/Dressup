@@ -71,6 +71,15 @@ export const PROPS = {
     at: 'hand', box: [50, 180, 34, 46],
     svg: (c, c2) => g(`<path d="M56 194 H78 L75 222 H59 Z" fill="${c}"/><path d="M57.5 200 H76.5 L74.5 218 H59.5 Z" fill="${c2}" stroke-width="0" opacity=".85"/><rect x="54" y="190" width="26" height="6" rx="2" fill="#fff"/><path d="M70 190 L74 180" stroke-width="2.5"/>`),
   },
+  umbrella: {
+    // closed, hanging from its hook
+    at: 'hand', box: [40, 196, 50, 104],
+    svg: (c, c2) => g(`<path d="M66 222 Q66 204 76 204 Q84 204 84 212" fill="none" stroke="#5a3418" stroke-width="4"/><path d="M62 222 H70 L74 238 Q76 262 67 292 Q58 262 60 238 Z" fill="${c}"/><path d="M66 224 Q70 254 67 290 M63 228 Q61 258 66 288" fill="none" stroke="${c2}" stroke-width="1.6"/><rect x="61" y="246" width="12" height="4" rx="2" fill="${c2}"/><path d="M67 292 V298" stroke-width="2.5"/>`),
+  },
+  talkingdrum: {
+    at: 'hand', box: [30, 180, 66, 56],
+    svg: (c, c2) => g(`<path d="M44 196 Q66 214 88 196 L84 232 Q66 220 48 232 Z" fill="${c}"/><ellipse cx="66" cy="196" rx="22" ry="6" fill="#f2e2c0"/><ellipse cx="66" cy="232" rx="18" ry="5" fill="#f2e2c0"/>` + [48, 56, 64, 72, 80].map((x) => `<path d="M${x - 2} 198 L${x + 2} 230" stroke="${c2}" stroke-width="1.4"/>`).join('') + `<path d="M90 186 Q100 180 104 190" fill="none" stroke-width="3"/>`),
+  },
   boombox: {
     at: 'hand', box: [22, 196, 70, 60],
     svg: (c, c2) => g(`<path d="M40 214 Q57 198 74 214" fill="none" stroke-width="4"/><rect x="26" y="212" width="62" height="38" rx="5" fill="${c}"/><circle cx="41" cy="234" r="10" fill="${INK}"/><circle cx="73" cy="234" r="10" fill="${INK}"/><circle cx="41" cy="234" r="4" fill="${c2}"/><circle cx="73" cy="234" r="4" fill="${c2}"/><rect x="51" y="220" width="12" height="8" fill="#aeefff"/>`),

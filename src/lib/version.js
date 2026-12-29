@@ -18,6 +18,16 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.11.0',
+    title: "What's new in DressUp 1.11",
+    items: [
+      ['jobs', 'Naija gigs', '16 new clients from home: an owambe celebrant, a corper on passing-out day, sign-out day, Sallah in Kano, a kamu in Kaduna, wine-carrying in Enugu, Banker Friday, Computer Village, Lagos rain, a Nollywood premiere, Calabar Carnival and more.'],
+      ['chat', 'They talk back', 'Clients react when they see the look, and Naija clients speak pidgin. "Ehen! This one sweet me die!"'],
+      ['gift', 'New free pieces', 'Khaki camp kit, jungle boots, red chief cap, embroidered cap, George wrapper, sign-out tee, a big umbrella, a talking drum, an owambe fan and cash to spray.'],
+      ['star', '4 gigs a day', 'One more client to style every day.'],
+    ],
+  },
+  {
     version: '1.10.0',
     title: "What's new in DressUp 1.10",
     items: [

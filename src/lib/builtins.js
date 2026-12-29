@@ -281,6 +281,8 @@ function draw(spec) {
   if (graphic === 'napoleon') body += `<path d="M84 6 L105 30 L126 6" fill="none" stroke="#e9c46a" stroke-width="4"/>` + [56, 82, 108, 134].map((y) => `<circle cx="88" cy="${y}" r="4.5" fill="#e9c46a" stroke="${INK}" stroke-width="1.5"/><circle cx="122" cy="${y}" r="4.5" fill="#e9c46a" stroke="${INK}" stroke-width="1.5"/>`).join('') + line('M30 170 L8 166 M180 170 L202 166', '#e9c46a', 5);
   if (graphic === 'sailor') body += `<path d="M64 8 L100 58 L136 8 L164 26 L152 52 L118 48 L100 70 L82 48 L48 52 L36 26 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 34 L80 42 M156 34 L120 42" stroke="#fff" stroke-width="3"/><path d="M90 56 L110 56 L116 84 L100 74 L84 84 Z" fill="${c3}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
   if (graphic === 'code') body += `<text x="100" y="${S.h > 150 ? 110 : 84}" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="34" fill="${c2}" stroke="${INK}" stroke-width="1">&lt;/&gt;</text>`;
+  // sign-out day tee: friends' signatures and doodles all over it
+  if (graphic === 'signout') body += `<g fill="none" stroke-width="2.2" stroke-linecap="round">` + [['M50 60 q8 -10 14 0 t14 0 t14 0', '#3f6fd8'], ['M118 50 q6 8 12 0 q6 -8 12 0 q4 6 10 2', '#e2508e'], ['M60 110 l10 -12 l6 12 l8 -10 l6 10', '#1f8a4c'], ['M112 104 c10 -14 26 -6 18 6 c-8 10 -22 2 -12 -6', '#d23a3a'], ['M58 150 q20 -8 40 0', '#8a6cf0'], ['M116 146 h30 M120 154 h22', '#ffad4a'], ['M84 82 l4 8 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6 l9 -1 z', '#e9c46a']].map(([d, c]) => `<path d="${d}" stroke="${c}"/>`).join('') + `<text x="104" y="186" font-size="13" font-family="sans-serif" font-weight="700" fill="#35263a" text-anchor="middle" stroke="none">SO&apos;27</text></g>`;
   if (graphic === 'dumbbell') body += `<g transform="translate(100 ${S.h > 150 ? 100 : 76})" stroke="${INK}" stroke-width="2.5"><path d="M-22 0 H22" stroke="${c2}" stroke-width="5"/><rect x="-32" y="-12" width="10" height="24" rx="2" fill="${c2}"/><rect x="22" y="-12" width="10" height="24" rx="2" fill="${c2}"/></g>`;
   if (graphic === 'bigbow') body += `<g transform="translate(${S.w / 2} 46)" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M0 0 L-34 -18 Q-40 0 -34 18 Z M0 0 L34 -18 Q40 0 34 18 Z" fill="${c2}"/><path d="M-4 4 L-14 40 L-4 34 Z M4 4 L14 40 L4 34 Z" fill="${c2}"/><circle r="8" fill="${c3}"/></g>`;
   if (graphic === 'gakuran') body += `<path d="M84 4 L126 4 L124 22 L86 22 Z" fill="${color}" stroke="${INK}" stroke-width="2.5"/>` + [52, 84, 116, 148].map((y) => `<circle cx="105" cy="${y}" r="5" fill="#e9c46a" stroke="${INK}" stroke-width="1.5"/>`).join('');
@@ -960,6 +962,18 @@ const CATALOG = [
   ['lifting-belt', 'belts', 'belt', '#1b1b1f', {}, ['sporty', 'gym'], 'lifting belt'],
   ['protein-shaker', 'props', 'shaker', '#7fb8ff', {}, ['sporty', 'gym'], 'protein shaker'],
   ['dumbbell', 'props', 'dumbbell', '#6b6b78', {}, ['sporty', 'gym'], 'dumbbell'],
+  // ─── naija jobs kit ───
+  ['khaki-camp-jacket', 'outerwear', 'jacket', '#b59a6a', {}, ['naija', 'career', 'street'], 'khaki camp jacket'],
+  ['khaki-trousers', 'bottoms', 'jeans', '#b59a6a', {}, ['naija', 'career', 'street'], 'khaki trousers'],
+  ['jungle-boots', 'shoes', 'boots', '#2e2a22', {}, ['naija', 'street', 'grunge'], 'jungle boots'],
+  ['red-chief-cap', 'accessories', 'fila', '#b5122c', {}, ['afro drip', 'formal', 'naija'], 'red chief cap'],
+  ['hula-cap', 'accessories', 'fila', '#f5f0e6', { pattern: 'lace', c2: '#b9a77a' }, ['afro drip', 'formal', 'naija'], 'embroidered cap'],
+  ['george-wrapper', 'bottoms', 'maxi', '#7a1f3d', { pattern: 'sequin', c2: '#e9c46a' }, ['afro drip', 'formal', 'luxe', 'naija'], 'george wrapper'],
+  ['signout-tee', 'tops', 'tee', '#fbfbf8', { graphic: 'signout' }, ['casual', 'naija', 'going out'], 'sign-out tee'],
+  ['rain-umbrella', 'props', 'umbrella', '#2f5aa8', { c2: '#f2c94c' }, ['casual', 'naija'], 'big umbrella'],
+  ['talking-drum', 'props', 'talkingdrum', '#a8744a', { c2: '#e9c46a' }, ['afro drip', 'naija'], 'talking drum'],
+  ['owambe-fan', 'props', 'handfan', '#e9c46a', { c2: '#1f8a4c' }, ['afro drip', 'formal', 'naija'], 'owambe hand fan'],
+  ['naira-spray', 'props', 'cashfan', '#d98aa8', { c2: '#8fc7a0' }, ['afro drip', 'going out', 'naija'], 'cash to spray'],
   // software engineer
   ['dev-hoodie', 'outerwear', 'hoodie', '#3a3a46', { c2: '#9be36a' }, ['casual', 'tech'], 'dev hoodie'],
   ['code-tee', 'tops', 'tee', '#1b1b1f', { graphic: 'code', c2: '#9be36a' }, ['casual', 'tech'], 'code tee'],

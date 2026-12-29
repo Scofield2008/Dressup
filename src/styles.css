@@ -980,3 +980,4 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 .job-pay .big { font: 700 20px var(--px); display: flex; align-items: center; justify-content: center; gap: 6px; }
 .job-brief small { display: block; }
 .job-hint { margin-bottom: 2px; color: #a8744a; font-weight: 700; }
+.job-says { display: inline-block; margin: 0 auto 4px; padding: 8px 12px; border: 2px solid var(--ink, #35263a); border-radius: 14px 14px 14px 4px; background: #fffbe6; color: #35263a; font-weight: 700; }

@@ -5,6 +5,7 @@
 
 export const PAID_GIGS = 5;
 export const MAX_PAY = 30;
+export const GIGS_A_DAY = 4;
 
 // Career ladder: gigs done → title. Higher levels unlock harder clients and shorter timers.
 export const LEVELS = [
@@ -25,6 +26,7 @@ const av = (s, hair, frame, extra = {}) => ({ name: '', skin: skin[s], hair, hai
 
 // wish: a little extra the client asked for; test(items) says if you did it.
 const has = (cat, shapes) => (items) => items.some((i) => i.category === cat && (!shapes || shapes.includes(i.shape)));
+const named = (re) => (items) => items.some((i) => re.test(i.name || i.label || ''));
 const GLASSES = ['glasses', 'wireglasses', 'cateye', 'squareframes', 'ovalframes', 'shield', 'aviator', 'heartshades'];
 
 export const CLIENTS = [
@@ -57,7 +59,7 @@ export const CLIENTS = [
     wish: { text: 'Something magical to hold', test: has('props', ['wand', 'handfan', 'bouquet']) } },
   { id: 'emeka-studio', name: 'Emeka', role: 'Afrobeats producer', level: 2, avatar: av(0, 'twists', 'masc', { sides: 'low fade' }),
     brief: 'Studio session with a big artist tonight. Money, but relaxed.', tags: ['street', 'luxe', 'going out'],
-    wish: { text: 'A chain, for the photos', test: has('jewelry', ['cuban', 'chain', 'cross']) } },
+    wish: { text: 'A chain, for the photos', test: (it) => has('jewelry', ['cuban', 'cross'])(it) || has('accessories', ['chain'])(it) } },
   { id: 'mama-okafor', name: 'Mrs Okafor', role: 'CEO', level: 2, avatar: av(1, 'bun', 'femme', { earrings: true }),
     brief: 'Board meeting, then a gala. One look that does both.', tags: ['career', 'luxe', 'formal'],
     wish: { text: 'A structured designer bag', test: (it) => it.some((i) => i.category === 'bags' && (i.shop || ['padlock', 'clutch'].includes(i.shape))) } },
@@ -82,7 +84,69 @@ export const CLIENTS = [
   { id: 'festival-crew', name: 'Dayo', role: 'Festival headliner fan', level: 4, avatar: av(2, 'frohawk', 'masc'),
     brief: 'Three days at a music festival. Bold, comfy, ready for rain or sun.', tags: ['boho', 'going out', 'y2k', 'gorpcore'],
     wish: { text: 'A bucket hat', test: has('accessories', ['bucket']) } },
+
+  // ─── Naija gigs ───
+  { id: 'chief-60', name: 'Chief Adebayo', role: 'Celebrant', level: 0, naija: true, avatar: av(1, 'buzz', 'masc', { build: 'chubby', facialHair: 'mustache' }),
+    brief: 'His 60th birthday owambe in Ibadan. Everyone is in aso-ebi, but he must look like the man of the day.', tags: ['afro drip', 'formal', 'luxe', 'naija'],
+    wish: { text: 'Cash to spray, of course', test: has('props', ['cashfan']) } },
+  { id: 'corper-seun', name: 'Seun', role: 'Corper', level: 0, naija: true, avatar: av(2, 'twa', 'masc', { sides: 'low fade' }),
+    brief: 'Camp is over! Passing-out parade, then photos with his family. Khaki must be clean and correct.', tags: ['naija', 'career', 'street'],
+    wish: { text: 'Full khaki, abeg', test: named(/khaki/) } },
+  { id: 'ngozi-signout', name: 'Ngozi', role: 'Final-year student', level: 0, naija: true, avatar: av(2, 'fulani', 'femme', { earrings: true }),
+    brief: 'Sign-out day on campus! Everyone writes on her shirt, then the whole class goes out to eat.', tags: ['casual', 'going out', 'y2k', 'naija'],
+    wish: { text: 'A white tee people can sign', test: (it) => it.some((i) => i.category === 'tops' && /white|sign-out/.test(i.name || '')) } },
+  { id: 'iya-amala', name: 'Iya Bisola', role: 'Amala spot owner', level: 0, naija: true, avatar: av(0, 'bun', 'femme', { build: 'chubby', earrings: true }),
+    brief: 'A food vlogger is filming her buka today. She wants to look clean, proud and ready for camera.', tags: ['afro drip', 'casual', 'naija'],
+    wish: { text: 'Her head must be tied', test: has('accessories', ['headwrap', 'gele']) } },
+  { id: 'viewing-centre', name: 'Obinna', role: 'Football fan', level: 0, naija: true, avatar: av(1, 'curly-top', 'masc', { facialHair: 'stubble' }),
+    brief: 'Super Eagles match at the viewing centre tonight. He wants to look like the loudest fan in the room.', tags: ['sporty', 'street', 'afro drip', 'naija'],
+    wish: { text: 'Green and white on the body', test: (it) => it.some((i) => i.category === 'tops' && /green|jersey|independence/.test(i.name || '')) } },
+  { id: 'aunty-nkechi', name: 'Aunty Nkechi', role: 'Igbo wedding guest', level: 1, naija: true, avatar: av(1, 'silk-press', 'femme', { earrings: true }),
+    brief: 'Traditional wine-carrying in Enugu. She is the groom\'s aunty, so she must shine in George.', tags: ['afro drip', 'formal', 'luxe', 'naija'],
+    wish: { text: 'A George wrapper or coral beads', test: (it) => it.some((i) => /george|coral/.test(i.name || '')) } },
+  { id: 'alhaji-sallah', name: 'Alhaji Musa', role: 'Sallah visitor', level: 1, naija: true, avatar: av(0, 'buzz', 'masc', { facialHair: 'beard' }),
+    brief: 'Sallah morning in Kano, then visiting family. Calm, rich, flowing.', tags: ['afro drip', 'formal', 'naija'],
+    wish: { text: 'A cap on his head', test: has('accessories', ['fila']) } },
+  { id: 'hauwa-kamu', name: 'Hauwa', role: 'Bride\'s best friend', level: 1, naija: true, avatar: av(2, 'long', 'femme', { earrings: true }),
+    brief: 'Her best friend\'s kamu in Kaduna. Elegant and graceful, with a bit of sparkle.', tags: ['afro drip', 'formal', 'soft', 'naija'],
+    wish: { text: 'A gele or a headwrap', test: has('accessories', ['gele', 'headwrap']) } },
+  { id: 'banker-friday', name: 'Tosin', role: 'Banker', level: 1, naija: true, avatar: av(3, 'short', 'masc', { sides: 'taper' }),
+    brief: 'It\'s Friday: native day at the bank. Still corporate, but in something from home.', tags: ['afro drip', 'career', 'formal', 'naija'],
+    wish: { text: 'A watch, he has meetings', test: has('jewelry', ['watch']) } },
+  { id: 'ijgb-tolu', name: 'Tolu', role: 'Just got back', level: 2, naija: true, avatar: av(3, 'twists', 'masc'),
+    brief: 'Landed from London for Detty December. Beach party in Lekki tonight, and he wants to look like he never left Lagos.', tags: ['afro drip', 'going out', 'street', 'naija'],
+    wish: { text: 'Something ankara, adire or aso-oke', test: (it) => it.some((i) => ['ankara', 'adire', 'asooke', 'kente', 'dashiki'].includes(i.draw?.pattern)) } },
+  { id: 'computer-village', name: 'Uche', role: 'Phone dealer', level: 2, naija: true, avatar: av(1, 'waves', 'masc', { sides: 'low fade' }),
+    brief: 'A big customer is coming to his shop at Computer Village. He must look rich and trustworthy.', tags: ['street', 'luxe', 'afro drip', 'naija'],
+    wish: { text: 'A shiny watch or chain', test: (it) => has('jewelry', ['watch', 'cuban'])(it) || has('accessories', ['chain'])(it) } },
+  { id: 'lagos-rain', name: 'Damilola', role: 'Office worker', level: 2, naija: true, avatar: av(2, 'knotless', 'femme', { earrings: true }),
+    brief: 'Lagos rain, a danfo to the office, then a client meeting. She can\'t arrive soaked or rough.', tags: ['career', 'casual', 'gorpcore', 'naija'],
+    wish: { text: 'An umbrella, obviously', test: has('props', ['umbrella']) } },
+  { id: 'gangan-drummer', name: 'Ayan', role: 'Talking drummer', level: 2, naija: true, avatar: av(0, 'sponge', 'masc', { facialHair: 'goatee' }),
+    brief: 'He is playing at a big owambe. The drummer must look as good as the guests he is praising.', tags: ['afro drip', 'formal', 'naija'],
+    wish: { text: 'His talking drum', test: has('props', ['talkingdrum']) } },
+  { id: 'nolly-premiere', name: 'Adaeze', role: 'Nollywood actress', level: 3, naija: true, avatar: av(2, 'silk-press', 'femme', { earrings: true }),
+    brief: 'Her movie premieres tonight in Lagos. Bloggers are waiting at the red carpet.', tags: ['luxe', 'going out', 'formal', 'naija'],
+    wish: { text: 'A clutch for the carpet', test: has('bags', ['clutch', 'microbag']) } },
+  { id: 'chief-title', name: 'Chief Okeke', role: 'New titled chief', level: 3, naija: true, avatar: av(0, 'buzz', 'masc', { facialHair: 'beard', build: 'chubby' }),
+    brief: 'He is taking a chieftaincy title in his village today. Respect, culture and authority.', tags: ['afro drip', 'formal', 'luxe', 'naija'],
+    wish: { text: 'The red chief cap', test: named(/red chief cap/) } },
+  { id: 'calabar-carnival', name: 'Eno', role: 'Carnival dancer', level: 4, naija: true, avatar: av(3, 'afro-puff', 'femme', { earrings: true }),
+    brief: 'Calabar Carnival on the 27th. She wants the brightest, boldest look on the whole route.', tags: ['costume', 'going out', 'y2k', 'naija'],
+    wish: { text: 'Sequins or sparkle', test: (it) => it.some((i) => ['sequin', 'holo', 'metallic', 'galaxy'].includes(i.draw?.pattern)) } },
 ];
+
+// What clients say when they see the look. Naija clients speak pidgin.
+const SAYS = {
+  en: { great: ['I love it. You\'re booked again!', 'This is exactly what I wanted.'], ok: ['Not bad, I can work with this.', 'It\'s fine. Thank you.'], bad: ['Hmm… this isn\'t it.', 'I expected more, honestly.'] },
+  naija: { great: ['Ehen! This one sweet me die!', 'You try well well. I go call you again!', 'Na you be the stylist o!'], ok: ['E dey alright sha.', 'No wahala, e go do.'], bad: ['Ah ah, wetin be this?', 'My money no go waste like this o!', 'Abeg, try again.'] },
+};
+export function clientSays(client, total) {
+  const set = SAYS[client.naija ? 'naija' : 'en'];
+  const mood = total >= 22 ? 'great' : total >= 15 ? 'ok' : 'bad';
+  const lines = set[mood];
+  return lines[(total + client.id.length) % lines.length];
+}
 
 // A small seeded random so every phone shows the same 3 gigs to the same person on the same day.
 function rng(seed) {
@@ -91,13 +155,13 @@ function rng(seed) {
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
 }
 
-/** Today's three gigs for this person, from the clients their level allows. */
+/** Today's gigs for this person, from the clients their level allows. */
 export function todaysGigs(userId, level, d = new Date()) {
   const day = d.toISOString().slice(0, 10);
   const r = rng(`${userId}:${day}`);
   const pool = CLIENTS.filter((c) => c.level <= level);
   const picks = [];
-  while (picks.length < 3 && pool.length) picks.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  while (picks.length < GIGS_A_DAY && pool.length) picks.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
   return picks;
 }
 

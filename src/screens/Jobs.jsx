@@ -8,7 +8,7 @@ import { Group, Options } from '../components/Win.jsx';
 import { CATEGORIES } from '../lib/constants.js';
 import { earn, questEvent } from '../lib/economy.js';
 import { judge } from '../lib/judges.js';
-import { LEVELS, PAID_GIGS, levelFor, payFor, todaysGigs } from '../lib/jobs.js';
+import { LEVELS, PAID_GIGS, clientSays, levelFor, payFor, todaysGigs } from '../lib/jobs.js';
 import { tapItem } from '../lib/outfit.js';
 import { cheer, kaching, wearSound } from '../lib/sfx.js';
 
@@ -95,7 +95,8 @@ export default function Jobs({ me, profile, items, onSaveProfile, notify, setSta
             <JudgePanel result={result} onDone={() => { setRevealed(true); if (result.total >= 20) cheer(1); }} />
             {revealed && (
               <section className="job-pay">
-                <p>{result.wishMet ? `${gig.name} loved it, wish granted (+3). ` : ''}{result.total >= 22 ? 'Five-star client review!' : result.total >= 15 ? 'The client is happy.' : 'The client expected more…'}</p>
+                <p className="job-says"><b>{gig.name}:</b> “{clientSays(gig, result.total)}”</p>
+                <p>{result.wishMet ? 'Wish granted (+3). ' : ''}{result.total >= 22 ? 'Five-star client review!' : result.total >= 15 ? 'The client is happy.' : 'The client expected more…'}</p>
                 <p className="big">
                   {result.paid == null ? 'Getting paid…' : result.paid > 0 ? <><Icon name="coin" size={20} /> +{result.paid} coins</> : result.capped ? `That was practice: all ${PAID_GIGS} paid gigs are used up today.` : 'No pay this time.'}
                 </p>
