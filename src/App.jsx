@@ -94,8 +94,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const a = setTimeout(() => setBoot(1), 1500);
-    const b = setTimeout(() => setBoot(0), 1900);
+    // a short hello, not a wait: the app loads underneath
+    const a = setTimeout(() => setBoot(1), 650);
+    const b = setTimeout(() => setBoot(0), 1000);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, []);
 
