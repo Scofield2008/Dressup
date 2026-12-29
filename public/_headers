@@ -1,0 +1,13 @@
+# Security headers for Netlify. If you move to a different Supabase project, update its address below.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://staticimgly.com; connect-src 'self' https://tjgrnuzyalokhxgmrahf.supabase.co wss://tjgrnuzyalokhxgmrahf.supabase.co https://api.open-meteo.com https://staticimgly.com; img-src 'self' blob: data: https://tjgrnuzyalokhxgmrahf.supabase.co; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=()
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+
+/config.js
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache

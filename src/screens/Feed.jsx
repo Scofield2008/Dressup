@@ -38,7 +38,7 @@ function Comments({ post, me, onCount, notify }) {
       {list?.map((c) => (
         <div key={c.id} className="comment">
           <Chibi avatar={c.author?.avatar} size={26} crop="head" still />
-          <p><b>@{c.author?.username}</b> {c.body}</p>
+          <p><b>@{c.author?.username || 'someone'}</b> {c.body}</p>
           {(c.userId === me.id || post.userId === me.id) && (
             <button className="x" aria-label="Delete comment" onClick={async () => {
               await db.deleteComment(post.id, c.id);

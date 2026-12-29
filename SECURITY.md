@@ -1,0 +1,37 @@
+# Security
+
+Dres Up holds photos of people's real clothes and private chats, so the server enforces privacy itself. The app never decides who can see what; the database does.
+
+## How data is protected
+
+| What | How |
+| --- | --- |
+| Closet, fits, posts | Row-level security: only you and your accepted friends can read them. |
+| Photos | Private storage bucket. Files load through signed links that expire, and only for you and your friends. Uploads go only into your own folder, images only, 10 MB maximum. |
+| Friendships | Accepting a request can change its status only. It can never change who the request is between. |
+| Your friend list | Nobody can check who else is friends with whom. |
+| Finding people | Search matches an exact @username only, so the user list can't be browsed. You can see the profiles of your friends, people you have a request with, and friends of friends. |
+| Messages | Only between friends. The recipient can change nothing except the "read" time. |
+| Notifications | Written by the database itself, never by the app. |
+| Sign-up | Email confirmation with a 6-digit code. Passwords need at least 8 characters. |
+| Limits | Username format, text lengths, list sizes and pending friend requests are capped in the database. |
+| Browser | A strict Content Security Policy and other security headers (`public/_headers`). |
+| Account deletion | Deletes your photos, then your login, which removes everything else you own. |
+
+The app only contains Supabase's publishable key, which is designed to be public. All protection comes from the rules in [`supabase/setup.sql`](supabase/setup.sql).
+
+## Attack tests
+
+[`supabase/tests/security.test.mjs`](supabase/tests/security.test.mjs) plays an attacker against a local copy of the database. It tries things like forcing a friendship, reading a stranger's closet and photos, browsing the user list, messaging strangers, planting files in someone else's folder and uploading HTML. Every attack must fail. Against the earlier rules, 7 of these attacks succeeded.
+
+```bash
+npx supabase start
+psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/setup.sql
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<local anon key> npm run test:security
+```
+
+The tests refuse to run against anything except a local database.
+
+## Reporting a problem
+
+If you find a security issue, please message me privately on [LinkedIn](https://linkedin.com/in/scofield-lori-965a01258) rather than opening a public issue.

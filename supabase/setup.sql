@@ -37,7 +37,8 @@ create or replace function public.are_friends(a uuid, b uuid)
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select exists (
+  -- only answers questions about yourself, so nobody can map out other people's friends
+  select auth.uid() in (a, b) and exists (
     select 1 from public.friendships f
     where f.status = 'accepted'
       and ((f.requester = a and f.addressee = b) or (f.requester = b and f.addressee = a))
@@ -50,6 +51,26 @@ returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select owner = auth.uid() or public.are_friends(auth.uid(), owner);
+$$;
+
+-- can the logged-in user see `other`'s profile? Yourself, anyone you have a request or friendship
+-- with, and friends of your friends (so a mutual friend's comment shows a name). Nobody else.
+create or replace function public.knows(other uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select other = auth.uid()
+    or exists (
+      select 1 from public.friendships f
+      where (f.requester = auth.uid() and f.addressee = other) or (f.addressee = auth.uid() and f.requester = other)
+    )
+    or exists (
+      select 1 from public.friendships a join public.friendships b
+        on b.status = 'accepted'
+       and (case when a.requester = auth.uid() then a.addressee else a.requester end) in (b.requester, b.addressee)
+      where a.status = 'accepted' and auth.uid() in (a.requester, a.addressee)
+        and other in (b.requester, b.addressee) and other <> auth.uid()
+    );
 $$;
 
 -- ───────────── closet ─────────────
@@ -188,7 +209,7 @@ begin
   end loop;
 end $$;
 
-create policy "profiles readable" on public.profiles for select to authenticated using (true);
+create policy "profiles readable" on public.profiles for select to authenticated using (public.knows(id));
 create policy "profiles own insert" on public.profiles for insert to authenticated with check (id = auth.uid());
 create policy "profiles own update" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
@@ -332,6 +353,62 @@ create policy "closet own delete" on storage.objects for delete to authenticated
   using (bucket_id = 'closet' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "closet visible to friends" on storage.objects for select to authenticated
   using (bucket_id = 'closet' and public.can_see(((storage.foldername(name))[1])::uuid));
+
+-- ───────────── hardening ─────────────
+-- Accepting a request may change the status only, never who the request is between.
+revoke update on public.friendships from authenticated;
+grant update (status) on public.friendships to authenticated;
+
+-- Find someone by their exact @username (no browsing or prefix search of the user list).
+create or replace function public.find_profile(uname text)
+returns table (id uuid, username text, avatar jsonb)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.username, p.avatar from public.profiles p
+  where auth.uid() is not null and lower(p.username) = lower(trim(leading '@' from trim(uname))) and p.id <> auth.uid()
+  limit 1;
+$$;
+revoke execute on function public.find_profile(text) from public, anon;
+grant execute on function public.find_profile(text) to authenticated;
+
+-- These only make sense for a signed-in user.
+revoke execute on function public.are_friends(uuid, uuid), public.can_see(uuid), public.can_see_post(uuid), public.knows(uuid) from public, anon;
+grant execute on function public.are_friends(uuid, uuid), public.can_see(uuid), public.can_see_post(uuid), public.knows(uuid) to authenticated;
+
+-- Size limits, so nobody can fill the free database or impersonate with lookalike names.
+-- NOT VALID: applies to new and changed rows, without failing on anything already saved.
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_username_format') then
+    alter table public.profiles add constraint profiles_username_format check (username ~ '^[a-z0-9_.]{3,20}$') not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_sizes') then
+    alter table public.profiles add constraint profiles_sizes check (char_length(bio) <= 160 and char_length(mood) <= 40 and pg_column_size(avatar) <= 16384) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'items_sizes') then
+    alter table public.items add constraint items_sizes check (char_length(category) <= 30 and coalesce(char_length(shape), 0) <= 30 and coalesce(char_length(color), 0) <= 30 and coalesce(char_length(color_name), 0) <= 40 and cardinality(tags) <= 20) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'outfits_sizes') then
+    alter table public.outfits add constraint outfits_sizes check (coalesce(char_length(name), 0) <= 60 and cardinality(item_ids) <= 40 and pg_column_size(layout) <= 16384) not valid;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'posts_items_size') then
+    alter table public.posts add constraint posts_items_size check (cardinality(item_ids) <= 40) not valid;
+  end if;
+end $$;
+
+-- At most 30 friend requests waiting at once, so nobody can spam everyone.
+create or replace function public.limit_friend_requests() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.friendships where requester = new.requester and status = 'pending') >= 30 then
+    raise exception 'Too many friend requests waiting. Wait for some to be answered.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists limit_requests on public.friendships;
+create trigger limit_requests before insert on public.friendships for each row execute function public.limit_friend_requests();
+
+-- Photos only: images up to 10 MB.
+update storage.buckets set file_size_limit = 10485760, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'] where id = 'closet';
 
 -- ───────────── delete my account ─────────────
 -- Removes the login and (via cascades) profile, closet, fits, posts, comments, reactions, friendships.

@@ -471,13 +471,11 @@ const cloud = {
   },
   // ── friends ──
   async searchUsers(q) {
-    const uid = await myId();
-    const term = q.trim().replace(/^@/, '').replace(/[%_\\]/g, '');
-    if (term.length < 2) return [];
-    const rows = check(
-      await supabase.from('profiles').select('id, username, avatar').ilike('username', `${term}%`).neq('id', uid).order('username').limit(20)
-    );
-    return rows.map(fromProfileRow);
+    // exact @username only: the server never lets anyone browse the user list
+    const term = q.trim().replace(/^@/, '').toLowerCase();
+    if (!/^[a-z0-9_.]{3,20}$/.test(term)) return [];
+    const rows = check(await supabase.rpc('find_profile', { uname: term }));
+    return (rows || []).map(fromProfileRow);
   },
   async getFriendships() {
     const uid = await myId();
@@ -551,7 +549,7 @@ const cloud = {
     const uid = await myId();
     let q = supabase
       .from('posts')
-      .select('*, author:profiles(id, username, avatar), reactions(emoji, user_id), comments(count)')
+      .select('*, author:profiles!posts_user_id_fkey(id, username, avatar), reactions(emoji, user_id), comments(count)')
       .order('created_at', { ascending: false })
       .limit(limit);
     if (before) q = q.lt('created_at', new Date(before).toISOString());
@@ -567,7 +565,7 @@ const cloud = {
     const { data, error } = await supabase
       .from('posts')
       .insert({ user_id: uid, image_path: path, caption, kind, item_ids: itemIds || [], check_date: kind === 'check' ? checkDate : null, challenge: challenge || null })
-      .select('*, author:profiles(id, username, avatar)')
+      .select('*, author:profiles!posts_user_id_fkey(id, username, avatar)')
       .single();
     if (error) {
       await supabase.storage.from(BUCKET).remove([path]);
@@ -590,7 +588,7 @@ const cloud = {
   },
   async listComments(postId) {
     const rows = check(
-      await supabase.from('comments').select('id, body, user_id, created_at, author:profiles(id, username, avatar)').eq('post_id', postId).order('created_at')
+      await supabase.from('comments').select('id, body, user_id, created_at, author:profiles!comments_user_id_fkey(id, username, avatar)').eq('post_id', postId).order('created_at')
     );
     return rows.map((r) => ({ id: r.id, body: r.body, userId: r.user_id, createdAt: new Date(r.created_at).getTime(), author: fromProfileRow(r.author) }));
   },
