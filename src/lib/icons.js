@@ -1099,3 +1099,23 @@ ICONS.props = [
   '.kPPPPk.........',
   '..kkkk..........',
 ];
+
+// a briefcase (Jobs)
+ICONS.jobs = [
+  '................',
+  '................',
+  '.....kkkkkk.....',
+  '....kk....kk....',
+  '....k......k....',
+  '.kkkkkkkkkkkkkk.',
+  'knnnnnnnnnnnnnnk',
+  'knnnnnnnnnnnnnnk',
+  'knnnnnnkknnnnnnk',
+  'kkkkkkkyykkkkkkk',
+  'knnnnnnkknnnnnnk',
+  'knnnnnnnnnnnnnnk',
+  'knnnnnnnnnnnnnnk',
+  'knnnnnnnnnnnnnnk',
+  '.kkkkkkkkkkkkkk.',
+  '................',
+];

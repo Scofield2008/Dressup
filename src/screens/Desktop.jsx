@@ -16,6 +16,7 @@ export const APPS = [
   { id: 'mystery', icon: 'gift', label: 'Mystery Box', file: 'mystery_box.exe' },
   { id: 'rush', icon: 'timer', label: 'Style Rush', file: 'style_rush.exe' },
   { id: 'runway', icon: 'runway', label: 'Runway Rhythm', file: 'runway_rhythm.exe' },
+  { id: 'jobs', icon: 'jobs', label: 'Jobs', file: 'jobs.exe' },
   { id: 'quiz', icon: 'dna', label: 'Style DNA', file: 'style_dna.exe' },
   { id: 'icons', icon: 'star', label: 'Icon Collections', file: 'C:\\Icon Collections' },
   { id: 'mall', icon: 'mall', label: 'DressUp Mall', file: 'mall.exe — DressUp Mall' },

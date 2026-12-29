@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.10.0',
+    title: "What's new in DressUp 1.10",
+    items: [
+      ['jobs', 'Jobs', 'Clients need you: a software engineer with a demo, a gym bro meeting his mum, an agbero running the motor park and more. Dress them before time runs out.'],
+      ['coin', 'Get paid', 'The judges set your pay, up to 30 coins a gig, plus a bonus if you grant the client\'s wish. 5 paid gigs a day.'],
+      ['star', 'Career ladder', 'Go from Intern to Creative Director. Every promotion brings harder clients and less time.'],
+    ],
+  },
+  {
     version: '1.9.0',
     title: "What's new in DressUp 1.9",
     items: [

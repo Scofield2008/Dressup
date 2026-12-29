@@ -320,7 +320,7 @@ const localEconomy = (() => {
     const id = ids[h % ids.length];
     return { item_id: id, price: p[id], deal_price: Math.floor((p[id] * 7) / 10) };
   };
-  const RULES = { walk: [10, 5], rush: [0, 3], runway: [0, 3], rival: [30, 3], quiz: [50, null], quest: [25, 3], post: [5, 6], vote: [3, 5], battle: [60, null] };
+  const RULES = { walk: [10, 5], rush: [0, 3], runway: [0, 3], rival: [30, 3], job: [0, 5], quiz: [50, null], quest: [25, 3], post: [5, 6], vote: [3, 5], battle: [60, null] };
   return {
     state: () => base(state()),
     wallet() {
@@ -346,9 +346,9 @@ const localEconomy = (() => {
       const rule = RULES[src];
       if (!rule) throw new Error('Unknown activity');
       const t = day();
-      const r = src === 'quest' ? `${t}:${ref}` : src === 'quiz' ? 'dna' : ['walk', 'rush', 'runway', 'rival'].includes(src) ? null : ref;
+      const r = src === 'quest' ? `${t}:${ref}` : src === 'quiz' ? 'dna' : ['walk', 'rush', 'runway', 'rival', 'job'].includes(src) ? null : ref;
       const runwayMult = { easy: 2, hard: 6, expert: 8 }[ref] || 4;
-      const amount = src === 'runway' ? Math.floor((Math.floor(Math.max(0, Math.min(score || 0, 100)) / 5) * runwayMult) / 4) : src === 'rush' ? Math.floor(Math.max(0, Math.min(score || 0, 100)) / 5) : rule[0];
+      const amount = src === 'runway' ? Math.floor((Math.floor(Math.max(0, Math.min(score || 0, 100)) / 5) * runwayMult) / 4) : src === 'rush' ? Math.floor(Math.max(0, Math.min(score || 0, 100)) / 5) : src === 'job' ? Math.max(0, Math.min(Math.floor(score) || 0, 30)) : rule[0];
       const n = st.log.filter((l) => l.source === src && l.day === t).length;
       if ((rule[1] != null && n >= rule[1]) || (r && st.log.some((l) => l.source === src && l.ref === r))) return { amount: 0, coins: st.coins };
       save({ ...st, coins: st.coins + amount, log: [...st.log, { source: src, ref: r, day: t, amount }].slice(-300) });

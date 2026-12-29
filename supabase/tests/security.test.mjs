@@ -391,6 +391,9 @@ test('phone games pay a little, a few times a day; the quiz pays once ever', asy
   const runs = [];
   for (const ref of ['expert', 'legendary-mode', 'easy', 'expert', 'expert']) runs.push((await rpc(mallory, 'earn', { src: 'runway', ref, score: 999 })).data.amount);
   assert.deepEqual(runs, [40, 20, 10, 0, 0], 'runway: clamped score, made-up levels pay normal, 3 paid runs a day');
+  const jobs = [];
+  for (const score of [999, -50, 12, 30, 30, 30]) jobs.push((await rpc(mallory, 'earn', { src: 'job', score })).data.amount);
+  assert.deepEqual(jobs, [30, 0, 12, 30, 30, 0], 'job: pay clamped to 0-30, 5 paid gigs a day');
   const wins = [];
   for (let i = 0; i < 5; i++) wins.push((await rpc(mallory, 'earn', { src: 'rival', score: 9999 })).data.amount);
   assert.deepEqual(wins, [30, 30, 30, 0, 0], 'rival: fixed amount whatever the app says, 3 a day');

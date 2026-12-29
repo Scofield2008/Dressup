@@ -760,6 +760,9 @@ begin
     cap := 3; ref := null;
   elsif src = 'rival' then
     amt := 30; cap := 3; ref := null;
+  elsif src = 'job' then
+    -- Jobs: the judges' total (out of 30) plus the wish bonus, capped at 30, five paid gigs a day
+    amt := greatest(0, least(coalesce(score, 0), 30)); cap := 5; ref := null;
   elsif src = 'quiz' then
     amt := 50; cap := null; ref := 'dna'; -- once ever
   elsif src = 'quest' then
