@@ -56,25 +56,38 @@ export async function shareImage(blob, filename = 'dresup-fit.png') {
 }
 
 /** Share a picture or video: the phone's share sheet (WhatsApp, TikTok, IG…), or a download. */
-export async function shareFile(blob, filename, title = 'DressUp') {
+export async function shareFile(blob, filename, title = 'DressUp', text = '') {
   if (isNative) {
     const { Filesystem, Directory } = await import('@capacitor/filesystem');
     const { Share } = await import('@capacitor/share');
     const data = await blobToBase64(blob);
     const file = await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache });
-    await Share.share({ title, files: [file.uri] });
+    await Share.share(text ? { title, text, files: [file.uri] } : { title, files: [file.uri] });
     return 'shared';
   }
   const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title });
+      await navigator.share(text ? { files: [file], title, text } : { files: [file], title });
       return 'shared';
     } catch (e) {
       if (e?.name === 'AbortError') return 'cancelled';
     }
   }
   return saveFile(blob, filename);
+}
+
+/** Copy text (a link) to the clipboard. Returns true when it worked. */
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back below */ }
+  try {
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  } catch { return false; }
 }
 
 /** Save to the phone / computer. */

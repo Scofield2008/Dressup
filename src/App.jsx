@@ -23,6 +23,8 @@ import Inbox from './screens/Inbox.jsx';
 import Messenger, { chime } from './screens/Messenger.jsx';
 import InstallHint from './components/InstallHint.jsx';
 import Wizard from './screens/Wizard.jsx';
+import VoteInvite from './components/VoteInvite.jsx';
+import { pendingVoteCode } from './lib/battleShare.js';
 import Login from './screens/Login.jsx';
 import Boot from './screens/Boot.jsx';
 import { MeContext } from './components/Empty.jsx';
@@ -254,6 +256,7 @@ export default function App() {
   // your own designs and the ones you bought from friends, wearable everywhere
   // Terms + 13+ check for people who signed up before it existed. A network error never locks anyone out.
   const [consent, setConsent] = useState('ok');
+  const [voteCode, setVoteCode] = useState(pendingVoteCode);
   useEffect(() => {
     if (!isCloud || !user) return;
     db.myConsent().then((c) => setConsent(c && c.version >= TERMS_VERSION ? 'ok' : 'need')).catch(() => setConsent('ok'));
@@ -478,7 +481,7 @@ export default function App() {
         clearCompose={clearCompose}
       />
     ),
-    battle: <Battles me={me} profile={profile} avatar={avatar} wearing={wearing} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} go={open} />,
+    battle: <Battles key={openOpts.focus || 'battles'} focus={openOpts.focus} me={me} profile={profile} avatar={avatar} wearing={wearing} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} go={open} />,
     carpet: (
       <RedCarpet
         profile={profile}
@@ -604,7 +607,7 @@ export default function App() {
         </div>
       </footer>
 
-      {dropShown && !win && (
+      {dropShown && !win && !voteCode && (
         <div className="dlg-backdrop" onClick={closeDrop}>
           <div className="win dlg" role="dialog" aria-modal="true" aria-label="New drop" onClick={(e) => e.stopPropagation()}>
             <header className="win-title"><Icon name="sparkle" size={18} /><span className="win-title-text">New drop!</span>
@@ -621,7 +624,7 @@ export default function App() {
         </div>
       )}
 
-      {dailyShown && (
+      {dailyShown && !voteCode && (
         <div className="dlg-backdrop" onClick={skipDaily}>
           <div className="win dlg" role="dialog" aria-modal="true" aria-label="Daily bonus" onClick={(e) => e.stopPropagation()}>
             <header className="win-title"><Icon name="coin" size={18} /><span className="win-title-text">Daily bonus!</span><div className="win-ctrls"><button className="win-ctrl close" onClick={skipDaily} aria-label="Close"><Icon name="close" size={14} /></button></div></header>
@@ -643,8 +646,9 @@ export default function App() {
         />
       )}
 
+      {isCloud && avatar.setup && voteCode && <VoteInvite code={voteCode} go={open} notify={notify} onDone={() => setVoteCode(null)} />}
       <UpdateBanner />
-      <WhatsNew setupDone={!!avatar.setup} />
+      <WhatsNew setupDone={!!avatar.setup && !voteCode} />
       {toast && <div className="toast" role="status"><Icon name="info" size={20} />{toast}</div>}
       {showBoot}
       </MeContext.Provider>

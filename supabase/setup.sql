@@ -634,6 +634,70 @@ begin
   end loop;
 end $$;
 
+-- ───────────── battle share links ─────────────
+-- Anyone who can see a live battle can make a link to it ("vote for me!") and post it anywhere.
+-- The link holds a random code, not the battle id. Opening it, a logged-in person learns only the
+-- theme, who shared it and whether it's still on. The pictures stay friends-only: someone who
+-- isn't friends with either player gets an "add them as a friend" button, nothing more.
+create table if not exists public.battle_shares (
+  token text primary key check (token ~ '^[0-9a-f]{20}$'),
+  battle_id uuid not null references public.battles (id) on delete cascade,
+  sharer uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (battle_id, sharer)
+);
+alter table public.battle_shares enable row level security;
+revoke all on public.battle_shares from anon, authenticated;
+
+create or replace function public.share_battle(bid uuid)
+returns text
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  b public.battles;
+  t text;
+begin
+  if me is null then raise exception 'Log in first'; end if;
+  select * into b from public.battles where id = bid;
+  if b.id is null or not public.can_see_battle(bid) then raise exception 'Battle not found'; end if;
+  if b.status <> 'live' or now() >= b.ends_at then raise exception 'Only a live battle can be shared'; end if;
+  select token into t from public.battle_shares where battle_id = bid and sharer = me;
+  if t is not null then return t; end if;
+  t := substr(replace(gen_random_uuid()::text, '-', ''), 1, 20);
+  insert into public.battle_shares (token, battle_id, sharer) values (t, bid, me);
+  return t;
+end $$;
+
+create or replace function public.battle_invite(tok text)
+returns table (battle_id uuid, theme text, state text, ends_at timestamptz, sharer_id uuid, sharer_name text,
+               can_see boolean, is_friend boolean, request_sent boolean, is_me boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select b.id, b.theme,
+         case when b.status <> 'live' then 'gone' when now() >= b.ends_at then 'ended' else 'live' end,
+         b.ends_at, s.sharer, p.username,
+         public.can_see_battle(b.id),
+         public.are_friends(auth.uid(), s.sharer),
+         exists (select 1 from public.friendships f where f.status = 'pending'
+                 and ((f.requester = auth.uid() and f.addressee = s.sharer) or (f.requester = s.sharer and f.addressee = auth.uid()))),
+         auth.uid() = s.sharer
+  from public.battle_shares s
+  join public.battles b on b.id = s.battle_id
+  join public.profiles p on p.id = s.sharer
+  where auth.uid() is not null and tok ~ '^[0-9a-f]{20}$' and s.token = tok
+    and not public.is_blocked(auth.uid(), s.sharer);
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['share_battle(uuid)', 'battle_invite(text)'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
 -- ───────────── coins, the Mall and rooms ─────────────
 -- A small economy. Coins live here, not in your profile, and only change through the functions
 -- below: they decide how much each activity pays, cap it per day, check what they can

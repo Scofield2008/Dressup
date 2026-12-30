@@ -3,6 +3,7 @@ import { PRIVACY_URL, TERMS_URL } from '../lib/legal.js';
 import Icon from '../components/Icon.jsx';
 import { Window } from '../components/Win.jsx';
 import { db } from '../lib/db.js';
+import { pendingVoteCode } from '../lib/battleShare.js';
 
 // Password rule: 8+ characters with at least one letter and one number.
 function passwordProblem(pw) {
@@ -30,6 +31,7 @@ const COOLDOWN = 60;
 
 export default function Login() {
   const [mode, setMode] = useState('signin'); // signin | signup | code | forgot | reset
+  const [voteWaiting] = useState(() => !!pendingVoteCode());
   const [form, setForm] = useState({ username: '', email: '', password: '', code: '' });
   const [show, setShow] = useState(false);
   const [agree, setAgree] = useState(false);
@@ -152,6 +154,9 @@ export default function Login() {
   return (
     <div className="login-wrap">
       <Window title={titles[mode]} icon={mode === 'code' || mode === 'reset' ? 'info' : 'me'} className="login-win">
+        {voteWaiting && (mode === 'signin' || mode === 'signup') && (
+          <div className="vote-banner" role="status"><Icon name="vs" size={22} /><span>A friend wants your vote in a <b>Fit Battle</b> ✦ {mode === 'signup' ? 'Make your account and we’ll take you there.' : 'Log in or sign up and we’ll take you there.'}</span></div>
+        )}
         <form onSubmit={submit} style={{ display: 'grid', gap: 10 }}>
           <div className="row" style={{ flexWrap: 'nowrap' }}>
             <Icon name={mode === 'code' || mode === 'reset' || mode === 'forgot' ? 'chat' : 'sparkle'} size={44} />

@@ -699,6 +699,13 @@ const cloud = {
       mySide: r.challenger === uid ? 'a' : r.opponent === uid ? 'b' : null,
     }));
   },
+  async shareBattle(id) { return check(await supabase.rpc('share_battle', { bid: id })); },
+  async battleInvite(token) {
+    const rows = check(await supabase.rpc('battle_invite', { tok: token }));
+    const r = rows?.[0];
+    if (!r) return null;
+    return { battleId: r.battle_id, theme: r.theme, state: r.state, endsAt: r.ends_at ? new Date(r.ends_at).getTime() : null, sharerId: r.sharer_id, sharer: r.sharer_name, canSee: r.can_see, isFriend: r.is_friend, requestSent: r.request_sent, isMe: r.is_me };
+  },
   async battleRecord() {
     const rows = check(await supabase.rpc('my_battle_record'));
     return rows?.[0] || { wins: 0, losses: 0, draws: 0 };

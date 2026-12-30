@@ -203,6 +203,48 @@ test('one vote per person, secret until the battle ends', async () => {
   assert.equal(peek.data.length, 0, 'a player cannot see who voted for whom');
 });
 
+test('share links: only for a live battle you can see, and they never leak the pictures', async () => {
+  const { victim, vfriend2, mallory, mule } = users;
+  // a stranger cannot make a link to a battle they can't see
+  assert.ok((await mallory.client.rpc('share_battle', { bid: battle.id })).error);
+  // nobody logged out can make or open links
+  const anon = createClient(URL, KEY, { auth: { persistSession: false } });
+  assert.ok((await anon.rpc('share_battle', { bid: battle.id })).error);
+  // the player makes a link; asking again gives the same code
+  const t1 = await victim.client.rpc('share_battle', { bid: battle.id });
+  assert.ifError(t1.error);
+  assert.match(t1.data, /^[0-9a-f]{20}$/);
+  assert.equal((await victim.client.rpc('share_battle', { bid: battle.id })).data, t1.data);
+  // a voting friend can share too, with their own code
+  const t2 = await vfriend2.client.rpc('share_battle', { bid: battle.id });
+  assert.ifError(t2.error);
+  assert.notEqual(t2.data, t1.data);
+  // the share list itself can't be read or written
+  assert.equal(((await victim.client.from('battle_shares').select('*')).data || []).length, 0);
+  assert.ok((await mallory.client.from('battle_shares').insert({ token: 'a'.repeat(20), battle_id: battle.id, sharer: mallory.id })).error);
+  // a stranger with the link learns the theme and who shared it, but can't see the battle or its pictures
+  const inv = await mallory.client.rpc('battle_invite', { tok: t1.data });
+  assert.ifError(inv.error);
+  assert.equal(inv.data.length, 1);
+  assert.equal(inv.data[0].sharer_name, victim.username);
+  assert.equal(inv.data[0].can_see, false);
+  assert.equal(inv.data[0].is_friend, false);
+  assert.equal(inv.data[0].state, 'live');
+  assert.ok(!('challenger_image' in inv.data[0]) && !('opponent_image' in inv.data[0]));
+  assert.equal(((await mallory.client.from('battles').select('id').eq('id', battle.id)).data || []).length, 0);
+  assert.ok((await mallory.client.rpc('vote_battle', { bid: battle.id, pick: 'a' })).error, 'a link is not a ticket to vote');
+  // logged out, made-up and malformed codes get nothing
+  assert.equal(((await anon.rpc('battle_invite', { tok: t1.data })).data || []).length, 0);
+  assert.equal((await mallory.client.rpc('battle_invite', { tok: '0'.repeat(20) })).data.length, 0);
+  assert.equal((await mallory.client.rpc('battle_invite', { tok: "x' or 1=1 --" })).data.length, 0);
+  // a friend of the player opening the link can see the battle
+  const f = await vfriend2.client.rpc('battle_invite', { tok: t1.data });
+  assert.equal(f.data[0].can_see, true);
+  // after a block, the link stops working for the blocked person
+  assert.ifError((await victim.client.rpc('block_user', { target: mule.id })).error);
+  assert.equal((await mule.client.rpc('battle_invite', { tok: t1.data })).data.length, 0);
+});
+
 test("a voter sees both entries, but still none of the other player's private photos", async () => {
   const { vfriend2, vfriend } = users;
   const ok = await vfriend2.client.storage.from('closet').createSignedUrl(battle.opponentImage, 60);

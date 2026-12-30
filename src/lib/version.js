@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.17.0',
+    title: "What's new in DressUp 1.17",
+    items: [
+      ['vs', 'Share your Fit Battles', 'Open a live battle and tap Share. You get a "Who wore it better?" picture of both looks plus a link for WhatsApp, IG or X.'],
+      ['friends', 'Friends vote straight from the link', 'Friends who tap it land right on the battle. Anyone else can add you as a friend first.'],
+      ['check', 'Still friends-only', 'The link never shows your looks to strangers, and nobody outside your friends can vote.'],
+    ],
+  },
+  {
     version: '1.16.1',
     title: "What's new in DressUp 1.16.1",
     items: [

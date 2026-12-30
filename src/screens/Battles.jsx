@@ -8,7 +8,8 @@ import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import { Group } from '../components/Win.jsx';
 import { db, isCloud } from '../lib/db.js';
-import { snapshot } from '../lib/native.js';
+import { copyText, shareFile, snapshot } from '../lib/native.js';
+import { battleCard, voteLink } from '../lib/battleShare.js';
 import { cheer, fanfare, shutter } from '../lib/sfx.js';
 
 export const BATTLE_THEMES = [
@@ -27,13 +28,23 @@ function left(ms) {
   return h ? `${h}h ${m}m left` : `${m}m left`;
 }
 
-export default function Battles({ me, profile, avatar, wearing, onSaveProfile, notify, setStatus, go }) {
+export default function Battles({ me, profile, avatar, wearing, onSaveProfile, notify, setStatus, go, focus }) {
   const [list, setList] = useState(null);
   const [record, setRecord] = useState(null);
   const [friends, setFriends] = useState([]);
   const [entryFor, setEntryFor] = useState(null); // { mode: 'start' } | { mode: 'answer', battle }
   const [now, setNow] = useState(Date.now());
   const [busyId, setBusyId] = useState(null);
+  const [sharing, setSharing] = useState(null);
+  // opened from a share link: bring that battle into view and make it glow for a moment
+  const [glow, setGlow] = useState(focus || null);
+  useEffect(() => {
+    if (!glow || !list) return undefined;
+    const el = document.querySelector(`[data-battle="${glow}"]`);
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const t = setTimeout(() => setGlow(null), 4000);
+    return () => clearTimeout(t);
+  }, [glow, list]);
 
   const load = useCallback(async () => {
     try {
@@ -161,7 +172,7 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
       {live.length > 0 && (
         <Group label={`Live now${toVote ? ` · ${toVote} to vote on` : ''}`}>
           {live.map((b) => (
-            <BattleCard key={b.id} b={b} now={now} busy={busyId === b.id} onVote={(side) => vote(b, side)} />
+            <BattleCard key={b.id} b={b} now={now} busy={busyId === b.id} glow={glow === b.id} onVote={(side) => vote(b, side)} onShare={() => setSharing(b)} />
           ))}
         </Group>
       )}
@@ -179,12 +190,13 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
 
       {results.length > 0 && (
         <Group label="Results">
-          {results.map((b) => <BattleCard key={b.id} b={b} now={now} done />)}
+          {results.map((b) => <BattleCard key={b.id} b={b} now={now} glow={glow === b.id} done />)}
         </Group>
       )}
 
       {list?.length === 0 && <Empty emote="flex" title="No battles yet">Start one. Who's got the best fit?</Empty>}
 
+      {sharing && <ShareDialog b={sharing} me={me} notify={notify} onClose={() => setSharing(null)} />}
       {entryFor && (
         <EntryDialog
           mode={entryFor.mode}
@@ -205,7 +217,7 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
 
 const winner = (b) => (b.votesA == null ? null : b.votesA > b.votesB ? 'a' : b.votesB > b.votesA ? 'b' : 'draw');
 
-function BattleCard({ b, now, busy, onVote, done }) {
+function BattleCard({ b, now, busy, onVote, onShare, done, glow }) {
   const w = done ? winner(b) : null;
   const total = (b.votesA || 0) + (b.votesB || 0);
   const pct = (n) => (total ? Math.round((n / total) * 100) : 50);
@@ -230,7 +242,7 @@ function BattleCard({ b, now, busy, onVote, done }) {
     );
   };
   return (
-    <div className="battle">
+    <div className={`battle ${glow ? 'glow' : ''}`} data-battle={b.id}>
       <div className="bt-head">
         <span className="battle-theme">{b.theme}</span>
         <span className="muted">
@@ -243,6 +255,11 @@ function BattleCard({ b, now, busy, onVote, done }) {
         {side('b')}
       </div>
       {!done && b.mySide && <p className="muted bt-note">Your battle. Votes are secret and revealed when it ends.</p>}
+      {!done && onShare && (
+        <button className="b sm wide bt-share" onClick={onShare}>
+          <Icon name="share" size={16} /> {b.mySide ? 'Get votes: share this battle' : 'Share this battle'}
+        </button>
+      )}
       {!done && !b.mySide && b.myVote && <p className="muted bt-note">You can change your vote until it ends.</p>}
     </div>
   );
@@ -311,6 +328,79 @@ function EntryDialog({ mode, battle, friends, me, avatar, wearing, go, notify, o
             <button className="b go grow" disabled={busy || (mode === 'start' && !friendId)} onClick={send}>
               <Icon name="vs" size={18} /> {busy ? 'Sending…' : mode === 'start' ? 'Send challenge' : 'Enter the battle'}
             </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Share a live battle outside the app: a picture of both looks plus a link.
+// Friends who open the link land on the battle and can vote; anyone else can only add the sharer as a friend.
+function ShareDialog({ b, me, notify, onClose }) {
+  const [link, setLink] = useState('');
+  const [card, setCard] = useState(null);
+  const [preview, setPreview] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let url = '';
+    let gone = false;
+    (async () => {
+      try {
+        const token = await db.shareBattle(b.id);
+        if (gone) return;
+        setLink(voteLink(token));
+        const blob = await battleCard(b);
+        if (gone) return;
+        url = URL.createObjectURL(blob);
+        setCard(blob); setPreview(url);
+      } catch (e) {
+        if (!gone) setErr(/share_battle|schema cache|does not exist/i.test(e.message || '') ? "Battle links aren't switched on yet. Try again a bit later." : e.message || 'Could not make the link');
+      }
+    })();
+    return () => { gone = true; if (url) URL.revokeObjectURL(url); };
+  }, [b.id]);
+
+  const mine = b.mySide;
+  const text = mine
+    ? `Vote for me in this DressUp Fit Battle: "${b.theme}" ✦ ${link}`
+    : `Who wore it better? "${b.theme}" on DressUp ✦ ${link}`;
+  async function share() {
+    setBusy(true);
+    try {
+      const r = await shareFile(card, `dressup-battle-${b.id.slice(0, 8)}.png`, 'DressUp Fit Battle', text);
+      if (r === 'downloaded') { await copyText(link); notify('Picture saved and link copied ✦ Paste it with the picture'); }
+      else if (r === 'shared') notify('Shared ✦');
+    } catch (e) {
+      if (!/cancel/i.test(e?.message || '')) notify(e.message);
+    }
+    setBusy(false);
+  }
+  async function copy() {
+    notify((await copyText(link)) ? 'Link copied ✦' : link);
+  }
+
+  return (
+    <div className="dlg-backdrop" onClick={onClose}>
+      <div className="dlg win share-battle-dlg" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Share battle">
+        <header className="win-title"><Icon name="share" size={18} /><span className="win-title-text">Share this battle</span></header>
+        <div className="win-body">
+          {err ? <p className="err">{err}</p> : (
+            <>
+              <div className="sb-preview">
+                {preview ? <img src={preview} alt={`Fit Battle card: ${b.theme}`} /> : <span className="muted">Making your card…</span>}
+              </div>
+              <p className="muted sb-note">
+                Friends of either of you can open the link and vote. Anyone else only sees who shared it and can add you as a friend. The pictures stay friends-only.
+              </p>
+              <div className="sb-link"><code>{link || '…'}</code></div>
+            </>
+          )}
+          <button className="b pink wide" disabled={!card || busy} onClick={share}><Icon name="share" size={18} /> Share picture + link</button>
+          <div className="row">
+            <button className="b grow" onClick={onClose}>Close</button>
+            <button className="b grow" disabled={!link} onClick={copy}><Icon name="globe" size={16} /> Copy link</button>
           </div>
         </div>
       </div>

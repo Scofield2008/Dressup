@@ -27,6 +27,7 @@ DressUp holds photos of people's real clothes and private chats, so the server e
 | Account deletion | Deletes your photos, then your login, which removes everything else you own. |
 | Friends Market | A purchase only goes through at the price and version of the design the buyer saw (no bait-and-switch), and a buyer can buy at most 2 designs a day from the same designer, so a second account can't get round the coin-gift limits. |
 | Mystery Box | Opened by the database: it picks the prize, records it as owned and allows one box per UTC day. Rares can't be bought and editing your own profile can't unlock them. |
+| Battle share links | A link holds a random code made by the database, never the battle id. Only someone who can already see a live battle can make one. Opening it while logged in reveals only the theme and who shared it; the pictures stay friends-only, and a link never lets a stranger vote. Logged-out visitors, made-up codes and blocked people get nothing. |
 
 The app only contains Supabase's publishable key, which is designed to be public. All protection comes from the rules in [`supabase/setup.sql`](supabase/setup.sql).
 
