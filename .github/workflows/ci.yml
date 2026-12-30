@@ -52,6 +52,8 @@ jobs:
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/setup.sql
       - name: Attack tests
         run: SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" npm run test:security
+      - name: Re-apply with data in the tables (like updating the live database)
+        run: psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/setup.sql
       - uses: actions/upload-artifact@v4
         with:
           name: web-dist

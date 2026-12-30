@@ -54,6 +54,7 @@ const Mall = screen(() => import('./screens/Mall.jsx'));
 const Room = screen(() => import('./screens/Room.jsx'));
 const Runway = screen(() => import('./screens/Runway.jsx'));
 const Jobs = screen(() => import('./screens/Jobs.jsx'));
+const Parties = screen(() => import('./screens/Parties.jsx'));
 const Rival = screen(() => import('./screens/Rival.jsx'));
 const Quiz = screen(() => import('./screens/Quiz.jsx'));
 
@@ -461,6 +462,7 @@ export default function App() {
     mystery: <MysteryBox profile={profile} onSaveProfile={saveProfile} onWear={actions.wear} notify={notify} />,
     rush: <StyleRush profile={profile} items={[...items, ...starterNow]} onSaveProfile={saveProfile} notify={notify} />,
     runway: <Runway avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,
+    party: <Parties me={me} avatar={avatar} wearing={wearing} notify={notify} setStatus={setStatus} go={open} />,
     jobs: <Jobs me={me} profile={profile} items={[...items, ...starterNow]} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} />,
     rival: <Rival avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,
     quiz: <Quiz avatar={avatar} wearing={wearing} pieces={[...items, ...starterNow]} profile={profile} onSaveProfile={saveProfile} onWear={wearPieces} notify={notify} />,

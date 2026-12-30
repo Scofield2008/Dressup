@@ -18,6 +18,16 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.12.0',
+    title: "What's new in DressUp 1.12",
+    items: [
+      ['party', 'Parties', 'Host a party for up to 12 friends: Owambe, Detty December, All-White, Y2K, Afrobeats, Pyjama, Anime Night and more, in 7 venues from an owambe hall to a Lagos rooftop.'],
+      ['dress', 'Arrive in your look', 'Get dressed, then arrive. Changed your mind? Do an outfit change, like a real owambe.'],
+      ['crown', 'Best dressed', 'Guests vote in secret. When the lights go out, the winner gets the crown.'],
+      ['coin', 'Party coins', '15 coins for going, +40 for best dressed, +20 for a host with 2 or more guests.'],
+    ],
+  },
+  {
     version: '1.11.0',
     title: "What's new in DressUp 1.11",
     items: [

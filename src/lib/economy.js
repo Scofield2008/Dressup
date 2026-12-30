@@ -7,7 +7,7 @@
 import { db } from './db.js';
 
 export const COIN = '¢';
-const WHY = { job: 'a styling job', runway: 'Runway Rhythm', rival: 'beating Roxy', quiz: 'Style DNA', walk: 'Red Carpet walk', rush: 'Style Rush', post: 'posting', battle: 'battle win', vote: 'voting', quest: 'quest', daily: 'daily bonus' };
+const WHY = { party: 'a party', job: 'a styling job', runway: 'Runway Rhythm', rival: 'beating Roxy', quiz: 'Style DNA', walk: 'Red Carpet walk', rush: 'Style Rush', post: 'posting', battle: 'battle win', vote: 'voting', quest: 'quest', daily: 'daily bonus' };
 
 /** Earn coins for an activity. Never throws: earning is a bonus, not part of the action. */
 export async function earn(src, ref = null, score = 0) {

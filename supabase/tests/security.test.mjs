@@ -424,3 +424,62 @@ test("coins can only be gifted to friends, within limits, and never taken", asyn
   await rpc(victim, 'gift_coins', { to_user: vfriend.id, amount: 5 });
   assert.ok((await rpc(victim, 'gift_coins', { to_user: vfriend.id, amount: 5 })).error, 'only 3 gifts a day');
 });
+
+test('parties: friends only, private to guests, honest votes, no early coins', async () => {
+  const { victim, vfriend, vfriend2, mallory } = users;
+  const png = new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))], { type: 'image/png' });
+  const look = async (u) => {
+    const path = `${u.id}/parties/${crypto.randomUUID()}.png`;
+    const r = await u.client.storage.from('closet').upload(path, png, { contentType: 'image/png' });
+    if (r.error) throw r.error;
+    return path;
+  };
+  assert.ok((await rpc(victim, 'host_party', { title: 'x', theme: 'owambe', venue: 'hall', hours: 2, guests: [mallory.id] })).error, 'strangers cannot be invited');
+  assert.ok((await rpc(victim, 'host_party', { title: 'x', theme: 'owambe', venue: 'hall', hours: 9999, guests: [vfriend.id] })).error, 'made-up lengths are refused');
+  assert.ok((await rpc(victim, 'host_party', { title: '', theme: 'owambe', venue: 'hall', hours: 2, guests: [vfriend.id] })).error, 'a party needs a name');
+  const { data: pid, error } = await rpc(victim, 'host_party', { title: 'Owambe at mine', theme: 'owambe', venue: 'hall', hours: 2, guests: [vfriend.id, vfriend2.id, vfriend.id] });
+  assert.equal(error, null);
+
+  // only the guests can see it
+  assert.equal((await mallory.client.from('parties').select('id').eq('id', pid)).data.length, 0, 'a stranger cannot see the party');
+  assert.equal((await mallory.client.from('party_guests').select('user_id').eq('party_id', pid)).data.length, 0, 'or who is invited');
+  assert.equal((await vfriend.client.from('parties').select('id').eq('id', pid)).data.length, 1, 'a guest can');
+  assert.equal((await vfriend.client.from('party_guests').select('user_id').eq('party_id', pid)).data.length, 3, 'host + 2 guests (duplicates dropped)');
+  await vfriend.client.from('parties').update({ ends_at: new Date(0).toISOString() }).eq('id', pid);
+  assert.ok(new Date((await vfriend.client.from('parties').select('ends_at').eq('id', pid).single()).data.ends_at) > new Date(), 'guests cannot end the party by editing it');
+  assert.ok((await vfriend.client.from('party_guests').insert({ party_id: pid, user_id: mallory.id })).error, 'guests cannot add people by hand');
+
+  // arriving needs your own picture
+  const stolen = await look(vfriend);
+  assert.ok((await rpc(mallory, 'arrive_party', { pid, img: await look(mallory) })).error, 'a stranger cannot arrive');
+  assert.ok((await rpc(vfriend2, 'arrive_party', { pid, img: stolen })).error, "someone else's picture is refused");
+  assert.ok((await rpc(vfriend2, 'arrive_party', { pid, img: `${victim.id}/secret.png` })).error, 'a private closet photo is refused');
+  assert.ok((await rpc(vfriend2, 'vote_party', { pid, who: vfriend.id })).error, 'cannot vote before arriving');
+  assert.equal((await rpc(vfriend, 'arrive_party', { pid, img: stolen })).error, null);
+  assert.equal((await rpc(vfriend2, 'arrive_party', { pid, img: await look(vfriend2) })).error, null);
+  assert.equal((await rpc(victim, 'arrive_party', { pid, img: await look(victim) })).error, null);
+  const seen = await mallory.client.storage.from('closet').download(stolen);
+  assert.ok(seen.error, "strangers cannot load a guest's picture");
+  assert.equal((await vfriend2.client.storage.from('closet').download(stolen)).error, null, 'other guests can');
+
+  // votes
+  assert.ok((await rpc(vfriend, 'vote_party', { pid, who: vfriend.id })).error, 'no voting for yourself');
+  assert.ok((await rpc(vfriend, 'vote_party', { pid, who: mallory.id })).error, 'only for guests who arrived');
+  assert.equal((await rpc(vfriend, 'vote_party', { pid, who: vfriend2.id })).error, null);
+  assert.equal((await rpc(victim, 'vote_party', { pid, who: vfriend2.id })).error, null);
+  assert.ok((await vfriend.client.from('party_votes').insert({ party_id: pid, voter: vfriend.id, pick: vfriend.id })).error, 'no voting by hand');
+  const { data: t } = await rpc(vfriend2, 'party_tallies', { ids: [pid] });
+  assert.ok(t.every((r) => r.votes === null), 'votes stay secret while the party is on');
+  assert.equal((await vfriend2.client.from('party_votes').select('*').eq('party_id', pid)).data.length, 0, "and you can't read other people's votes");
+
+  // coins: not before it ends, and not for a party ended early
+  assert.ok((await rpc(vfriend2, 'earn', { src: 'party', ref: pid })).error, 'no coins while the party is on');
+  assert.ok((await rpc(vfriend, 'end_party', { pid })).error, 'only the host can end it');
+  assert.equal((await rpc(victim, 'end_party', { pid })).error, null);
+  assert.ok((await rpc(vfriend2, 'earn', { src: 'party', ref: pid })).error, 'a party ended within the hour pays nothing');
+  assert.ok((await rpc(mallory, 'earn', { src: 'party', ref: pid })).error, 'strangers cannot claim party coins');
+  assert.ok((await rpc(vfriend, 'vote_party', { pid, who: victim.id })).error, 'voting closes when it ends');
+  const { data: t2 } = await rpc(vfriend2, 'party_tallies', { ids: [pid] });
+  assert.equal(t2.find((r) => r.user_id === vfriend2.id).votes, 2, 'totals appear once it ends');
+  assert.ok((await rpc(victim, 'arrive_party', { pid, img: await look(victim) })).error, 'no arriving after it ends');
+});

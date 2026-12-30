@@ -193,6 +193,15 @@ const local = {
   },
   async dropBattle() {},
   async voteBattle() {},
+  async listParties() {
+    return [];
+  },
+  async hostParty() {
+    throw new Error('Parties need friends: connect Supabase first.');
+  },
+  async arriveParty() {},
+  async voteParty() {},
+  async endParty() {},
   async listChallenge(key) {
     return (await local.listFeed()).filter((p) => p.challenge === key);
   },
@@ -426,7 +435,7 @@ const cloud = {
   // Deletes your photos, then your account + all rows (database cascades).
   async deleteAccount() {
     const uid = await myId();
-    for (const folder of [`${uid}/posts`, `${uid}/battles`, uid]) {
+    for (const folder of [`${uid}/posts`, `${uid}/battles`, `${uid}/parties`, uid]) {
       const { data } = await supabase.storage.from(BUCKET).list(folder, { limit: 1000 });
       const files = (data || []).filter((f) => f.id).map((f) => `${folder}/${f.name}`);
       for (let i = 0; i < files.length; i += 100) await supabase.storage.from(BUCKET).remove(files.slice(i, i + 100));
@@ -571,6 +580,7 @@ const cloud = {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, (p) => cb({ kind: 'feed', mine: p.new.user_id === uid }))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, () => cb({ kind: 'feed' }))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'battles' }, () => cb({ kind: 'battle' }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'parties' }, () => cb({ kind: 'party' }))
       .subscribe();
     return () => supabase.removeChannel(ch);
   },
@@ -683,6 +693,63 @@ const cloud = {
   async voteBattle(id, side) {
     check(await supabase.rpc('vote_battle', { bid: id, pick: side }));
   },
+  // ── parties (all rules are enforced by the database functions in setup.sql) ──
+  async listParties() {
+    const uid = await myId();
+    const since = new Date(Date.now() - 3 * 864e5).toISOString();
+    const rows = check(
+      await supabase
+        .from('parties')
+        .select('*, party_guests(user_id, image, arrived_at, p:profiles!party_guests_user_id_fkey(id, username, avatar))')
+        .gt('ends_at', since)
+        .order('ends_at', { ascending: false })
+        .limit(30)
+    );
+    const ids = rows.map((r) => r.id);
+    const tallies = ids.length ? check(await supabase.rpc('party_tallies', { ids })) : [];
+    await signPaths(rows.flatMap((r) => r.party_guests.map((g) => g.image)).filter(Boolean));
+    return rows.map((r) => {
+      const t = (tallies || []).filter((x) => x.party_id === r.id);
+      return {
+        id: r.id,
+        title: r.title,
+        theme: r.theme,
+        venue: r.venue,
+        hostId: r.host,
+        createdAt: new Date(r.created_at).getTime(),
+        endsAt: new Date(r.ends_at).getTime(),
+        myPick: t[0]?.my_pick || null,
+        guests: r.party_guests.map((g) => ({
+          ...fromProfileRow(g.p),
+          image: g.image,
+          url: g.image ? publicUrl(g.image) : '',
+          arrivedAt: g.arrived_at ? new Date(g.arrived_at).getTime() : null,
+          votes: t.find((x) => x.user_id === g.user_id)?.votes ?? null,
+          me: g.user_id === uid,
+        })),
+      };
+    });
+  },
+  async hostParty({ title, theme, venue, hours, guests }) {
+    return check(await supabase.rpc('host_party', { title, theme, venue, hours, guests }));
+  },
+  async arriveParty(id, blob) {
+    const uid = await myId();
+    const img = `${uid}/parties/${uuid()}.png`;
+    check(await supabase.storage.from(BUCKET).upload(img, blob, { contentType: 'image/png', upsert: false }));
+    const { data: old, error } = await supabase.rpc('arrive_party', { pid: id, img });
+    if (error) {
+      await supabase.storage.from(BUCKET).remove([img]);
+      throw new Error(error.message);
+    }
+    if (old) await supabase.storage.from(BUCKET).remove([old]);
+  },
+  async voteParty(id, who) {
+    check(await supabase.rpc('vote_party', { pid: id, who }));
+  },
+  async endParty(id) {
+    check(await supabase.rpc('end_party', { pid: id }));
+  },
   async listChallenge(key) {
     return cloud.listFeed({ challenge: key, limit: 100 });
   },
@@ -703,6 +770,7 @@ const cloud = {
       postId: r.post_id,
       suggestionId: r.suggestion_id,
       battleId: r.battle_id,
+      partyId: r.party_id,
       createdAt: new Date(r.created_at).getTime(),
       actor: fromProfileRow(r.actor),
     }));

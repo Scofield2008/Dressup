@@ -1119,3 +1119,23 @@ ICONS.jobs = [
   '.kkkkkkkkkkkkkk.',
   '................',
 ];
+
+// a party popper with confetti (Parties)
+ICONS.party = [
+  '..p.....y....b..',
+  '.......p...y....',
+  '...b.y.....p..r.',
+  '.y......b.......',
+  '......kkk...y...',
+  '..p..kyyyk......',
+  '....kyyrrk..b...',
+  '...kyyrrpk......',
+  '..kyrrppk...p...',
+  '..kyrppbk.......',
+  '.kyrppbbk...y...',
+  '.krppbbk........',
+  'kppbbbk.........',
+  'kpbbkk..........',
+  'kkkk............',
+  '................',
+];

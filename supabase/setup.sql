@@ -475,7 +475,7 @@ $$;
 alter table public.notifications add column if not exists battle_id uuid references public.battles (id) on delete cascade;
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
-  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live', 'gift'));
+  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live', 'gift', 'party'));
 
 create or replace function public.start_battle(opp uuid, theme text, img text)
 returns uuid
@@ -728,6 +728,7 @@ end $$;
 --   post      a post you just made            5 / Fit Check 15 / challenge entry 25   6 a day, each post once
 --   battle    a battle you won (or drew)      60 / 20   each battle once
 --   vote      voting in a friend's battle     3         5 a day, each battle once
+--   party     after a party you went to       15 (+40 best dressed, +20 host)  3 a day, each party once
 create or replace function public.earn(src text, ref text default null, score int default 0)
 returns jsonb
 language plpgsql security definer set search_path = ''
@@ -742,6 +743,7 @@ declare
   b public.battles;
   a int; bv int;
   bal int;
+  ph uuid; pc timestamptz; pe timestamptz;
 begin
   if me is null then raise exception 'Not signed in'; end if;
   insert into public.wallets (user_id) values (me) on conflict do nothing;
@@ -760,6 +762,22 @@ begin
     cap := 3; ref := null;
   elsif src = 'rival' then
     amt := 30; cap := 3; ref := null;
+  elsif src = 'party' then
+    -- after a party: 15 for being there, +40 for best dressed (most votes, ties share), +20 for a
+    -- host whose party had at least 2 other guests. Once per party, 3 parties a day, and only for
+    -- parties that stayed open for at least an hour.
+    if ref is null or ref !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then raise exception 'Party not found'; end if;
+    select pt.host, pt.created_at, pt.ends_at into ph, pc, pe from public.parties pt where pt.id = ref::uuid;
+    if ph is null or not exists (select 1 from public.party_guests g where g.party_id = ref::uuid and g.user_id = me and g.image is not null) then
+      raise exception 'You weren''t at that party';
+    end if;
+    if now() < pe then raise exception 'The party isn''t over yet'; end if;
+    if pe - pc < interval '1 hour' then raise exception 'That party was too short for coins'; end if;
+    amt := 15;
+    select coalesce(max(n), 0) into a from (select count(*) as n from public.party_votes v where v.party_id = ref::uuid group by v.pick) x;
+    if a > 0 and (select count(*) from public.party_votes v where v.party_id = ref::uuid and v.pick = me) = a then amt := amt + 40; end if;
+    if ph = me and (select count(*) from public.party_guests g where g.party_id = ref::uuid and g.image is not null and g.user_id <> me) >= 2 then amt := amt + 20; end if;
+    cap := 3;
   elsif src = 'job' then
     -- Jobs: the judges' total (out of 30) plus the wish bonus, capped at 30, five paid gigs a day
     amt := greatest(0, least(coalesce(score, 0), 30)); cap := 5; ref := null;
@@ -1072,6 +1090,189 @@ on conflict (id) do update set price = excluded.price, kind = excluded.kind;
 -- @shop-prices-end
 
 -- ───────────── live updates (Supabase Realtime) ─────────────
+-- ───────────── parties ─────────────
+-- A host invites up to 12 friends to a themed party that lasts 2, 6 or 24 hours. Guests arrive by
+-- posting a picture of their look, and everyone who arrived votes for best dressed (votes are secret
+-- until the party ends). Only the host and the people invited can see a party or its pictures.
+-- Every write goes through the functions below.
+create table if not exists public.parties (
+  id uuid primary key default gen_random_uuid(),
+  host uuid not null references public.profiles (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 40),
+  theme text not null check (theme ~ '^[a-z0-9-]{1,30}$'),
+  venue text not null check (venue ~ '^[a-z0-9-]{1,30}$'),
+  created_at timestamptz not null default now(),
+  ends_at timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists parties_host_idx on public.parties (host, created_at desc);
+
+create table if not exists public.party_guests (
+  party_id uuid not null references public.parties (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  image text,
+  arrived_at timestamptz,
+  primary key (party_id, user_id)
+);
+create index if not exists party_guests_user_idx on public.party_guests (user_id);
+
+create table if not exists public.party_votes (
+  party_id uuid not null references public.parties (id) on delete cascade,
+  voter uuid not null references public.profiles (id) on delete cascade,
+  pick uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (party_id, voter)
+);
+
+alter table public.parties enable row level security;
+alter table public.party_guests enable row level security;
+alter table public.party_votes enable row level security;
+revoke insert, update, delete on public.parties from anon, authenticated;
+revoke insert, update, delete on public.party_guests from anon, authenticated;
+revoke insert, update, delete on public.party_votes from anon, authenticated;
+
+create or replace function public.can_see_party(pid uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select auth.uid() is not null and exists (select 1 from public.party_guests g where g.party_id = pid and g.user_id = auth.uid());
+$$;
+
+drop policy if exists "parties visible to guests" on public.parties;
+create policy "parties visible to guests" on public.parties for select to authenticated using (public.can_see_party(id));
+drop policy if exists "party guests visible to guests" on public.party_guests;
+create policy "party guests visible to guests" on public.party_guests for select to authenticated using (public.can_see_party(party_id));
+drop policy if exists "party votes mine" on public.party_votes;
+create policy "party votes mine" on public.party_votes for select to authenticated using (voter = auth.uid());
+
+alter table public.notifications add column if not exists party_id uuid references public.parties (id) on delete cascade;
+-- (the 'party' notification kind is allowed in the notifications_kind_check above)
+
+create or replace function public.host_party(title text, theme text, venue text, hours int, guests uuid[])
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  pid uuid;
+  g uuid;
+  invited uuid[];
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  if char_length(coalesce(btrim(title), '')) not between 1 and 40 then raise exception 'Give your party a name (up to 40 letters)'; end if;
+  if coalesce(theme, '') !~ '^[a-z0-9-]{1,30}$' or coalesce(venue, '') !~ '^[a-z0-9-]{1,30}$' then raise exception 'Pick a theme and a venue'; end if;
+  if hours is null or hours not in (2, 6, 24) then raise exception 'A party lasts 2, 6 or 24 hours'; end if;
+  select array_agg(distinct x) into invited from unnest(coalesce(guests, '{}')) x where x is not null and x <> me;
+  if invited is null or cardinality(invited) < 1 then raise exception 'Invite at least one friend'; end if;
+  if cardinality(invited) > 12 then raise exception 'You can invite up to 12 friends'; end if;
+  foreach g in array invited loop
+    if not public.are_friends(me, g) then raise exception 'You can only invite your friends'; end if;
+  end loop;
+  if (select count(*) from public.parties where host = me and ends_at > now()) >= 2 then
+    raise exception 'You already have 2 parties going. Let one finish first.';
+  end if;
+  if (select count(*) from public.parties where host = me and created_at > now() - interval '24 hours') >= 3 then
+    raise exception 'You can host 3 parties a day. Rest those feet!';
+  end if;
+  insert into public.parties (host, title, theme, venue, ends_at)
+    values (me, btrim(title), theme, venue, now() + make_interval(hours => hours)) returning id into pid;
+  insert into public.party_guests (party_id, user_id) values (pid, me);
+  insert into public.party_guests (party_id, user_id) select pid, x from unnest(invited) x;
+  insert into public.notifications (user_id, actor_id, kind, party_id, body) select x, me, 'party', pid, btrim(title) from unnest(invited) x;
+  return pid;
+end $$;
+
+-- A guest's look must be a picture they uploaded into their own parties folder.
+create or replace function public.own_party_image(img text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select auth.uid() is not null
+     and img ~ ('^' || auth.uid()::text || '/parties/[0-9a-f-]{36}\.(png|jpg)$')
+     and exists (select 1 from storage.objects o where o.bucket_id = 'closet' and o.name = img);
+$$;
+
+-- Arrive, or change outfit (it's a party). Returns the picture it replaced, for the app to delete.
+create or replace function public.arrive_party(pid uuid, img text)
+returns text
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  old text;
+  ends timestamptz;
+begin
+  select p.ends_at into ends from public.parties p where p.id = pid;
+  if ends is null or not exists (select 1 from public.party_guests where party_id = pid and user_id = me) then raise exception 'Party not found'; end if;
+  if now() >= ends then raise exception 'This party is over'; end if;
+  if not public.own_party_image(img) then raise exception 'That picture is not yours'; end if;
+  select image into old from public.party_guests where party_id = pid and user_id = me for update;
+  update public.party_guests set image = img, arrived_at = coalesce(arrived_at, now()) where party_id = pid and user_id = me;
+  update public.parties set updated_at = now() where id = pid; -- wakes up everyone looking at the party
+  return old;
+end $$;
+
+-- Vote, or change your vote, for best dressed. You must have arrived, and can't vote for yourself.
+create or replace function public.vote_party(pid uuid, who uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  ends timestamptz;
+begin
+  select p.ends_at into ends from public.parties p where p.id = pid;
+  if ends is null or not public.can_see_party(pid) then raise exception 'Party not found'; end if;
+  if now() >= ends then raise exception 'Voting has closed'; end if;
+  if who = me then raise exception 'You cannot vote for yourself'; end if;
+  if not exists (select 1 from public.party_guests where party_id = pid and user_id = me and image is not null) then raise exception 'Arrive at the party before you vote'; end if;
+  if not exists (select 1 from public.party_guests where party_id = pid and user_id = who and image is not null) then raise exception 'They are not at the party'; end if;
+  insert into public.party_votes (party_id, voter, pick) values (pid, me, who)
+    on conflict (party_id, voter) do update set pick = excluded.pick, created_at = now();
+end $$;
+
+-- The host can turn the lights off early. (A party shorter than an hour pays no coins.)
+create or replace function public.end_party(pid uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.parties set ends_at = least(ends_at, now()), updated_at = now() where id = pid and host = auth.uid();
+  if not found then raise exception 'Only the host can end the party'; end if;
+end $$;
+
+-- Your own vote, and everyone's votes once the party is over (null until then).
+create or replace function public.party_tallies(ids uuid[])
+returns table (party_id uuid, user_id uuid, votes int, my_pick uuid)
+language sql stable security definer set search_path = ''
+as $$
+  select g.party_id, g.user_id,
+         case when now() >= p.ends_at then (select count(*)::int from public.party_votes v where v.party_id = g.party_id and v.pick = g.user_id) end,
+         (select v.pick from public.party_votes v where v.party_id = g.party_id and v.voter = auth.uid())
+  from public.party_guests g join public.parties p on p.id = g.party_id
+  where g.party_id = any (ids[1:50]) and public.can_see_party(g.party_id);
+$$;
+
+create or replace function public.party_image_visible(img text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.party_guests g where g.image = img and public.can_see_party(g.party_id));
+$$;
+drop policy if exists "party pictures visible" on storage.objects;
+create policy "party pictures visible" on storage.objects for select to authenticated
+  using (bucket_id = 'closet' and (storage.foldername(name))[2] = 'parties' and public.party_image_visible(name));
+
+do $$
+declare f text;
+begin
+  foreach f in array array['can_see_party(uuid)', 'host_party(text, text, text, int, uuid[])', 'own_party_image(text)', 'arrive_party(uuid, text)',
+                           'vote_party(uuid, uuid)', 'end_party(uuid)', 'party_tallies(uuid[])', 'party_image_visible(text)'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
 -- Inserts and updates reach each listener only if their own access rules let them read the row.
 -- Deletes are sent to every listener with just the row's key, so only tables keyed by a random id
 -- are published. Reactions (keyed by post + person + emoji) are left out on purpose: publishing
@@ -1080,7 +1281,7 @@ do $$
 declare t text;
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-    foreach t in array array['notifications', 'posts', 'comments', 'battles'] loop
+    foreach t in array array['notifications', 'posts', 'comments', 'battles', 'parties'] loop
       if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
         execute format('alter publication supabase_realtime add table public.%I', t);
       end if;
