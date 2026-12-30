@@ -12,7 +12,7 @@ export const EMOTES = {
   wave: { label: 'Wave', mood: 'wink', action: 'wave' },
   jump: { label: 'Jump', mood: 'happy', action: 'jump' },
   spin: { label: 'Spin', mood: 'wow', action: 'spin' },
-  dance: { label: 'Dance', mood: 'happy', action: 'dance', bubble: 'notes' },
+  dance: { label: 'Dance', mood: 'happy', action: 'dance', bubble: 'notes', group: 'dance' },
   groove: { label: 'Groove', mood: 'happy', action: 'groove', bubble: 'notes' },
   cheer: { label: 'Cheer', mood: 'laugh', action: 'cheer', bubble: 'sparkle' },
   heart: { label: 'Heart', mood: 'love', action: 'heart', bubble: 'heart' },
@@ -32,6 +32,11 @@ export const EMOTES = {
   salute: { label: 'Salute', mood: 'idle', action: 'salute', group: 'swag' },
   fingerguns: { label: 'Finger guns', mood: 'wink', action: 'fingerguns', bubble: 'sparkle', group: 'swag' },
   legwork: { label: 'Legwork', mood: 'cool', action: 'legwork', bubble: 'notes', group: 'swag' },
+  zanku: { label: 'Zanku', mood: 'laugh', action: 'zanku', bubble: 'notes', group: 'dance' },
+  shaku: { label: 'Shaku Shaku', mood: 'cool', action: 'shaku', bubble: 'notes', group: 'dance' },
+  disco: { label: 'Disco', mood: 'wink', action: 'disco', bubble: 'sparkle', group: 'dance' },
+  robot: { label: 'Robot', mood: 'idle', action: 'robot', bubble: 'notes', group: 'dance' },
+  twirl: { label: 'Twirl', mood: 'happy', action: 'twirl', bubble: 'sparkle', group: 'dance' },
   // dramatic, over-the-top stances with a rumbling ゴゴゴ (our own poses).
   // al/ar: arm angles, b: body tilt, h: head tilt, ll/lr: legs, y: rise
   strike: { label: 'Strike a Pose', mood: 'cool', action: 'drama', group: 'drama', pose: { al: 150, ar: -28, b: 7, h: -12, ll: 14, lr: 0 } },

@@ -15,6 +15,7 @@ function text(n) {
     case 'friend_accept': return <>{who} accepted your friend request ✦</>;
     case 'gift': { const [amt, ...note] = String(n.body || '').split(' · '); return <>{who} sent you <b>{amt} coins</b>{note.length ? <>: “{note.join(' · ')}”</> : ''} 🪙</>; }
     case 'battle': return <>{who} challenged you to a fit battle: “{n.body}”</>;
+    case 'listing': { const [pr, ...nm] = String(n.body || '').split(' · '); return <>{who} put “{nm.join(' · ')}” in the Friends Market for {pr} coins 🛍️</>; }
     case 'sale': { const [amt, ...nm] = String(n.body || '').split(' · '); return <>{who} bought your design “{nm.join(' · ')}” (+{amt} coins) 🛍️</>; }
     case 'party': return <>{who} invited you to a party: “{n.body}” 🎉</>;
     case 'battle_live': return <>{who} accepted your fit battle “{n.body}”. Voting is open!</>;
@@ -68,6 +69,7 @@ export default function Inbox({ me, allItems, go, onWear, onSaveFit, onRead, not
       {n.kind === 'styled' && <button className="b sm pink" onClick={() => setOpen(n)}>View</button>}
       {(n.kind === 'battle' || n.kind === 'battle_live') && <button className="b sm pink" onClick={() => go('battle')}>Open</button>}
       {n.kind === 'sale' && <button className="b sm pink" onClick={() => go('studio')}>Open</button>}
+      {n.kind === 'listing' && <button className="b sm pink" onClick={() => go('mall', { shop: 'friends' })}>See it</button>}
       {n.kind === 'party' && <button className="b sm pink" onClick={() => go('party')}>Open</button>}
       {n.kind === 'friend_request' && <button className="b sm go" onClick={() => go('friends')}>Open</button>}
       {(n.kind === 'reaction' || n.kind === 'comment') && <button className="b sm" onClick={() => go('feed')}>See</button>}

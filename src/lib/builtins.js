@@ -295,6 +295,10 @@ function draw(spec) {
   if (graphic === 'epaulets') body += `<rect x="58" y="14" width="26" height="10" rx="2" fill="#1b1b1f"/><rect x="116" y="14" width="26" height="10" rx="2" fill="#1b1b1f"/>` + line('M62 19 L80 19 M120 19 L138 19', '#e9c46a', 2.5) + `<rect x="58" y="44" width="22" height="6" fill="#e9c46a"/>`;
   if (shape === 'belt') body += spec.buckle === 'butterfly'
     ? `<g transform="translate(115 41) scale(1.9)" fill="${c2}" stroke="${INK}" stroke-width="1.3"><path d="M0 0 C-3 -8 -10 -7 -9 -1 C-9 3 -4 5 0 0 Z M0 0 C3 -8 10 -7 9 -1 C9 3 4 5 0 0 Z"/></g>`
+    : spec.buckle === 'oval'
+      ? `<ellipse cx="115" cy="41" rx="24" ry="19" fill="${c2}" stroke="${INK}" stroke-width="2.5"/><ellipse cx="115" cy="41" rx="15" ry="11" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M106 41 h18 M115 34 v14" stroke="${INK}" stroke-width="1.4"/>`
+    : spec.buckle === 'gem'
+      ? `<rect x="96" y="22" width="38" height="38" rx="8" fill="${c2}" stroke="${INK}" stroke-width="2.5"/>` + [[108, 33], [122, 33], [108, 49], [122, 49], [115, 41]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 4 ? 5 : 3.4}" fill="${spec.c3 || '#aeefff'}" stroke="${INK}" stroke-width="1.2"/>`).join('')
     : spec.buckle === 'star'
       ? `<path d="M115 20 L121 34 L136 35 L125 45 L129 60 L115 52 L101 60 L105 45 L94 35 L109 34 Z" fill="${c2}" stroke="${INK}" stroke-width="2.5"/>`
       : `<rect x="98" y="20" width="34" height="42" rx="6" fill="none" stroke="${c2}" stroke-width="7"/><rect x="98" y="20" width="34" height="42" rx="6" fill="none" stroke="${INK}" stroke-width="1.5"/>` + (spec.buckle === 'studs' ? [24, 46, 68, 162, 184, 206].map((x) => `<circle cx="${x}" cy="41" r="5" fill="${c2}" stroke="${INK}" stroke-width="1.5"/>`).join('') : '');
@@ -909,6 +913,59 @@ const CATALOG = [
   ['obliq-leather-wide', 'bottoms', 'wide', '#4a2c1a', { shop: 'obliq', price: 540 }, ['luxe', 'street'], 'brown leather trousers'],
   ['draft-plaid-henley', 'tops', 'henley', '#5a2a3a', { pattern: 'plaid', c2: '#1b1b1f', shop: 'draft', price: 260 }, ['grunge'], 'plaid henley'],
   ['lumiere-butter-blazer', 'outerwear', 'blazer', '#f6e7a1', { shop: 'lumiere', price: 640 }, ['luxe', 'office siren'], 'butter yellow blazer'],
+  // ─── 1.15 trend drop: sorbet polos, sheer shirts, floor-length skirts, ties & statement belts ───
+  // free in everyone's closet
+  ['sky-polo', 'tops', 'polo', '#9fd3ff', {}, ['preppy', 'soft'], 'sky blue polo'],
+  ['lilac-polo', 'tops', 'polo', '#c9b6ff', {}, ['soft', 'casual'], 'lilac polo'],
+  ['tipped-polo', 'tops', 'polo', '#1b1b1f', { graphic: 'sleeves', c2: '#fbfbf8' }, ['preppy', 'old money'], 'tipped black polo'],
+  ['gingham-polo', 'tops', 'polo', '#ff8fbf', { pattern: 'gingham', c2: '#ffffff' }, ['coquette', 'preppy'], 'pink gingham polo'],
+  ['crochet-polo', 'tops', 'polo', '#f5f0e6', { pattern: 'cable', c2: '#e9dcc4' }, ['boho', 'old money'], 'crochet knit polo'],
+  ['sheer-white-shirt', 'tops', 'shirt', '#e8eef6', {}, ['going out', 'soft'], 'sheer white shirt'],
+  ['sunny-smiley-tee', 'tops', 'tee', '#ffad4a', { graphic: 'smiley', c2: '#f2c94c' }, ['casual', 'y2k'], 'sun orange smiley tee'],
+  ['aqua-tank', 'tops', 'tank', '#2ab3c9', {}, ['sporty', 'casual'], 'aqua tank'],
+  ['black-maxi-skirt', 'bottoms', 'maxi', '#1b1b1f', {}, ['formal', 'grunge'], 'floor-length black skirt'],
+  ['plaid-maxi-skirt', 'bottoms', 'maxi', '#8b1e2d', { pattern: 'plaid', c2: '#1b1b1f' }, ['grunge', 'cozy'], 'plaid maxi skirt'],
+  ['straight-dark-jeans', 'bottoms', 'jeans', '#24305e', { pattern: 'denim' }, ['casual', 'career'], 'straight dark jeans'],
+  ['boxer-shorts', 'bottoms', 'shorts', '#fbfbf8', { pattern: 'stripes', c2: '#7fb8ff' }, ['casual', 'street'], 'striped boxer shorts'],
+  ['western-belt', 'belts', 'belt', '#6b4226', { buckle: 'oval', c2: '#c9ced8' }, ['boho', 'vintage'], 'western oval-buckle belt'],
+  ['wide-gold-belt', 'belts', 'belt', '#1b1b1f', { c2: '#e9c46a' }, ['formal', 'luxe'], 'wide gold-buckle belt'],
+  ['tan-belt', 'belts', 'belt', '#a8744a', { c2: '#e9c46a' }, ['casual', 'old money'], 'everyday tan belt'],
+  ['woven-belt', 'belts', 'belt', '#d9cbb2', { pattern: 'cable', c2: '#a8744a' }, ['boho', 'casual'], 'woven raffia belt'],
+  ['gold-chain-belt', 'belts', 'chainbelt', '#e9c46a', {}, ['going out', 'luxe'], 'gold chain belt'],
+  ['burgundy-tie', 'accessories', 'tie', '#8b1e2d', {}, ['career', 'preppy'], 'burgundy tie'],
+  ['crochet-beanie', 'accessories', 'beanie', '#f6e7a1', { pattern: 'cable' }, ['cozy', 'boho'], 'crochet beanie'],
+  ['tan-penny-loafers', 'shoes', 'loafers', '#c08a5a', {}, ['old money', 'career'], 'tan penny loafers'],
+  // in the Mall
+  ['lumiere-snake-maxi', 'bottoms', 'maxi', '#d9cbb2', { pattern: 'snake', c2: '#6b4226', shop: 'lumiere', price: 420 }, ['luxe', 'going out'], 'snake print maxi skirt'],
+  ['lumiere-gem-belt', 'belts', 'belt', '#1b1b1f', { buckle: 'gem', c2: '#e9c46a', c3: '#fffaf0', shop: 'lumiere', price: 360 }, ['luxe', 'formal'], 'pearl-set buckle belt'],
+  ['lumiere-tailored-coat', 'outerwear', 'coat', '#d9cbb2', { shop: 'lumiere', price: 780 }, ['old money', 'career'], 'sharp-shoulder tailored coat'],
+  ['oyin-adire-polo', 'tops', 'polo', '#1d3f8f', { pattern: 'adire', c2: '#aeefff', shop: 'oyin', price: 300 }, ['afro drip', 'naija'], 'adire polo'],
+  ['oyin-kente-belt', 'belts', 'belt', '#f2c94c', { pattern: 'kente', c2: '#1f8a4c', shop: 'oyin', price: 260 }, ['afro drip', 'naija'], 'kente sash belt'],
+  ['oyin-asooke-maxi', 'bottoms', 'maxi', '#7a1f3d', { pattern: 'asooke', c2: '#e9c46a', shop: 'oyin', price: 440 }, ['afro drip', 'formal'], 'aso-oke maxi skirt'],
+  ['oyin-lace-shirt', 'tops', 'shirt', '#fbf6ea', { pattern: 'lace', c2: '#e9dcc4', shop: 'oyin', price: 340 }, ['naija', 'formal'], 'lace shirt'],
+  ['kiki-holo-belt', 'belts', 'belt', '#c9b6ff', { pattern: 'holo', buckle: 'star', c2: '#ffffff', shop: 'kiki', price: 240 }, ['y2k', 'going out'], 'holo star belt'],
+  ['kiki-pixel-polo', 'tops', 'polo', '#ff8fbf', { pattern: 'pixel', c2: '#7fb8ff', shop: 'kiki', price: 220 }, ['y2k', 'tech'], 'pixel polo'],
+  ['kiki-candy-chain', 'belts', 'chainbelt', '#ff8fbf', { shop: 'kiki', price: 200 }, ['y2k', 'soft'], 'candy chain belt'],
+  ['velour-western-belt', 'belts', 'belt', '#a5713f', { buckle: 'oval', c2: '#e9c46a', shop: 'velour', price: 300 }, ['boho', 'vintage'], 'gold western suede belt'],
+  ['velour-paisley-silk', 'tops', 'shirt', '#7a1f3d', { pattern: 'paisley', c2: '#e9c46a', shop: 'velour', price: 360 }, ['boho', 'going out'], 'paisley silk shirt'],
+  ['velour-velvet-coat', 'outerwear', 'coat', '#5a1a3a', { pattern: 'velour', shop: 'velour', price: 680 }, ['luxe', 'going out'], 'plum velvet coat'],
+  ['draft-studded-belt', 'belts', 'belt', '#1b1b1f', { buckle: 'studs', c2: '#e9c46a', shop: 'draft', price: 220 }, ['grunge', 'emo'], 'gold studded wide belt'],
+  ['draft-tartan-maxi', 'bottoms', 'maxi', '#24305e', { pattern: 'plaid', c2: '#2f5a3a', shop: 'draft', price: 300 }, ['grunge', 'preppy'], 'tartan maxi skirt'],
+  ['draft-skull-polo', 'tops', 'polo', '#1b1b1f', { graphic: 'skull', c2: '#fbfbf8', shop: 'draft', price: 240 }, ['grunge', 'street'], 'skull polo'],
+  ['obliq-stone-belt', 'belts', 'belt', '#4a2c1a', { buckle: 'gem', c2: '#c9ced8', c3: '#9be36a', shop: 'obliq', price: 340 }, ['luxe', 'street'], 'stone-set leather belt'],
+  ['obliq-sheer-shirt', 'tops', 'shirt', '#2a2a33', { shop: 'obliq', price: 380 }, ['going out', 'luxe'], 'sheer black shirt'],
+  ['obliq-croc-trousers', 'bottoms', 'wide', '#2f3a2a', { pattern: 'croc', c2: '#4f6b3a', shop: 'obliq', price: 520 }, ['luxe', 'street'], 'croc-effect trousers'],
+  ['obliq-utility-jacket', 'outerwear', 'jacket', '#5b6b4a', { graphic: 'pocket', shop: 'obliq', price: 560 }, ['gorpcore', 'street'], 'utility jacket'],
+  ['fiorelli-tipped-polo', 'tops', 'polo', '#24305e', { graphic: 'sleeves', c2: '#efe4cc', shop: 'fiorelli', price: 340 }, ['old money', 'preppy'], 'navy tipped polo'],
+  ['fiorelli-sorbet-polo', 'tops', 'polo', '#ffc8a8', { shop: 'fiorelli', price: 300 }, ['old money', 'soft'], 'peach sorbet polo'],
+  ['fiorelli-croc-belt', 'belts', 'belt', '#6b4226', { pattern: 'croc', c2: '#e9c46a', shop: 'fiorelli', price: 380 }, ['old money', 'luxe'], 'croc leather belt'],
+  ['fiorelli-silk-tie', 'accessories', 'tie', '#24305e', { pattern: 'polka', c2: '#efe4cc', shop: 'fiorelli', price: 260 }, ['old money', 'career'], 'polka silk tie'],
+  ['riff-aqua-polo', 'tops', 'polo', '#2ab3c9', { graphic: 'chestnum', c2: '#fbfbf8', number: '27', shop: 'riff', price: 240 }, ['sporty', 'street'], 'aqua sport polo'],
+  ['riff-track-shorts', 'bottoms', 'shorts', '#1d3f8f', { pattern: 'stripes', c2: '#fbfbf8', shop: 'riff', price: 200 }, ['sporty', 'casual'], 'striped track shorts'],
+  ['riff-utility-belt', 'belts', 'belt', '#1b1b1f', { c2: '#9aa6c4', shop: 'riff', price: 180 }, ['gorpcore', 'sporty'], 'utility belt'],
+  ['frames-snake-cateye', 'accessories', 'cateye', '#6b4226', { c3: 'rgba(107,66,38,.45)', shop: 'frames', price: 300 }, ['luxe', 'vintage'], 'snake cat-eye shades'],
+  ['frames-gold-oval', 'accessories', 'ovalframes', '#e9c46a', { c3: 'rgba(242,201,76,.4)', shop: 'frames', price: 260 }, ['luxe', 'going out'], 'gold-tint ovals'],
+  ['frames-sorbet-shield', 'accessories', 'shield', '#ffad4a', { c3: '#ff8fbf', shop: 'frames', price: 340 }, ['y2k', 'sporty'], 'sorbet shield shades'],
   // ─── more seasons ───
   ['harmattan-shawl', 'accessories', 'scarf', '#c46a2b', { pattern: 'cable', season: 'harmattan' }, ['cozy', 'afro drip'], 'harmattan shawl'],
   ['dust-knit-cardi', 'tops', 'cardigan', '#d9b98a', { pattern: 'cable', season: 'harmattan' }, ['cozy', 'soft'], 'sand knit cardigan'],

@@ -67,11 +67,11 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
   // Coins for finished battles you won or drew: the database checks the result and pays each once.
   useEffect(() => {
     let paid = [];
-    try { paid = JSON.parse(localStorage.getItem('dresup.battleCoins')) || []; } catch { /* ignore */ }
+    try { paid = JSON.parse(localStorage.getItem(`dresup.battleCoins:${me.id}`)) || []; } catch { /* ignore */ }
     const due = results.filter((b) => b.mySide && b.votesA != null && winner(b) !== (b.mySide === 'a' ? 'b' : 'a') && !paid.includes(b.id));
     if (!due.length) return;
     Promise.all(due.map((b) => earn('battle', b.id))).finally(() => {
-      try { localStorage.setItem('dresup.battleCoins', JSON.stringify([...paid, ...due.map((b) => b.id)].slice(-200))); } catch { /* ignore */ }
+      try { localStorage.setItem(`dresup.battleCoins:${me.id}`, JSON.stringify([...paid, ...due.map((b) => b.id)].slice(-200))); } catch { /* ignore */ }
     });
   }, [results.map((b) => b.id).join()]);
 

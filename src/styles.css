@@ -365,7 +365,13 @@ input[type=color].sw::-webkit-color-swatch { border: 0; opacity: 0; }
 .chibi .c-root { transform-origin: 100px 292px; }
 .chibi [data-action=jump] { animation: jump .75s cubic-bezier(.3, .7, .4, 1); }
 .chibi [data-action=spin] { animation: spin .8s ease-in-out; }
-.chibi [data-action=dance] { animation: dance 1.4s ease-in-out; }
+/* dance: hips bounce and twist, arms pump in turn, feet step, head bops */
+.chibi [data-action=dance] { animation: danceBody 2.8s ease-in-out; }
+.chibi [data-action=dance] .c-arm-l { animation: danceArmL 2.8s ease-in-out; }
+.chibi [data-action=dance] .c-arm-r { animation: danceArmR 2.8s ease-in-out; }
+.chibi [data-action=dance] .c-leg-l { animation: stepL .7s ease-in-out 4; }
+.chibi [data-action=dance] .c-leg-r { animation: stepR .7s ease-in-out 4; }
+.chibi [data-action=dance] .c-head { animation: headBop .35s ease-in-out 8; }
 .chibi [data-action=wave] .c-arm-r { animation: wave 1.3s ease-in-out; }
 .chibi [data-action=wave] { animation: tiny 1.3s ease-in-out; }
 @keyframes jump {
@@ -373,7 +379,64 @@ input[type=color].sw::-webkit-color-swatch { border: 0; opacity: 0; }
   55% { transform: translateY(-50px) scale(1, 1); } 78% { transform: translateY(0) scale(1.1, .9); } 100% { transform: scale(1, 1); }
 }
 @keyframes spin { 0% { transform: scaleX(1); } 25% { transform: scaleX(0) translateY(-6px); } 50% { transform: scaleX(-1) translateY(-10px); } 75% { transform: scaleX(0) translateY(-6px); } 100% { transform: scaleX(1); } }
-@keyframes dance { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-9deg) translateY(-6px); } 30% { transform: rotate(9deg); } 45% { transform: rotate(-9deg) translateY(-6px); } 60% { transform: rotate(9deg); } 75% { transform: rotate(-5deg) translateY(-4px); } }
+@keyframes danceBody { 0%, 100% { transform: none; } 6.25%, 31.25%, 56.25%, 81.25% { transform: translate(-5px, -7px) rotate(-7deg); } 12.5%, 37.5%, 62.5%, 87.5% { transform: translate(0, 0) rotate(0); } 18.75%, 43.75%, 68.75%, 93.75% { transform: translate(5px, -7px) rotate(7deg); } 25%, 50%, 75% { transform: translate(0, 0); } }
+@keyframes danceArmL { 0%, 100% { transform: rotate(0); } 12.5% { transform: rotate(150deg); } 25% { transform: rotate(40deg); } 37.5% { transform: rotate(150deg); } 50% { transform: rotate(20deg); } 62.5% { transform: rotate(-35deg); } 75% { transform: rotate(120deg); } 87.5% { transform: rotate(160deg); } }
+@keyframes danceArmR { 0%, 100% { transform: rotate(0); } 12.5% { transform: rotate(-40deg); } 25% { transform: rotate(-150deg); } 37.5% { transform: rotate(-40deg); } 50% { transform: rotate(-150deg); } 62.5% { transform: rotate(35deg); } 75% { transform: rotate(-120deg); } 87.5% { transform: rotate(-160deg); } }
+@keyframes stepL { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(14deg) translateY(-3px); } 50% { transform: rotate(0); } }
+@keyframes stepR { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(0); } 75% { transform: rotate(-14deg) translateY(-3px); } }
+@keyframes headBop { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(6deg) translateY(2px); } }
+
+/* zanku: big alternating leg kicks with little hops, arms swinging wide */
+.chibi [data-action=zanku] { animation: zankuBody 2.8s ease-in-out; }
+.chibi [data-action=zanku] .c-leg-l { animation: zankuL 1.4s ease-in-out 2; }
+.chibi [data-action=zanku] .c-leg-r { animation: zankuR 1.4s ease-in-out 2; }
+.chibi [data-action=zanku] .c-arm-l { animation: zankuArmL .7s ease-in-out 4; }
+.chibi [data-action=zanku] .c-arm-r { animation: zankuArmR .7s ease-in-out 4; }
+.chibi [data-action=zanku] .c-head { animation: headBop .35s ease-in-out 8; }
+@keyframes zankuBody { 0%, 100% { transform: none; } 12.5%, 37.5%, 62.5%, 87.5% { transform: translateY(-9px) rotate(-4deg); } 25%, 50%, 75% { transform: translateY(1px) rotate(4deg); } }
+@keyframes zankuL { 0%, 50%, 100% { transform: rotate(0); } 20% { transform: rotate(42deg) translateY(-6px); } 30% { transform: rotate(30deg); } }
+@keyframes zankuR { 0%, 50%, 100% { transform: rotate(0); } 70% { transform: rotate(-42deg) translateY(-6px); } 80% { transform: rotate(-30deg); } }
+@keyframes zankuArmL { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(75deg); } }
+@keyframes zankuArmR { 0%, 100% { transform: rotate(-75deg); } 50% { transform: rotate(-10deg); } }
+
+/* shaku shaku: low bounce, arms crossing in front, shoulders popping */
+.chibi [data-action=shaku] { animation: shakuBody 2.8s ease-in-out; }
+.chibi [data-action=shaku] .c-arm-l { animation: shakuArmL .7s ease-in-out 4; }
+.chibi [data-action=shaku] .c-arm-r { animation: shakuArmR .7s ease-in-out 4; }
+.chibi [data-action=shaku] .c-leg-l { animation: stepL .7s ease-in-out 4; }
+.chibi [data-action=shaku] .c-leg-r { animation: stepR .7s ease-in-out 4; }
+.chibi [data-action=shaku] .c-head { animation: shakuHead .7s ease-in-out 4; }
+@keyframes shakuBody { 0%, 100% { transform: none; } 12.5%, 37.5%, 62.5%, 87.5% { transform: translate(-4px, 7px) rotate(-5deg); } 25%, 50%, 75% { transform: translate(4px, 7px) rotate(5deg); } }
+@keyframes shakuArmL { 0%, 100% { transform: rotate(-38deg); } 50% { transform: rotate(48deg); } }
+@keyframes shakuArmR { 0%, 100% { transform: rotate(-48deg); } 50% { transform: rotate(38deg); } }
+@keyframes shakuHead { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+
+/* disco: point up, point down across, hand on hip, hips swing */
+.chibi [data-action=disco] { animation: discoBody 2.8s ease-in-out; }
+.chibi [data-action=disco] .c-arm-r { animation: discoArm 1.4s ease-in-out 2; }
+.chibi [data-action=disco] .c-arm-l { animation: discoHip 2.8s ease-in-out; }
+.chibi [data-action=disco] .c-leg-l { animation: stepL 1.4s ease-in-out 2; }
+.chibi [data-action=disco] .c-head { animation: discoHead 1.4s ease-in-out 2; }
+@keyframes discoBody { 0%, 100% { transform: none; } 25%, 75% { transform: translateX(-6px) rotate(-6deg); } 50% { transform: translateX(6px) rotate(5deg); } }
+@keyframes discoArm { 0%, 100% { transform: rotate(0); } 25%, 40% { transform: rotate(-155deg); } 65%, 85% { transform: rotate(30deg); } }
+@keyframes discoHip { 0%, 100% { transform: rotate(0); } 10%, 90% { transform: rotate(-28deg); } }
+@keyframes discoHead { 0%, 100% { transform: rotate(0); } 25%, 40% { transform: rotate(-10deg); } 65%, 85% { transform: rotate(8deg); } }
+
+/* robot: stiff, ticking moves */
+.chibi [data-action=robot] { animation: robotBody 2.8s steps(1, end); }
+.chibi [data-action=robot] .c-arm-l { animation: robotArmL 2.8s steps(1, end); }
+.chibi [data-action=robot] .c-arm-r { animation: robotArmR 2.8s steps(1, end); }
+.chibi [data-action=robot] .c-head { animation: robotHead 2.8s steps(1, end); }
+@keyframes robotBody { 0% { transform: none; } 25% { transform: translateY(-3px); } 50% { transform: rotate(-4deg); } 75% { transform: rotate(4deg) translateY(-3px); } 100% { transform: none; } }
+@keyframes robotArmL { 0% { transform: rotate(0); } 12.5% { transform: rotate(90deg); } 25% { transform: rotate(90deg); } 37.5% { transform: rotate(170deg); } 50% { transform: rotate(90deg); } 62.5% { transform: rotate(0); } 75% { transform: rotate(45deg); } 87.5% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
+@keyframes robotArmR { 0% { transform: rotate(0); } 12.5% { transform: rotate(0); } 25% { transform: rotate(-90deg); } 37.5% { transform: rotate(-90deg); } 50% { transform: rotate(-170deg); } 62.5% { transform: rotate(-90deg); } 75% { transform: rotate(-45deg); } 87.5% { transform: rotate(0); } 100% { transform: rotate(0); } }
+@keyframes robotHead { 0% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 50% { transform: rotate(0); } 75% { transform: rotate(12deg); } 100% { transform: rotate(0); } }
+
+/* twirl: arms up, rise, spin round twice */
+.chibi [data-action=twirl] { animation: twirlBody 2.4s ease-in-out; }
+.chibi [data-action=twirl] .c-arm-l { animation: cheerL 2.4s ease-in-out; }
+.chibi [data-action=twirl] .c-arm-r { animation: cheerR 2.4s ease-in-out; }
+@keyframes twirlBody { 0%, 100% { transform: none; } 12% { transform: translateY(4px) scale(1.04, .96); } 25% { transform: translateY(-10px) scaleX(0); } 37% { transform: translateY(-14px) scaleX(-1); } 50% { transform: translateY(-14px) scaleX(0); } 62% { transform: translateY(-14px) scaleX(1); } 75% { transform: translateY(-10px) scaleX(0); } 87% { transform: translateY(-4px) scaleX(-1); } 94% { transform: scaleX(1); } }
 @keyframes wave { 0%, 100% { transform: rotate(0); } 20%, 80% { transform: rotate(-150deg); } 35%, 65% { transform: rotate(-125deg); } 50% { transform: rotate(-155deg); } }
 @keyframes tiny { 50% { transform: translateY(-3px); } }
 
@@ -1074,3 +1137,21 @@ a.start-item { text-decoration: none; color: inherit; }
 .guide-steps li.done .guide-step { background: #effbe8; box-shadow: 2px 2px 0 #9be36a; }
 .guide-steps li.done b { text-decoration: line-through; text-decoration-thickness: 2px; }
 .px-icon.flip { transform: scaleX(-1); }
+/* party dance floor: guests bob to the beat, you dance live */
+.party-guest img { animation: partyBob 0.9s ease-in-out infinite; transform-origin: 50% 100%; }
+.party-guest:nth-child(2n) img { animation-delay: -0.45s; }
+.party-guest:nth-child(3n) img { animation-duration: 1.1s; }
+@keyframes partyBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }
+.dance-floor { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; background: repeating-conic-gradient(from 0deg at 50% 50%, #ff8fbf22 0 25%, #8a6cf022 0 50%) 0 0 / 28px 28px, var(--field); box-shadow: 0 0 0 2px var(--dk, #2b2238); }
+.dance-me { background: none; border: 0; padding: 0; cursor: pointer; flex: none; }
+@media (prefers-reduced-motion: reduce) { .party-guest img { animation: none; } }
+.how-it-works { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.how-it-works li, .how-it-works li button { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 6px 4px; border-radius: 8px; background: var(--field); box-shadow: 0 0 0 1px var(--sh); font-size: 12px; line-height: 1.25; color: inherit; }
+.how-it-works li button { width: 100%; height: 100%; border: 0; font: inherit; cursor: pointer; box-shadow: none; padding: 0; background: none; }
+.how-it-works span { display: grid; gap: 2px; }
+.how-it-works b { font-size: 13px; }
+.saved-body { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.saved-actions { display: grid; gap: 6px; width: 100%; }
+.sell-notes { margin: 4px 0; padding-left: 18px; font-size: 13px; display: grid; gap: 2px; }
+.friends-tab { font-weight: 800; background: linear-gradient(180deg, #ffe1ef, #ffc2dc) !important; }
+.friends-banner { --shop: #ffe1ef; --shop-ink: #7a2450; }

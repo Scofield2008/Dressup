@@ -6,7 +6,7 @@ import { BUILTINS, designItem, visibleStarter } from './lib/builtins.js';
 import { activeDrops } from './lib/weekly.js';
 import { planReminders } from './lib/reminders.js';
 import { streakFrom } from './lib/social.js';
-import { applyTheme, loadTheme, saveTheme, THEMES } from './lib/theme.js';
+import { applyTheme, loadTheme, saveTheme, setThemeOwner, THEMES } from './lib/theme.js';
 import { DialogProvider } from './components/Dialogs.jsx';
 import Icon from './components/Icon.jsx';
 import { Window } from './components/Win.jsx';
@@ -117,6 +117,8 @@ export default function App() {
   const [dailyAsk, setDailyAsk] = useState(false);
 
   useEffect(() => applyTheme(theme), [theme]);
+  // switch wallpaper when a different account logs in (or out)
+  useEffect(() => { if (user === undefined) return; setThemeOwner(isCloud ? user?.id : 'local'); setThemeState(loadTheme()); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const setTheme = useCallback((t) => {
     setThemeState(t);
     return saveTheme(t);
@@ -139,10 +141,15 @@ export default function App() {
   }, []);
 
   // windows + phone back button
-  const [seen, setSeen] = useState(loadSeen);
-  const open = useCallback((id) => {
+  const userRef = useRef(null);
+  userRef.current = user?.id || null;
+  const [seen, setSeen] = useState(() => new Set());
+  useEffect(() => { if (user) setSeen(loadSeen(user.id)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [openOpts, setOpenOpts] = useState({});
+  const open = useCallback((id, opts) => {
     winOpen();
-    if (GUIDE.some((g) => g.id === id)) setSeen((s) => { if (s.has(id)) return s; const n = new Set(s); n.add(id); saveSeen(n); return n; });
+    setOpenOpts(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : {});
+    if (GUIDE.some((g) => g.id === id)) setSeen((s) => { if (s.has(id)) return s; const n = new Set(s); n.add(id); saveSeen(n, userRef.current);  return n; });
     setStartOpen(false);
     setStatus('');
     if (history.state?.win) history.replaceState({ win: id }, '');
@@ -272,7 +279,7 @@ export default function App() {
     if (!user) return;
     refreshEconomy().then((w) => {
       let asked = false;
-      try { asked = localStorage.getItem('dresup.dailyAsk') === questDay(); } catch { /* ignore */ }
+      try { asked = localStorage.getItem(`dresup.dailyAsk:${user.id}`) === questDay(); } catch { /* ignore */ }
       if (!w.dailyClaimed && !asked) setTimeout(() => setDailyAsk(true), 3200);
     }).catch(() => {});
   }, [user?.id, refreshEconomy]);
@@ -297,7 +304,7 @@ export default function App() {
   }, [user?.id]);
   const dailyShown = dailyAsk && !dropShown && !win && !!profile?.avatar?.setup;
   const skipDaily = () => {
-    try { localStorage.setItem('dresup.dailyAsk', questDay()); } catch { /* ignore */ }
+    try { localStorage.setItem(`dresup.dailyAsk:${user.id}`, questDay()); } catch { /* ignore */ }
     setDailyAsk(false);
   };
   useEffect(() => {
@@ -432,7 +439,7 @@ export default function App() {
       />
     ),
     daily: <Daily me={me} wallet={wallet} quests={todaysQuests(user.id, { social: isCloud })} refresh={refreshEconomy} go={open} notify={notify} />,
-    mall: <Mall avatar={avatar} wearing={wearing} wallet={wallet} owned={owned} refresh={refreshEconomy} onWear={actions.wear} go={open} notify={notify} />,
+    mall: <Mall key={openOpts.shop || 'mall'} startShop={openOpts.shop} me={me} designs={designs} refreshDesigns={refreshDesigns} avatar={avatar} wearing={wearing} wallet={wallet} owned={owned} refresh={refreshEconomy} onWear={actions.wear} go={open} notify={notify} />,
     room: <Room me={me} avatar={avatar} wearing={wearing} owned={owned} visit={roomVisit} clearVisit={() => setRoomVisit(null)} go={open} notify={notify} setStatus={setStatus} />,
     messenger: (
       <Messenger
@@ -481,7 +488,7 @@ export default function App() {
     mystery: <MysteryBox profile={profile} onSaveProfile={saveProfile} onWear={actions.wear} notify={notify} />,
     rush: <StyleRush profile={profile} items={[...items, ...starterNow]} onSaveProfile={saveProfile} notify={notify} />,
     runway: <Runway avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,
-    studio: <Studio me={me} avatar={avatar} wearing={wearing} designs={designs} refresh={refreshDesigns} refreshEconomy={refreshEconomy} wallet={wallet} onWear={actions.wear} notify={notify} setStatus={setStatus} go={open} />,
+    studio: <Studio key={openOpts.tab || 'studio'} startTab={openOpts.tab} me={me} avatar={avatar} wearing={wearing} designs={designs} refresh={refreshDesigns} refreshEconomy={refreshEconomy} wallet={wallet} onWear={actions.wear} notify={notify} setStatus={setStatus} go={open} />,
     party: <Parties me={me} avatar={avatar} wearing={wearing} notify={notify} setStatus={setStatus} go={open} />,
     jobs: <Jobs me={me} profile={profile} items={[...items, ...starterNow]} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} />,
     rival: <Rival avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,
@@ -489,7 +496,7 @@ export default function App() {
     icons: <Collections avatar={avatar} onWear={wearPieces} onHair={(hair) => saveProfile({ ...profile, avatar: { ...profile.avatar, ...hair } })} notify={notify} />,
     games: <FolderView folder="games" open={open} badges={{ ...deskBadges }} />,
     stuff: <FolderView folder="stuff" open={open} badges={{ ...deskBadges }} />,
-    start: <StartHere seen={seen} open={open} me={me} onSkip={() => { const n = new Set([...seen, ...GUIDE.map((g) => g.id)]); saveSeen(n); setSeen(n); close(); }} />,
+    start: <StartHere seen={seen} open={open} me={me} onSkip={() => { const n = new Set([...seen, ...GUIDE.map((g) => g.id)]); saveSeen(n, user.id); setSeen(n); close(); }} />,
     display: <Display theme={theme} setTheme={setTheme} notify={notify} setStatus={setStatus} />,
     challenge: (
       <Challenges

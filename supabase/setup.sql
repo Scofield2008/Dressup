@@ -506,7 +506,7 @@ $$;
 alter table public.notifications add column if not exists battle_id uuid references public.battles (id) on delete cascade;
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
-  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live', 'gift', 'party', 'sale'));
+  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live', 'gift', 'party', 'sale', 'listing'));
 
 create or replace function public.start_battle(opp uuid, theme text, img text)
 returns uuid
@@ -1031,6 +1031,36 @@ insert into public.shop_items (id, price, kind) values
   ('starter-obliq-leather-wide', 540, 'wear'),
   ('starter-draft-plaid-henley', 260, 'wear'),
   ('starter-lumiere-butter-blazer', 640, 'wear'),
+  ('starter-lumiere-snake-maxi', 420, 'wear'),
+  ('starter-lumiere-gem-belt', 360, 'wear'),
+  ('starter-lumiere-tailored-coat', 780, 'wear'),
+  ('starter-oyin-adire-polo', 300, 'wear'),
+  ('starter-oyin-kente-belt', 260, 'wear'),
+  ('starter-oyin-asooke-maxi', 440, 'wear'),
+  ('starter-oyin-lace-shirt', 340, 'wear'),
+  ('starter-kiki-holo-belt', 240, 'wear'),
+  ('starter-kiki-pixel-polo', 220, 'wear'),
+  ('starter-kiki-candy-chain', 200, 'wear'),
+  ('starter-velour-western-belt', 300, 'wear'),
+  ('starter-velour-paisley-silk', 360, 'wear'),
+  ('starter-velour-velvet-coat', 680, 'wear'),
+  ('starter-draft-studded-belt', 220, 'wear'),
+  ('starter-draft-tartan-maxi', 300, 'wear'),
+  ('starter-draft-skull-polo', 240, 'wear'),
+  ('starter-obliq-stone-belt', 340, 'wear'),
+  ('starter-obliq-sheer-shirt', 380, 'wear'),
+  ('starter-obliq-croc-trousers', 520, 'wear'),
+  ('starter-obliq-utility-jacket', 560, 'wear'),
+  ('starter-fiorelli-tipped-polo', 340, 'wear'),
+  ('starter-fiorelli-sorbet-polo', 300, 'wear'),
+  ('starter-fiorelli-croc-belt', 380, 'wear'),
+  ('starter-fiorelli-silk-tie', 260, 'wear'),
+  ('starter-riff-aqua-polo', 240, 'wear'),
+  ('starter-riff-track-shorts', 200, 'wear'),
+  ('starter-riff-utility-belt', 180, 'wear'),
+  ('starter-frames-snake-cateye', 300, 'wear'),
+  ('starter-frames-gold-oval', 260, 'wear'),
+  ('starter-frames-sorbet-shield', 340, 'wear'),
   ('starter-lumiere-croc-padlock', 950, 'wear'),
   ('starter-lumiere-pearl-clutch', 520, 'wear'),
   ('starter-velour-black-padlock', 780, 'wear'),
@@ -1412,11 +1442,28 @@ create or replace function public.list_design(did uuid, price int)
 returns void
 language plpgsql security definer set search_path = ''
 as $$
+declare
+  was_listed boolean;
+  dname text;
 begin
   if price is not null and (price < 20 or price > 500) then raise exception 'Price it between 20 and 500 coins'; end if;
+  select listed_at is not null, name into was_listed, dname from public.designs where id = did and owner = auth.uid();
+  if not found then raise exception 'Design not found'; end if;
   update public.designs set price = list_design.price, listed_at = case when list_design.price is null then null else coalesce(listed_at, now()) end, updated_at = now()
     where id = did and owner = auth.uid();
-  if not found then raise exception 'Design not found'; end if;
+  -- tell friends something new is in the Friends Market (at most once every 12 hours each, so it never spams)
+  if price is not null and not was_listed then
+    insert into public.notifications (user_id, actor_id, kind, body)
+    select f.friend, auth.uid(), 'listing', price::text || ' · ' || dname
+    from (
+      select case when requester = auth.uid() then addressee else requester end as friend
+      from public.friendships where status = 'accepted' and auth.uid() in (requester, addressee)
+    ) f
+    where not exists (
+      select 1 from public.notifications n
+      where n.user_id = f.friend and n.actor_id = auth.uid() and n.kind = 'listing' and n.created_at > now() - interval '12 hours'
+    );
+  end if;
 end $$;
 
 create or replace function public.buy_design(did uuid)

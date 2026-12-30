@@ -87,12 +87,23 @@ export function patternCss(pattern, base, alt) {
   }
 }
 
-const KEY = 'dresup.theme.v1';
+// Each account keeps its own wallpaper and colours on this device.
+const BASE = 'dresup.theme.v1';
+let owner = null;
+const keyFor = () => (owner ? `${BASE}:${owner}` : BASE);
+export function setThemeOwner(uid) { owner = uid || null; }
 export const DEFAULT_THEME = { theme: 'lilac', pattern: 'sparkles', wallColor: null, wallPhoto: null };
 
 export function loadTheme() {
   try {
-    return { ...DEFAULT_THEME, ...(JSON.parse(localStorage.getItem(KEY)) || {}) };
+    if (!owner) return { ...DEFAULT_THEME };
+    let raw = localStorage.getItem(keyFor());
+    if (raw == null) {
+      // before 1.15 there was one theme per device: the first account to log in keeps it
+      raw = localStorage.getItem(BASE);
+      if (raw != null) { localStorage.setItem(keyFor(), raw); localStorage.removeItem(BASE); }
+    }
+    return { ...DEFAULT_THEME, ...(JSON.parse(raw) || {}) };
   } catch {
     return { ...DEFAULT_THEME };
   }
@@ -100,7 +111,8 @@ export function loadTheme() {
 
 export function saveTheme(t) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(t));
+    if (!owner) return true;
+    localStorage.setItem(keyFor(), JSON.stringify(t));
     return true;
   } catch {
     return false; // storage full (big wallpaper photo) — still applies for this session

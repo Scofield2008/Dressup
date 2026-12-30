@@ -12,8 +12,8 @@ export const GUIDE = [
 ];
 
 const KEY = 'dresup.seen';
-export const loadSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch { return new Set(); } };
-export const saveSeen = (set) => { try { localStorage.setItem(KEY, JSON.stringify([...set])); } catch { /* private mode */ } };
+export const loadSeen = (uid) => { try { return new Set(JSON.parse(localStorage.getItem(`${KEY}:${uid}`)) || []); } catch { return new Set(); } };
+export const saveSeen = (set, uid) => { try { if (uid) localStorage.setItem(`${KEY}:${uid}`, JSON.stringify([...set])); } catch { /* private mode */ } };
 export const guideLeft = (seen) => GUIDE.filter((g) => !seen.has(g.id)).length;
 
 export default function StartHere({ seen, open, me, onSkip }) {

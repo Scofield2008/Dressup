@@ -39,4 +39,7 @@ export const LINES = {
 };
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-export const ACTIONS = ['jump', 'spin', 'dance', 'wave', 'groove', 'cheer', 'heart', 'pose', 'laugh', 'shy'];
+export const ACTIONS = ['jump', 'spin', 'dance', 'wave', 'groove', 'cheer', 'heart', 'pose', 'laugh', 'shy', 'zanku', 'shaku', 'disco', 'robot', 'twirl'];
+
+// Dance moves, in the order the Dance button cycles through them.
+export const DANCES = [['dance', 'Dance'], ['zanku', 'Zanku'], ['shaku', 'Shaku Shaku'], ['disco', 'Disco'], ['robot', 'Robot'], ['legwork', 'Legwork'], ['twirl', 'Twirl'], ['groove', 'Groove']];

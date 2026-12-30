@@ -18,6 +18,18 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.15.0',
+    title: "What's new in DressUp 1.15",
+    items: [
+      ['mall', 'Shopping actually shows up', 'Clothes you buy land in My Closet → Bought and in Dress Up. Decor you buy goes straight into your room.'],
+      ['belts', '50 new pieces', 'Sorbet polos, sheer shirts, floor-length skirts, ties and lots of belts: Western, stone-set, studded, chain. 20 are free in your closet, 30 are in the Mall.'],
+      ['palette', 'Sell your designs', 'Save a design and tap Sell it to friends. Friends find it in the Mall’s new Friends Market tab and get a heads-up.'],
+      ['star', 'Every track sounds different', 'All 8 songs got their own instruments, drums and mood.'],
+      ['sparkle', 'New dance moves', 'Zanku, Shaku Shaku, Disco, Robot and Twirl, plus a dance floor at parties and a Dance button in My Room.'],
+      ['monitor', 'Your desktop is yours', 'Wallpaper and theme now stay with your account when you switch.'],
+    ],
+  },
+  {
     version: '1.14.0',
     title: "What's new in DressUp 1.14",
     items: [
@@ -120,7 +132,7 @@ export const WHATS_NEW = [
     version: '1.4.0',
     title: "What's new in DressUp 1.4",
     items: [
-      ['dress', '50 new pieces', 'Y2K, grunge, indie, coquette, emo, skater and cottagecore: halters, low-rise flares, corduroy vests, mary janes and more.'],
+      ['belts', '50 new pieces', 'Y2K, grunge, indie, coquette, emo, skater and cottagecore: halters, low-rise flares, corduroy vests, mary janes and more.'],
       ['tops', 'Legwear and belts', 'Two new closet sections: tights, fishnets, knee socks and leg warmers, plus studded, star, butterfly and chain belts.'],
       ['star', 'Aesthetics looks', 'A new tab in Icon Collections with 8 full looks. Tap one to wear it.'],
       ['heart', 'Dramatic poses', 'Eight over-the-top poses, with ゴゴゴ. Find them in purple under Emotes.'],

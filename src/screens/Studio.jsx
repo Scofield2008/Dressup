@@ -19,8 +19,8 @@ const label = (id) => CATEGORIES.find((c) => c.id === id)?.label || id;
 const nice = (s) => String(s).replace(/([a-z])([0-9])/g, '$1 $2').replace(/-/g, ' ');
 const blank = (category = 'tops') => cleanDesign({ name: '', category, shape: BASE_SHAPES[category]?.[0], spec: { color: '#ff8fbf', c2: '#ffffff', c3: '#1b1b1f', tags: [] } });
 
-export default function Studio({ me, avatar, wearing, designs, refresh, refreshEconomy, wallet, onWear, notify, setStatus, go }) {
-  const [tab, setTab] = useState('design');
+export default function Studio({ startTab, me, avatar, wearing, designs, refresh, refreshEconomy, wallet, onWear, notify, setStatus, go }) {
+  const [tab, setTab] = useState(startTab || 'design');
   const [draft, setDraft] = useState(() => blank());
   useEffect(() => {
     setStatus?.(`${designs.mine.length}/40 designs · ${designs.mine.reduce((n, d) => n + d.sold, 0)} sold${wallet ? ` · ${wallet.coins} coins` : ''}`);
@@ -28,14 +28,34 @@ export default function Studio({ me, avatar, wearing, designs, refresh, refreshE
   useEffect(() => { refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useLive((e) => e.kind === 'notification' && e.note === 'sale', refresh);
   const edit = (d) => { setDraft(cleanDesign(d)); setTab('design'); };
+  const [justSaved, setJustSaved] = useState(null); // the design you just saved: offer Wear / Sell
+  const [selling, setSelling] = useState(null);
   return (
     <div className="studio">
       <div className="mall-tabs" role="tablist">
-        {[['design', 'Design'], ['mine', 'My designs'], ['market', 'Friends Market']].map(([id, name]) => (
+        {[['design', '1. Design'], ['mine', '2. My designs & sell'], ['market', '3. Friends Market']].map(([id, name]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={`mall-tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{name}</button>
         ))}
       </div>
-      {tab === 'design' && <Designer draft={draft} setDraft={setDraft} avatar={avatar} wearing={wearing} notify={notify} onSaved={async () => { await refresh(); setTab('mine'); }} />}
+      {tab !== 'market' && <HowItWorks onMarket={() => setTab('market')} />}
+      {tab === 'design' && <Designer draft={draft} setDraft={setDraft} avatar={avatar} wearing={wearing} notify={notify} onSaved={async (saved) => { await refresh(); setJustSaved(saved); }} />}
+      {justSaved && (
+        <div className="dlg-backdrop" onClick={() => setJustSaved(null)}>
+          <div className="dlg win" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Design saved">
+            <header className="win-title"><Icon name="sparkle" size={18} /><span className="win-title-text">Saved “{designItem(justSaved).name}” ✦</span></header>
+            <div className="win-body saved-body">
+              <img className="studio-thumb sm" src={designItem(justSaved).url} alt="" />
+              <p>It’s in your closet and in Dress Up under <b>My designs</b>.{isCloud ? ' Want friends to wear it too? Put it on sale: it shows up in their Friends Market and you get 90% of the price.' : ''}</p>
+              <div className="saved-actions">
+                {isCloud && <button className="b go wide" onClick={() => { setSelling(justSaved); setJustSaved(null); }}><Icon name="coin" size={16} /> Sell it to friends</button>}
+                <button className="b wide" onClick={() => { onWear(designItem(justSaved)); setJustSaved(null); }}><Icon name="dress" size={16} /> Wear it now</button>
+                <button className="b wide" onClick={() => setJustSaved(null)}><Icon name="plus" size={16} /> Make another</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {selling && <SellDialog design={selling} notify={notify} onClose={() => setSelling(null)} onDone={async () => { setSelling(null); await refresh(); setTab('mine'); }} />}
       {tab === 'mine' && <MyDesigns designs={designs} refresh={refresh} onWear={onWear} onEdit={edit} onNew={() => { setDraft(blank()); setTab('design'); }} notify={notify} />}
       {tab === 'market' && <Market me={me} designs={designs} refresh={refresh} refreshEconomy={refreshEconomy} wallet={wallet} onWear={onWear} notify={notify} go={go} />}
     </div>
@@ -55,11 +75,11 @@ function Designer({ draft, setDraft, avatar, wearing, notify, onSaved }) {
     if (!d.name.trim()) { notify('Give your design a name first'); return; }
     setBusy(true);
     try {
-      await db.saveDesign({ ...d, id: asNew ? null : d.id, name: d.name.trim() });
+      const id = await db.saveDesign({ ...d, id: asNew ? null : d.id, name: d.name.trim() });
       shimmer();
-      notify(`“${d.name.trim()}” is in My designs ✦ It's in your closet too.`);
+      const saved = { ...d, id: id || d.id, name: d.name.trim(), price: asNew ? null : d.price, sold: asNew ? 0 : d.sold || 0 };
       setDraft(blank(d.category));
-      await onSaved();
+      await onSaved(saved);
     } catch (e) { notify(e.message); }
     setBusy(false);
   }
@@ -130,13 +150,12 @@ function Designer({ draft, setDraft, avatar, wearing, notify, onSaved }) {
 
 function MyDesigns({ designs, refresh, onWear, onEdit, onNew, notify }) {
   const [pricing, setPricing] = useState(null); // design being priced
-  const [price, setPrice] = useState(100);
   async function act(fn, ok) {
     try { await fn(); if (ok) notify(ok); await refresh(); } catch (e) { notify(e.message); }
   }
   return (
     <div className="my-designs">
-      <div className="row"><p className="muted grow">Your designs are in Dress Up under "My designs", and in your closet. Put one on sale and friends can buy it in the Friends Market.</p><button className="b go sm" onClick={onNew}><Icon name="plus" size={14} /> New</button></div>
+      <div className="row"><p className="muted grow">Tap <b>Sell</b> on a design to put it in your friends’ Friends Market (in the Mall and here). You get 90% of every sale.</p><button className="b go sm" onClick={onNew}><Icon name="plus" size={14} /> New</button></div>
       <Group label={`Mine (${designs.mine.length}/40)`}>
         {!designs.mine.length && <p className="muted">Nothing yet. Make your first piece in the Design tab!</p>}
         <div className="design-grid">
@@ -152,7 +171,7 @@ function MyDesigns({ designs, refresh, onWear, onEdit, onNew, notify }) {
                   <button className="b sm" onClick={() => onEdit(d)}>Edit</button>
                   {isCloud && (d.price
                     ? <button className="b sm" onClick={() => act(() => db.listDesign(d.id, null), 'Taken off sale')}>Take off sale</button>
-                    : <button className="b sm pink" onClick={() => { setPricing(d); setPrice(100); }}>Sell</button>)}
+                    : <button className="b sm pink" onClick={() => setPricing(d)}><Icon name="coin" size={14} /> Sell</button>)}
                   {!d.sold && <button className="b sm" onClick={() => window.confirm(`Delete “${it.name}”?`) && act(() => db.deleteDesign(d.id), 'Design deleted')} aria-label="Delete"><Icon name="trash" size={14} /></button>}
                 </div>
               </div>
@@ -177,28 +196,12 @@ function MyDesigns({ designs, refresh, onWear, onEdit, onNew, notify }) {
           </div>
         </Group>
       )}
-      {pricing && (
-        <div className="dlg-backdrop" onClick={() => setPricing(null)}>
-          <div className="dlg win" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sell your design">
-            <header className="win-title"><Icon name="coin" size={18} /><span className="win-title-text">Sell “{designItem(pricing).name}”</span></header>
-            <div className="win-body">
-              <img className="studio-thumb sm" src={designItem(pricing).url} alt="" />
-              <label className="label" htmlFor="design-price">Price: {price} coins</label>
-              <input id="design-price" type="range" min={20} max={500} step={10} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
-              <p className="muted">You get {price - Math.max(2, Math.floor(price / 10))} coins for each friend who buys it (the Market keeps 10%). Once someone buys it, the design is locked.</p>
-              <div className="row">
-                <button className="b grow" onClick={() => setPricing(null)}>Cancel</button>
-                <button className="b go grow" onClick={() => { const d = pricing; setPricing(null); act(() => db.listDesign(d.id, price), `On sale for ${price} coins 🛍️`); }}>Put on sale</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {pricing && <SellDialog design={pricing} notify={notify} onClose={() => setPricing(null)} onDone={async () => { setPricing(null); await refresh(); }} />}
     </div>
   );
 }
 
-function Market({ designs, refresh, refreshEconomy, wallet, onWear, notify, go }) {
+export function Market({ designs, refresh, refreshEconomy, wallet, onWear, notify, go }) {
   const dialog = useDialog();
   const [list, setList] = useState(null);
   const [confirm, setConfirm] = useState(null);
@@ -256,6 +259,53 @@ function Market({ designs, refresh, refreshEconomy, wallet, onWear, notify, go }
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function HowItWorks({ onMarket }) {
+  return (
+    <ol className="how-it-works" aria-label="How selling works">
+      <li><Icon name="palette" size={22} /><span><b>Design</b>Pick a shape, colours and print, then Save.</span></li>
+      <li><Icon name="coin" size={22} /><span><b>Sell</b>Tap Sell and choose a price (20–500 coins).</span></li>
+      <li><button onClick={onMarket}><Icon name="friends" size={22} /><span><b>Friends buy it</b>It appears in their Friends Market (Mall → Friends Market). You get 90%.</span></button></li>
+    </ol>
+  );
+}
+
+function SellDialog({ design, notify, onClose, onDone }) {
+  const [price, setPrice] = useState(100);
+  const [busy, setBusy] = useState(false);
+  const it = designItem(design);
+  async function list() {
+    setBusy(true);
+    try {
+      await db.listDesign(design.id, price);
+      kaching();
+      notify(`“${it.name}” is on sale for ${price} coins 🛍️ Your friends can find it in the Friends Market.`);
+      await onDone();
+    } catch (e) { notify(e.message); setBusy(false); }
+  }
+  return (
+    <div className="dlg-backdrop" onClick={() => !busy && onClose()}>
+      <div className="dlg win" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sell your design">
+        <header className="win-title"><Icon name="coin" size={18} /><span className="win-title-text">Sell “{it.name}”</span></header>
+        <div className="win-body">
+          <img className="studio-thumb sm" src={it.url} alt="" />
+          <label className="label" htmlFor="design-price">Price: {price} coins</label>
+          <input id="design-price" type="range" min={20} max={500} step={10} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+          <div className="row wrap">{[50, 100, 200, 350].map((p) => <button key={p} className={`b sm ${price === p ? 'pink' : ''}`} onClick={() => setPrice(p)}>{p}</button>)}</div>
+          <ul className="sell-notes">
+            <li>You get <b>{price - Math.max(2, Math.floor(price / 10))} coins</b> for every friend who buys it (the Market keeps 10%).</li>
+            <li>Only your friends can see it. We’ll let them know it’s there.</li>
+            <li>Once someone buys it, the design is locked so it can’t be swapped.</li>
+          </ul>
+          <div className="row">
+            <button className="b grow" disabled={busy} onClick={onClose}>Cancel</button>
+            <button className="b go grow" disabled={busy} onClick={list}>{busy ? 'Listing…' : 'Put on sale'}</button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

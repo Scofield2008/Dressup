@@ -2,6 +2,7 @@
 // All the rules (friends only, who can see it, honest votes, coins) live in the database.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Chibi from '../components/Chibi.jsx';
+import { DANCES } from '../lib/constants.js';
 import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import { Group } from '../components/Win.jsx';
@@ -235,6 +236,7 @@ function PartyView({ party, me, avatar, wearing, now, go, notify, onBack, reload
           ))}
         </div>
       </div>
+      {mine?.image && !over && <DanceFloor avatar={avatar} wearing={wearing} />}
       {sel && !over && (
         <div className="row">
           <button className="b go grow" disabled={busy} onClick={() => vote(guests.find((g) => g.id === sel))}>
@@ -264,6 +266,29 @@ function PartyView({ party, me, avatar, wearing, now, go, notify, onBack, reload
         </section>
       )}
       {getReady && <ArriveDialog party={party} me={me} avatar={avatar} wearing={wearing} again={!!mine?.image} go={go} notify={notify} onClose={() => setGetReady(false)} onDone={async () => { setGetReady(false); questEvent('party'); await reload(); }} />}
+    </div>
+  );
+}
+
+// Your character, live, on the dance floor. Tap to change moves.
+function DanceFloor({ avatar, wearing }) {
+  const [act, setAct] = useState({ a: 'dance', k: 1 });
+  useEffect(() => {
+    const t = setInterval(() => setAct((p) => ({ a: p.a, k: p.k + 1 })), 3000); // keep dancing
+    return () => clearInterval(t);
+  }, []);
+  const next = () => setAct((p) => ({ a: DANCES[(DANCES.findIndex(([d]) => d === p.a) + 1) % DANCES.length][0], k: p.k + 1 }));
+  return (
+    <div className="dance-floor">
+      <button className="dance-me" onClick={next} aria-label="Change dance move">
+        <Chibi avatar={avatar} wearing={wearing} size={96} action={act.a} actionKey={act.k} emote={act.a} />
+      </button>
+      <div className="grow">
+        <b>You're dancing: {DANCES.find(([d]) => d === act.a)?.[1]}</b>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+          {DANCES.map(([d, label]) => <button key={d} className={`b sm ${act.a === d ? 'pink' : ''}`} onClick={() => setAct((p) => ({ a: d, k: p.k + 1 }))}>{label}</button>)}
+        </div>
+      </div>
     </div>
   );
 }

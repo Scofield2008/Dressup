@@ -33,4 +33,5 @@ export const NOTE_TEXT = {
   gift: 'A friend sent you coins 🪙',
   party: "You're invited to a party 🎉",
   sale: 'Someone bought your design 🛍️',
+  listing: 'A friend has a new design in the Friends Market 🛍️',
 };

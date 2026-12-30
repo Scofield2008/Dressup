@@ -63,6 +63,7 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
                   </button>
                 ))}
               </div>
+              {TRACKS[music.track]?.blurb && <p className="muted" style={{ margin: '6px 0 0' }}>Now: {TRACKS[music.track].name}, {TRACKS[music.track].blurb.charAt(0).toLowerCase() + TRACKS[music.track].blurb.slice(1)}</p>}
             </Group>
             <Group label="Music volume">
               <input type="range" min="0" max="1" step="0.05" value={music.volume} onChange={(e) => setM({ volume: Number(e.target.value) })} style={{ width: '100%' }} aria-label="Music volume" />

@@ -39,7 +39,7 @@ export default function Pet({ avatar, wearing, greeting, paused = false }) {
           return target;
         });
       } else {
-        setAct((p) => ({ a: pick(['wave', 'jump', 'dance', 'groove', 'pose', 'sleep', 'heart', 'confused']), k: p.k + 1 }));
+        setAct((p) => ({ a: pick(['wave', 'jump', 'dance', 'groove', 'pose', 'sleep', 'heart', 'confused', 'zanku', 'shaku', 'disco', 'robot', 'twirl']), k: p.k + 1 }));
         later(() => setAct((p) => ({ ...p, a: null })), 2600);
       }
       later(tick, 5000 + Math.random() * 5000);

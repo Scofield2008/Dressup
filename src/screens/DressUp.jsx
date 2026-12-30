@@ -81,7 +81,8 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const inCat = items.filter((i) => i.category === cat);
   const designsInCat = starter.filter((i) => i.designed && i.category === cat);
-  const starterInCat = starter.filter((i) => !i.designed && i.category === cat);
+  const boughtInCat = starter.filter((i) => !i.designed && (i.shop || i.rare) && i.category === cat);
+  const starterInCat = starter.filter((i) => !i.designed && !i.shop && !i.rare && i.category === cat);
   const boxOf = (item) => layout[item.id] || defaultBox(item);
 
   useEffect(() => {
@@ -96,7 +97,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
     setAct((p) => ({ ...p, k: p.k + 1 }));
     questEvent('emote', { id: e });
     clearTimeout(emoteTimer.current);
-    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' || EMOTES[e]?.pose ? 3300 : 2400);
+    emoteTimer.current = setTimeout(() => setEmote(null), e === 'sleep' || EMOTES[e]?.pose || EMOTES[e]?.group === 'dance' ? 3300 : 2400);
   }
 
   function speak(line, m = 'happy', a = null) {
@@ -221,6 +222,12 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
             </button>
           ))}
           <button className="pick add" onClick={() => go('snap')} aria-label="Snap a new piece"><Icon name="plus" size={26} /></button>
+          {boughtInCat.length > 0 && <span className="pick-label">Bought</span>}
+          {boughtInCat.map((item) => (
+            <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)} title={item.name}>
+              <img loading="lazy" decoding="async" src={item.url} alt={item.name} />
+            </button>
+          ))}
           {designsInCat.length > 0 && <span className="pick-label">My designs</span>}
           {designsInCat.map((item) => (
             <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)} title={item.name}>

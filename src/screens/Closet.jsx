@@ -159,8 +159,10 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
   const [starterCat, setStarterCat] = useState('all');
   const [guide, setGuide] = useState(() => !readOnly && items.length < 6 && localStorage.getItem('dresup.closetGuide') !== 'hidden');
   const hideGuide = () => { localStorage.setItem('dresup.closetGuide', 'hidden'); setGuide(false); };
+  const bought = starter.filter((i) => i.shop || i.rare || i.designed);
   const shown =
-    filter === 'all' ? items
+    filter === 'all' ? [...bought, ...items]
+      : filter === 'bought' ? bought
       : filter === 'drop' ? starter.filter((i) => i.season)
       : filter === 'starter' ? (starterCat === 'all' ? starter : starter.filter((i) => i.category === starterCat))
         : filter === 'wishlist' ? items.filter((i) => (i.tags || []).includes('wishlist'))
@@ -177,6 +179,7 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
           </button>
         ))}
         {!readOnly && <button className={`tool ${filter === 'wishlist' ? 'on' : ''}`} onClick={() => setFilter('wishlist')}><Icon name="star" size={24} />Wishlist</button>}
+        {!readOnly && bought.length > 0 && <button className={`tool ${filter === 'bought' ? 'on' : ''}`} onClick={() => setFilter('bought')}><Icon name="mall" size={24} />Bought</button>}
         {!readOnly && starter.some((i) => i.season) && <button className={`tool ${filter === 'drop' ? 'on' : ''}`} onClick={() => setFilter('drop')}><Icon name="star" size={24} />Drop</button>}
         {!readOnly && starter.length > 0 && <button className={`tool ${filter === 'starter' ? 'on' : ''}`} onClick={() => setFilter('starter')}><Icon name="sparkle" size={24} />Starter</button>}
         {!readOnly && <button className={`tool ${guide ? 'on' : ''}`} onClick={() => setGuide((g) => !g)}><Icon name="question" size={24} />Fill it</button>}
@@ -191,9 +194,9 @@ export default function Closet({ items, starter = [], onUpdate, onDelete, onWear
       )}
       <div className="addr">
         <span>Address</span>
-        <div className="field">C:\My Closet\{filter === 'all' ? '' : filter === 'starter' ? 'Starter Pack' : filter === 'drop' ? 'Limited Drop' : filter === 'wishlist' ? 'Wishlist' : catById[filter].label}</div>
+        <div className="field">C:\My Closet\{filter === 'all' ? '' : filter === 'starter' ? 'Starter Pack' : filter === 'bought' ? 'Bought & Designed' : filter === 'drop' ? 'Limited Drop' : filter === 'wishlist' ? 'Wishlist' : catById[filter].label}</div>
       </div>
-      {items.length === 0 && filter !== 'starter' && filter !== 'drop' ? (
+      {shown.length === 0 && filter !== 'starter' && filter !== 'drop' ? (
         <div className="files">
           <Empty emote="shrug" title="This folder is empty">
             {!readOnly && <button className="b go" onClick={() => go('snap')}><Icon name="camera" size={18} /> Snap your first piece</button>}

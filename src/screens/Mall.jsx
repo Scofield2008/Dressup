@@ -6,7 +6,8 @@ import Chibi from '../components/Chibi.jsx';
 import Icon from '../components/Icon.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
 import { SHOP_WEAR } from '../lib/builtins.js';
-import { DECOR, ROOM_W, WALL_H, ROOM_H } from '../lib/decor.jsx';
+import { Market } from './Studio.jsx';
+import { DECOR, ROOM_W, WALL_H, ROOM_H, placeNew } from '../lib/decor.jsx';
 import { BOUTIQUES, COIN, questEvent } from '../lib/economy.js';
 import { db } from '../lib/db.js';
 import { putOn } from '../lib/outfit.js';
@@ -19,8 +20,8 @@ export function DecorThumb({ d, size = 64 }) {
   return <svg viewBox={`${(d.w - m) / 2} ${(d.h - m) / 2} ${m} ${m}`} width={size} height={size} aria-hidden="true">{d.draw()}</svg>;
 }
 
-export default function Mall({ avatar, wearing, wallet, owned, refresh, onWear, go, notify }) {
-  const [shop, setShop] = useState('lumiere');
+export default function Mall({ startShop, me, designs, refreshDesigns, avatar, wearing, wallet, owned, refresh, onWear, go, notify }) {
+  const [shop, setShop] = useState(startShop || 'lumiere');
   const [deal, setDeal] = useState(null);
   const [pick, setPick] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +43,14 @@ export default function Mall({ avatar, wearing, wallet, owned, refresh, onWear, 
       await db.buy(it.id);
       kaching(); cheer(0.8);
       questEvent('buy');
-      notify(`${it.name} is yours ✦`);
+      if (it.kind) {
+        // decor goes straight into your room
+        let placed = false;
+        try { const next = placeNew(await db.room(), it); if (next) { await db.saveRoom(next); placed = true; } } catch { /* still bought; place it in My Room */ }
+        notify(placed ? `${it.name} is in your room now ✦ Open My Room to move it.` : `${it.name} is yours ✦ Add it in My Room → Edit.`);
+      } else {
+        notify(`${it.name} is yours ✦ It's in My Closet → Bought, and in Dress Up.`);
+      }
       await refresh();
     } catch (e) {
       notify(e.message);
@@ -51,15 +59,36 @@ export default function Mall({ avatar, wearing, wallet, owned, refresh, onWear, 
   }
 
   const sel = pick && stock.find((x) => x.id === pick);
+  const tabs = (
+    <div className="mall-tabs" role="tablist">
+      <button role="tab" aria-selected={shop === 'friends'} className={`mall-tab friends-tab ${shop === 'friends' ? 'on' : ''}`} onClick={() => { setShop('friends'); setPick(null); }}>
+        <Icon name="friends" size={14} /> Friends Market
+      </button>
+      {BOUTIQUES.map((x) => (
+        <button key={x.id} role="tab" aria-selected={shop === x.id} className={`mall-tab ${shop === x.id ? 'on' : ''}`} style={{ '--shop': x.color, '--shop-ink': x.ink }} onClick={() => { setShop(x.id); setPick(null); }}>
+          {x.name}{dealShop === x.id && <i className="deal-dot" title="Today's deal is here" />}
+        </button>
+      ))}
+    </div>
+  );
+  if (shop === 'friends') {
+    return (
+      <>
+        {tabs}
+        <section className="shop-banner friends-banner">
+          <div className="grow">
+            <h3 className="shop-name">Friends Market</h3>
+            <p>Pieces your friends designed in the Design Studio. Want to sell your own? Make one, then tap Sell.</p>
+          </div>
+          <button className="b sm pink" onClick={() => go('studio')}><Icon name="palette" size={16} /> Design &amp; sell</button>
+        </section>
+        {designs ? <Market me={me} designs={designs} refresh={refreshDesigns} refreshEconomy={refresh} wallet={wallet} onWear={onWear} notify={notify} go={go} /> : null}
+      </>
+    );
+  }
   return (
     <>
-      <div className="mall-tabs" role="tablist">
-        {BOUTIQUES.map((x) => (
-          <button key={x.id} role="tab" aria-selected={shop === x.id} className={`mall-tab ${shop === x.id ? 'on' : ''}`} style={{ '--shop': x.color, '--shop-ink': x.ink }} onClick={() => { setShop(x.id); setPick(null); }}>
-            {x.name}{dealShop === x.id && <i className="deal-dot" title="Today's deal is here" />}
-          </button>
-        ))}
-      </div>
+      {tabs}
       <section className="shop-banner" style={{ '--shop': b.color, '--shop-ink': b.ink }}>
         <div className="grow">
           <h3 className="shop-name">{b.name}</h3>

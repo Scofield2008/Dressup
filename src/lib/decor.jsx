@@ -739,3 +739,24 @@ export const DEFAULT_ROOM = {
     { id: 'decor-plant', x: 88, y: 76 },
   ],
 };
+
+// where a piece may sit (as % of the room): wall pieces on the wall, floor pieces on the floor
+export function placeLimits(d) {
+  if (d.place === 'ceiling') return { y0: (d.h / ROOM_H) * 100, y1: (d.h / ROOM_H) * 100 };
+  if (d.place === 'wall') return { y0: ((d.h + 6) / ROOM_H) * 100, y1: ((WALL_H - 6) / ROOM_H) * 100 };
+  return { y0: ((WALL_H + 8) / ROOM_H) * 100, y1: 99 };
+}
+
+// Put a newly bought piece straight into the room, somewhere free-ish, so you see it right away.
+export function placeNew(room, d) {
+  const r = { ...DEFAULT_ROOM, ...(room || {}), items: [...((room && room.items) || DEFAULT_ROOM.items)] };
+  if (d.kind === 'wall') return { ...r, wall: d.id };
+  if (d.kind === 'floor') return { ...r, floor: d.id };
+  if (r.items.length >= 40) return null;
+  const lim = placeLimits(d);
+  const spots = [50, 30, 70, 18, 82, 40, 60, 10, 90];
+  const taken = r.items.filter((it) => decorById[it.id]?.place === d.place).map((it) => it.x);
+  const x = spots.find((s) => taken.every((t) => Math.abs(t - s) > 9)) ?? 50;
+  const y = d.place === 'floor' ? Math.round(((lim.y0 + lim.y1) / 2 + 8) * 10) / 10 : Math.round(((lim.y0 + lim.y1) / 2) * 10) / 10;
+  return { ...r, items: [...r.items, { id: d.id, x, y: Math.min(y, lim.y1) }] };
+}

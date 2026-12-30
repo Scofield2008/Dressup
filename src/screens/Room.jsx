@@ -4,24 +4,21 @@ import { useEffect, useRef, useState } from 'react';
 import Chibi from '../components/Chibi.jsx';
 import Icon from '../components/Icon.jsx';
 import { Tabs } from '../components/Win.jsx';
-import { DEFAULT_ROOM, DECOR, ROOM_H, ROOM_W, WALL_H, decorById } from '../lib/decor.jsx';
+import { DEFAULT_ROOM, DECOR, ROOM_H, ROOM_W, WALL_H, decorById, placeLimits } from '../lib/decor.jsx';
 import { COIN, questEvent } from '../lib/economy.js';
 import { db } from '../lib/db.js';
 import { DecorThumb } from './Mall.jsx';
+import { DANCES } from '../lib/constants.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ME = '__me';
 
 // where an item may sit (as % of the room): wall pieces on the wall, floor pieces on the floor
-function limits(d) {
-  if (d.place === 'ceiling') return { y0: (d.h / ROOM_H) * 100, y1: (d.h / ROOM_H) * 100 };
-  if (d.place === 'wall') return { y0: ((d.h + 6) / ROOM_H) * 100, y1: ((WALL_H - 6) / ROOM_H) * 100 };
-  return { y0: ((WALL_H + 8) / ROOM_H) * 100, y1: 99 };
-}
+const limits = placeLimits;
 // floor pieces get a little smaller further back, so the room has depth
 const depth = (d, y) => (d.place === 'floor' ? 0.78 + 0.22 * clamp(((y / 100) * ROOM_H - WALL_H) / (ROOM_H - WALL_H), 0, 1) : 1);
 
-export function RoomView({ room, avatar, wearing, edit = false, selected, onSelect, onMove, svgRef }) {
+export function RoomView({ room, avatar, wearing, edit = false, selected, onSelect, onMove, svgRef, act = null }) {
   const wall = decorById[room.wall] || decorById[DEFAULT_ROOM.wall];
   const floor = decorById[room.floor] || decorById[DEFAULT_ROOM.floor];
   const drag = useRef(null);
@@ -54,7 +51,7 @@ export function RoomView({ room, avatar, wearing, edit = false, selected, onSele
   const meNode = (
     <g key="me" transform={`translate(${(me.x / 100) * ROOM_W - 34} ${(me.y / 100) * ROOM_H - 98})`} onPointerDown={(e) => down(e, ME, me)} className={edit ? 'room-grab' : ''}>
       {selected === ME && <rect x="-2" y="-2" width="72" height="104" rx="6" className="room-sel" />}
-      <Chibi avatar={avatar} wearing={wearing} size={68} still />
+      <Chibi avatar={avatar} wearing={wearing} size={68} still={!act} action={act?.a} actionKey={act?.k || 0} />
     </g>
   );
   let meDrawn = false;
@@ -91,6 +88,7 @@ export default function Room({ me, avatar, wearing, owned, visit, clearVisit, go
   const [sel, setSel] = useState(null);
   const [tab, setTab] = useState('item');
   const [busy, setBusy] = useState(false);
+  const [act, setAct] = useState(null);
   const svgRef = useRef(null);
   const mine = new Set(owned);
   const have = (d) => d.price === 0 || mine.has(d.id);
@@ -157,13 +155,20 @@ export default function Room({ me, avatar, wearing, owned, visit, clearVisit, go
         </div>
       )}
       <div className="room-wrap">
-        <RoomView room={room} avatar={visit ? visit.avatar : avatar} wearing={visit ? visit.wearingItems || [] : wearing} edit={edit} selected={sel} onSelect={setSel} onMove={moveTo} svgRef={svgRef} />
+        <RoomView room={room} avatar={visit ? visit.avatar : avatar} wearing={visit ? visit.wearingItems || [] : wearing} edit={edit} selected={sel} onSelect={setSel} onMove={moveTo} svgRef={svgRef} act={edit ? null : act} />
       </div>
 
       {!visit && !edit && (
         <div className="row">
           <button className="b pink grow" onClick={() => setEdit(true)}><Icon name="palette" size={18} /> Decorate</button>
           <button className="b grow" onClick={() => go('mall')}><Icon name="mall" size={18} /> Shop decor</button>
+        </div>
+      )}
+      {!edit && (
+        <div className="row">
+          <button className="b grow dance-btn" onClick={() => setAct((p) => { const i = p ? (DANCES.findIndex(([d]) => d === p.a) + 1) % DANCES.length : 0; return { a: DANCES[i][0], k: (p?.k || 0) + 1 }; })}>
+            <Icon name="sparkle" size={18} /> {act ? `Next move (now: ${DANCES.find(([d]) => d === act.a)?.[1]})` : 'Dance'}
+          </button>
         </div>
       )}
 
