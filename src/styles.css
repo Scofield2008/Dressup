@@ -1018,3 +1018,24 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 .venue-beach { background: linear-gradient(#8fd8ff 0 45%, #7fd3f0 45% 58%, #f5deb0 58%); }
 .venue-garden { background: linear-gradient(#cfeeff 0 55%, #7ccf6a 55%); }
 .venue-house { background: linear-gradient(#f2c8a0 0 58%, #a8744a 58%); }
+
+/* Design Studio */
+.studio, .designer, .my-designs, .market { display: flex; flex-direction: column; gap: 10px; }
+.studio-preview { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px; border: 2px solid var(--ink, #35263a); border-radius: 12px; background: repeating-conic-gradient(#fff 0 25%, #f1ecfb 0 50%) 0 0 / 20px 20px; }
+.studio-thumb { width: 130px; height: 130px; object-fit: contain; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .15)); }
+.studio-thumb.sm { width: 96px; height: 96px; align-self: center; }
+.studio-shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; max-height: 210px; overflow-y: auto; margin-top: 6px; }
+.studio-shapes .pick img { width: 100%; height: 52px; object-fit: contain; }
+.studio-colour { margin-bottom: 6px; }
+.studio-swatches { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.swatch { width: 26px; height: 26px; padding: 0; border: 2px solid var(--ink, #35263a); border-radius: 50%; }
+.swatch.on { box-shadow: 0 0 0 3px var(--accent); }
+.studio-swatches input[type=color] { width: 34px; height: 30px; padding: 0; border: 2px solid var(--ink, #35263a); border-radius: 8px; background: none; }
+.studio-prints { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 6px; max-height: 230px; overflow-y: auto; }
+.studio-print { display: grid; justify-items: center; gap: 2px; padding: 4px; border-radius: 8px; background: var(--field); box-shadow: 0 0 0 1px var(--sh); font-size: 11px; font-weight: 700; }
+.studio-print img { width: 100%; height: 46px; object-fit: contain; }
+.studio-print.on { box-shadow: 0 0 0 2px var(--accent), 0 0 8px var(--accent); }
+.design-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.design-card { display: grid; justify-items: center; gap: 4px; padding: 8px; text-align: center; border: 2px solid var(--ink, #35263a); border-radius: 10px; background: var(--panel, #fff); }
+.design-card img { width: 96px; height: 96px; object-fit: contain; }
+.design-card .row { justify-content: center; }

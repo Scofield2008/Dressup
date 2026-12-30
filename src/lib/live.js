@@ -32,4 +32,5 @@ export const NOTE_TEXT = {
   battle_live: 'Your Fit Battle is live: votes are open',
   gift: 'A friend sent you coins 🪙',
   party: "You're invited to a party 🎉",
+  sale: 'Someone bought your design 🛍️',
 };

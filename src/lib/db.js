@@ -196,6 +196,24 @@ const local = {
   async listParties() {
     return [];
   },
+  // designs live on this phone only when there's no Supabase; the market needs friends
+  async myDesigns() {
+    try { return { mine: JSON.parse(localStorage.getItem('dresup.designs') || '[]'), bought: [] }; } catch { return { mine: [], bought: [] }; }
+  },
+  async saveDesign(d) {
+    const { mine } = await local.myDesigns();
+    const id = d.id || uuid();
+    const row = { id, name: d.name, category: d.category, shape: d.shape, spec: d.spec, price: null, sold: 0, createdAt: Date.now() };
+    localStorage.setItem('dresup.designs', JSON.stringify([row, ...mine.filter((x) => x.id !== id)].slice(0, 40)));
+    return id;
+  },
+  async deleteDesign(id) {
+    const { mine } = await local.myDesigns();
+    localStorage.setItem('dresup.designs', JSON.stringify(mine.filter((x) => x.id !== id)));
+  },
+  async listDesign() { throw new Error('The Friends Market needs friends: connect Supabase first.'); },
+  async market() { return []; },
+  async buyDesign() { throw new Error('The Friends Market needs friends: connect Supabase first.'); },
   async hostParty() {
     throw new Error('Parties need friends: connect Supabase first.');
   },
@@ -296,6 +314,11 @@ const fromOutfitRow = (r) => ({
   itemIds: r.item_ids || [],
   layout: r.layout || {},
   createdAt: new Date(r.created_at).getTime(),
+});
+const fromDesignRow = (r) => ({
+  id: r.id, owner: r.owner, name: r.name, category: r.category, shape: r.shape, spec: r.spec || {},
+  price: r.price ?? null, sold: r.sold || 0, createdAt: new Date(r.created_at).getTime(),
+  designer: r.o ? { id: r.o.id, username: r.o.username, avatar: r.o.avatar || {} } : null,
 });
 const fromProfileRow = (r) => (r ? { id: r.id, username: r.username, avatar: r.avatar || {}, bio: r.bio || '', mood: r.mood || '' } : null);
 
@@ -693,6 +716,37 @@ const cloud = {
   async voteBattle(id, side) {
     check(await supabase.rpc('vote_battle', { bid: id, pick: side }));
   },
+  // ── design studio & friends market (rules in setup.sql) ──
+  async myDesigns() {
+    const uid = await myId();
+    const [mine, copies] = await Promise.all([
+      supabase.from('designs').select('*').eq('owner', uid).order('created_at', { ascending: false }),
+      supabase.from('design_copies').select('paid, bought_at, d:designs(*, o:profiles!designs_owner_fkey(id, username, avatar))').eq('user_id', uid).order('bought_at', { ascending: false }),
+    ]);
+    return {
+      mine: check(mine).map(fromDesignRow),
+      bought: check(copies).filter((c) => c.d).map((c) => ({ ...fromDesignRow(c.d), paid: c.paid })),
+    };
+  },
+  async saveDesign(d) {
+    return check(await supabase.rpc('save_design', { did: d.id || null, name: d.name, category: d.category, shape: d.shape, spec: d.spec }));
+  },
+  async deleteDesign(id) { check(await supabase.rpc('delete_design', { did: id })); },
+  async listDesign(id, price) { check(await supabase.rpc('list_design', { did: id, price })); },
+  async market() {
+    const uid = await myId();
+    const rows = check(
+      await supabase
+        .from('designs')
+        .select('*, o:profiles!designs_owner_fkey(id, username, avatar)')
+        .not('price', 'is', null)
+        .neq('owner', uid)
+        .order('listed_at', { ascending: false })
+        .limit(60)
+    );
+    return rows.map(fromDesignRow);
+  },
+  async buyDesign(id) { return check(await supabase.rpc('buy_design', { did: id })); },
   // ── parties (all rules are enforced by the database functions in setup.sql) ──
   async listParties() {
     const uid = await myId();

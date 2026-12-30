@@ -483,3 +483,55 @@ test('parties: friends only, private to guests, honest votes, no early coins', a
   assert.equal(t2.find((r) => r.user_id === vfriend2.id).votes, 2, 'totals appear once it ends');
   assert.ok((await rpc(victim, 'arrive_party', { pid, img: await look(victim) })).error, 'no arriving after it ends');
 });
+
+test('designs and the friends market: honest specs, friends only, fair coins', async () => {
+  const { victim, vfriend, vfriend2, mallory } = users;
+  const spec = { color: '#ff8fbf', c2: '#ffffff', c3: '#1b1b1f', pattern: 'stripes', graphic: 'star', tags: ['y2k'] };
+  const save = (u, s, extra = {}) => rpc(u, 'save_design', { did: null, name: 'Pink stripe tee', category: 'tops', shape: 'tee', spec: s, ...extra });
+  // junk is refused
+  assert.ok((await save(victim, { ...spec, color: '"><script>alert(1)</script>' })).error, 'colours must be hex');
+  assert.ok((await save(victim, { ...spec, onload: 'x' })).error, 'no extra keys');
+  assert.ok((await save(victim, { ...spec, pattern: 'url(javascript:alert(1))' })).error, 'patterns are plain words');
+  assert.ok((await save(victim, { ...spec, tags: ['a', 'b', 'c', 'd'] })).error, 'at most 3 vibe tags');
+  assert.ok((await save(victim, spec, { category: 'costumes' })).error, 'only real categories');
+  assert.ok((await save(victim, spec, { name: 'x'.repeat(31) })).error, 'name up to 30');
+  assert.ok((await victim.client.from('designs').insert({ owner: victim.id, name: 'x', category: 'tops', shape: 'tee', spec })).error, 'no direct inserts');
+  const { data: did, error } = await save(victim, spec);
+  assert.equal(error, null);
+
+  // not on sale: only the owner sees it
+  assert.equal((await vfriend.client.from('designs').select('id').eq('id', did)).data.length, 0, 'unlisted designs are private');
+  assert.ok((await rpc(vfriend, 'buy_design', { did })).error, 'cannot buy an unlisted design');
+  assert.ok((await rpc(vfriend, 'list_design', { did, price: 20 })).error, "cannot list someone else's design");
+  assert.ok((await rpc(victim, 'list_design', { did, price: 5 })).error, 'price at least 20');
+  assert.ok((await rpc(victim, 'list_design', { did, price: 9999 })).error, 'price at most 500');
+  assert.equal((await rpc(victim, 'list_design', { did, price: 50 })).error, null);
+  assert.equal((await vfriend.client.from('designs').select('id').eq('id', did)).data.length, 1, 'friends see it on sale');
+  assert.equal((await mallory.client.from('designs').select('id').eq('id', did)).data.length, 0, 'strangers do not');
+  assert.ok((await rpc(mallory, 'buy_design', { did })).error, 'strangers cannot buy');
+  assert.ok((await rpc(victim, 'buy_design', { did })).error, 'cannot buy your own design');
+
+  // a fair sale
+  for (let i = 0; i < 5; i++) await rpc(vfriend, 'earn', { src: 'walk' });
+  const coins = async (u) => (await u.client.from('wallets').select('coins').eq('user_id', u.id)).data[0]?.coins ?? 0;
+  const b0 = await coins(vfriend), s0 = await coins(victim);
+  assert.ok(b0 >= 50, `the buyer needs coins for this test (has ${b0})`);
+  {
+    assert.equal((await rpc(vfriend, 'buy_design', { did })).error, null);
+    assert.equal(await coins(vfriend), b0 - 50, 'buyer pays the price');
+    assert.equal(await coins(victim), s0 + 45, 'seller gets 90%');
+    assert.ok((await rpc(vfriend, 'buy_design', { did })).error, 'no buying twice');
+    assert.equal((await vfriend.client.from('design_copies').select('design_id').eq('design_id', did)).data.length, 1, 'the buyer has a copy');
+    // a sold design is locked, and the buyer keeps it even if it comes off sale
+    assert.ok((await rpc(victim, 'save_design', { did, name: 'bait', category: 'tops', shape: 'tee', spec: { ...spec, color: '#000000' } })).error, 'a sold design cannot change');
+    assert.ok((await rpc(victim, 'delete_design', { did })).error, 'or be deleted');
+    await rpc(victim, 'list_design', { did, price: null });
+    assert.equal((await vfriend.client.from('designs').select('id').eq('id', did)).data.length, 1, 'the buyer still sees their copy');
+    assert.equal((await vfriend2.client.from('designs').select('id').eq('id', did)).data.length, 0, 'others no longer do');
+  }
+  const poor = await coins(vfriend2);
+  const { data: d2 } = await save(victim, spec);
+  await rpc(victim, 'list_design', { did: d2, price: 500 });
+  if (poor < 500) assert.ok((await rpc(vfriend2, 'buy_design', { did: d2 })).error, 'cannot buy without the coins');
+  assert.equal(await coins(vfriend2), poor, 'and nothing is taken');
+});

@@ -475,7 +475,7 @@ $$;
 alter table public.notifications add column if not exists battle_id uuid references public.battles (id) on delete cascade;
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check
-  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live', 'gift', 'party'));
+  check (kind in ('reaction', 'comment', 'friend_request', 'friend_accept', 'styled', 'battle', 'battle_live', 'gift', 'party', 'sale'));
 
 create or replace function public.start_battle(opp uuid, theme text, img text)
 returns uuid
@@ -1268,6 +1268,163 @@ declare f text;
 begin
   foreach f in array array['can_see_party(uuid)', 'host_party(text, text, text, int, uuid[])', 'own_party_image(text)', 'arrive_party(uuid, text)',
                            'vote_party(uuid, uuid)', 'end_party(uuid)', 'party_tallies(uuid[])', 'party_image_visible(text)'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- ───────────── design studio & friends market ─────────────
+-- A design is a small description of a piece (shape, colours, print, graphic, vibe tags), never a
+-- picture, so nothing anyone uploads is shown to anyone else. You can list a design for 20-500
+-- coins; friends who buy it get their own copy. The seller gets 90% (10% goes nowhere, so the
+-- market can't be used to move unlimited coins between accounts), and a seller can earn at most
+-- 1000 coins a day from sales. A design someone has bought can't be changed or deleted.
+create table if not exists public.designs (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references public.profiles (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 30),
+  category text not null check (category in ('tops', 'bottoms', 'dresses', 'outerwear', 'legwear', 'belts', 'shoes', 'bags', 'accessories', 'jewelry')),
+  shape text not null check (shape ~ '^[a-z0-9-]{1,20}$'),
+  spec jsonb not null,
+  price int check (price between 20 and 500),
+  listed_at timestamptz,
+  sold int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists designs_owner_idx on public.designs (owner, created_at desc);
+create index if not exists designs_listed_idx on public.designs (listed_at desc) where price is not null;
+
+create table if not exists public.design_copies (
+  design_id uuid not null references public.designs (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  paid int not null,
+  bought_at timestamptz not null default now(),
+  primary key (design_id, user_id)
+);
+create index if not exists design_copies_user_idx on public.design_copies (user_id);
+
+alter table public.designs enable row level security;
+alter table public.design_copies enable row level security;
+revoke insert, update, delete on public.designs from anon, authenticated;
+revoke insert, update, delete on public.design_copies from anon, authenticated;
+
+-- The designer sees their designs; friends see the ones on sale; buyers keep seeing what they bought.
+drop policy if exists "designs visible" on public.designs;
+create policy "designs visible" on public.designs for select to authenticated using (
+  owner = auth.uid()
+  or (price is not null and public.are_friends(owner, auth.uid()))
+  or exists (select 1 from public.design_copies c where c.design_id = id and c.user_id = auth.uid())
+);
+drop policy if exists "design copies mine" on public.design_copies;
+create policy "design copies mine" on public.design_copies for select to authenticated using (user_id = auth.uid());
+
+-- Only these keys, with hex colours and short lower-case words.
+create or replace function public.valid_design_spec(spec jsonb)
+returns boolean
+language sql immutable set search_path = ''
+as $$
+  select jsonb_typeof(spec) = 'object'
+     and pg_column_size(spec) < 600
+     and not exists (select 1 from jsonb_object_keys(spec) k where k not in ('color', 'c2', 'c3', 'pattern', 'graphic', 'tags'))
+     and coalesce(spec->>'color', '') ~ '^#[0-9a-f]{6}$'
+     and coalesce(spec->>'c2', '#000000') ~ '^#[0-9a-f]{6}$'
+     and coalesce(spec->>'c3', '#000000') ~ '^#[0-9a-f]{6}$'
+     and (spec->'pattern' is null or jsonb_typeof(spec->'pattern') = 'null' or coalesce(spec->>'pattern', '') ~ '^[a-z0-9-]{1,20}$')
+     and (spec->'graphic' is null or jsonb_typeof(spec->'graphic') = 'null' or coalesce(spec->>'graphic', '') ~ '^[a-z0-9-]{1,20}$')
+     and (spec->'tags' is null or (jsonb_typeof(spec->'tags') = 'array' and jsonb_array_length(spec->'tags') <= 3
+          and not exists (select 1 from jsonb_array_elements(spec->'tags') t where jsonb_typeof(t) <> 'string' or (t #>> '{}') !~ '^[a-z0-9 ]{1,16}$')));
+$$;
+
+-- Save a new design (id null) or change one of yours that nobody has bought yet.
+create or replace function public.save_design(did uuid, name text, category text, shape text, spec jsonb)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  d public.designs;
+  out_id uuid;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  if char_length(coalesce(btrim(name), '')) not between 1 and 30 then raise exception 'Name your design (up to 30 letters)'; end if;
+  if category is null or category not in ('tops', 'bottoms', 'dresses', 'outerwear', 'legwear', 'belts', 'shoes', 'bags', 'accessories', 'jewelry') then raise exception 'Pick a category'; end if;
+  if coalesce(shape, '') !~ '^[a-z0-9-]{1,20}$' then raise exception 'Pick a shape'; end if;
+  if spec is null or not public.valid_design_spec(spec) then raise exception 'That design has something odd in it'; end if;
+  if did is null then
+    if (select count(*) from public.designs where owner = me) >= 40 then raise exception 'You have 40 designs. Delete one to make room.'; end if;
+    if (select count(*) from public.designs where owner = me and created_at > now() - interval '24 hours') >= 20 then raise exception 'You made 20 designs today. Your sewing machine needs a rest!'; end if;
+    insert into public.designs (owner, name, category, shape, spec) values (me, btrim(name), category, shape, spec) returning id into out_id;
+    return out_id;
+  end if;
+  select * into d from public.designs where id = did and owner = me for update;
+  if d.id is null then raise exception 'Design not found'; end if;
+  if d.sold > 0 then raise exception 'Someone bought this design, so it can''t change. Save it as a new one.'; end if;
+  update public.designs set name = btrim(save_design.name), category = save_design.category, shape = save_design.shape, spec = save_design.spec, updated_at = now() where id = did;
+  return did;
+end $$;
+
+create or replace function public.delete_design(did uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare d public.designs;
+begin
+  select * into d from public.designs where id = did and owner = auth.uid() for update;
+  if d.id is null then raise exception 'Design not found'; end if;
+  if d.sold > 0 then raise exception 'Someone bought this design, so it stays. You can take it off sale instead.'; end if;
+  delete from public.designs where id = did;
+end $$;
+
+-- Put a design on sale (price 20-500) or take it off (price null).
+create or replace function public.list_design(did uuid, price int)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if price is not null and (price < 20 or price > 500) then raise exception 'Price it between 20 and 500 coins'; end if;
+  update public.designs set price = list_design.price, listed_at = case when list_design.price is null then null else coalesce(listed_at, now()) end, updated_at = now()
+    where id = did and owner = auth.uid();
+  if not found then raise exception 'Design not found'; end if;
+end $$;
+
+create or replace function public.buy_design(did uuid)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  today date := (now() at time zone 'utc')::date;
+  d public.designs;
+  gain int;
+  earned int;
+  bal int;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  select * into d from public.designs where id = did for update;
+  if d.id is null or d.price is null or not public.are_friends(d.owner, me) then raise exception 'That design isn''t for sale'; end if;
+  if d.owner = me then raise exception 'That''s your own design'; end if;
+  if exists (select 1 from public.design_copies where design_id = did and user_id = me) then raise exception 'You already have this design'; end if;
+  insert into public.wallets (user_id) values (me), (d.owner) on conflict do nothing;
+  perform 1 from public.wallets where user_id in (me, d.owner) order by user_id for update;
+  select coins into bal from public.wallets where user_id = me;
+  if bal < d.price then raise exception 'Not enough coins (you have %)', bal; end if;
+  gain := d.price - greatest(2, d.price / 10);
+  select coalesce(sum(c.amount), 0) into earned from public.coin_log c where c.user_id = d.owner and c.source = 'sale' and c.day = today;
+  if earned + gain > 1000 then raise exception 'This designer has sold out for today. Try tomorrow!'; end if;
+  update public.wallets set coins = coins - d.price, updated_at = now() where user_id = me returning coins into bal;
+  update public.wallets set coins = coins + gain, updated_at = now() where user_id = d.owner;
+  insert into public.coin_log (user_id, source, ref, amount) values (me, 'market', did::text, -d.price), (d.owner, 'sale', did::text || ':' || me::text, gain);
+  insert into public.design_copies (design_id, user_id, paid) values (did, me, d.price);
+  update public.designs set sold = sold + 1 where id = did;
+  insert into public.notifications (user_id, actor_id, kind, body) values (d.owner, me, 'sale', gain::text || ' · ' || d.name);
+  return jsonb_build_object('coins', bal, 'paid', d.price);
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['valid_design_spec(jsonb)', 'save_design(uuid, text, text, text, jsonb)', 'delete_design(uuid)', 'list_design(uuid, int)', 'buy_design(uuid)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

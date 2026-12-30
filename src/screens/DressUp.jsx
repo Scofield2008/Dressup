@@ -76,11 +76,12 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
   const drag = useRef(null);
   const sayTimer = useRef(null);
 
-  const all = [...items, ...BUILTINS]; // look up every piece, even out-of-season ones you already wear
+  const all = [...items, ...BUILTINS, ...starter.filter((i) => i.designed)]; // every piece, even out-of-season ones you already wear, and your designs
   const byId = Object.fromEntries(all.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const inCat = items.filter((i) => i.category === cat);
-  const starterInCat = starter.filter((i) => i.category === cat);
+  const designsInCat = starter.filter((i) => i.designed && i.category === cat);
+  const starterInCat = starter.filter((i) => !i.designed && i.category === cat);
   const boxOf = (item) => layout[item.id] || defaultBox(item);
 
   useEffect(() => {
@@ -220,6 +221,12 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
             </button>
           ))}
           <button className="pick add" onClick={() => go('snap')} aria-label="Snap a new piece"><Icon name="plus" size={26} /></button>
+          {designsInCat.length > 0 && <span className="pick-label">My designs</span>}
+          {designsInCat.map((item) => (
+            <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)} title={item.name}>
+              <img loading="lazy" decoding="async" src={item.url} alt={item.name} />
+            </button>
+          ))}
           {starterInCat.length > 0 && <span className="pick-label">Starter</span>}
           {starterInCat.map((item) => (
             <button key={item.id} className={`pick ${wearingIds.includes(item.id) ? 'on' : ''}`} onClick={() => toggle(item)} aria-pressed={wearingIds.includes(item.id)} title={item.name}>

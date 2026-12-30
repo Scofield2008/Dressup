@@ -2,7 +2,7 @@ import { putOn } from './lib/outfit.js';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { db, isCloud } from './lib/db.js';
 import { DEFAULT_AVATAR } from './lib/constants.js';
-import { BUILTINS, visibleStarter } from './lib/builtins.js';
+import { BUILTINS, designItem, visibleStarter } from './lib/builtins.js';
 import { activeDrops } from './lib/weekly.js';
 import { planReminders } from './lib/reminders.js';
 import { streakFrom } from './lib/social.js';
@@ -55,6 +55,7 @@ const Room = screen(() => import('./screens/Room.jsx'));
 const Runway = screen(() => import('./screens/Runway.jsx'));
 const Jobs = screen(() => import('./screens/Jobs.jsx'));
 const Parties = screen(() => import('./screens/Parties.jsx'));
+const Studio = screen(() => import('./screens/Studio.jsx'));
 const Rival = screen(() => import('./screens/Rival.jsx'));
 const Quiz = screen(() => import('./screens/Quiz.jsx'));
 
@@ -77,6 +78,7 @@ export default function App() {
   const [items, setItems] = useState([]);
   const [outfits, setOutfits] = useState([]);
   const [wearingIds, setWearingIds] = useState([]);
+  const [designs, setDesigns] = useState({ mine: [], bought: [] });
   const [layout, setLayout] = useState({});
   const [bg, setBg] = useState('radial-gradient(circle at 50% 35%,#ffffff,#d6d0ef)');
   const [win, setWin] = useState(null);
@@ -175,7 +177,7 @@ export default function App() {
       setProfile(prof);
       setItems(its);
       setOutfits(ofs);
-      setWearingIds((avatar.wearing || []).filter((id) => its.some((i) => i.id === id) || BUILTINS.some((b) => b.id === id)));
+      setWearingIds((avatar.wearing || []).filter((id) => its.some((i) => i.id === id) || BUILTINS.some((b) => b.id === id) || String(id).startsWith('design-')));
     })().catch((e) => setLoadError(e.message));
   }, [user?.id]);
 
@@ -237,12 +239,15 @@ export default function App() {
   }, [profile?.avatar?.setup]);
 
   // a friend sent coins: show the new balance
-  useLive((e) => e.kind === 'notification' && e.note === 'gift', () => { refreshEconomy().catch(() => {}); });
+  useLive((e) => e.kind === 'notification' && (e.note === 'gift' || e.note === 'sale'), () => { refreshEconomy().catch(() => {}); });
+  // your own designs and the ones you bought from friends, wearable everywhere
+  const refreshDesigns = useCallback(async () => { try { setDesigns(await db.myDesigns()); } catch { /* keep what we have */ } }, []);
+  useEffect(() => { if (user) refreshDesigns(); }, [user?.id, refreshDesigns]); // eslint-disable-line react-hooks/exhaustive-deps
   // quest: wearing something (checked whenever the outfit changes)
   const wearKey = wearingIds.join();
   useEffect(() => {
     if (!user || !wearingIds.length) return;
-    const all = [...items, ...BUILTINS];
+    const all = [...items, ...BUILTINS, ...[...designs.mine, ...designs.bought].map(designItem)];
     questEvent('wear', { wearing: wearingIds.map((id) => all.find((i) => i.id === id)).filter(Boolean) });
   }, [wearKey]);
   // coins: load the wallet, and listen for earnings and quest progress from any screen
@@ -329,7 +334,7 @@ export default function App() {
       setOutfits((xs) => xs.filter((x) => x.id !== id));
     },
     wear: (item) => {
-      const byId = Object.fromEntries([...items, ...BUILTINS].map((i) => [i.id, i]));
+      const byId = Object.fromEntries([...items, ...BUILTINS, ...[...designs.mine, ...designs.bought].map(designItem)].map((i) => [i.id, i]));
       setWearingIds((ids) => putOn(ids.map((id) => byId[id]).filter(Boolean), item).map((i) => i.id));
       open('dress');
     },
@@ -367,8 +372,9 @@ export default function App() {
     );
   }
 
-  const allItems = [...items, ...BUILTINS];
-  const starterNow = visibleStarter([...(profile.avatar?.unlocked || []), ...owned]);
+  const designItems = [...designs.mine, ...designs.bought].map(designItem);
+  const allItems = [...items, ...BUILTINS, ...designItems];
+  const starterNow = [...visibleStarter([...(profile.avatar?.unlocked || []), ...owned]), ...designItems];
   const wearPieces = (pieces) => { setWearingIds(pieces.map((p) => p.id)); setLayout({}); questEvent('look'); open('dress'); };
   const byId = Object.fromEntries(allItems.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
@@ -462,6 +468,7 @@ export default function App() {
     mystery: <MysteryBox profile={profile} onSaveProfile={saveProfile} onWear={actions.wear} notify={notify} />,
     rush: <StyleRush profile={profile} items={[...items, ...starterNow]} onSaveProfile={saveProfile} notify={notify} />,
     runway: <Runway avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,
+    studio: <Studio me={me} avatar={avatar} wearing={wearing} designs={designs} refresh={refreshDesigns} refreshEconomy={refreshEconomy} wallet={wallet} onWear={actions.wear} notify={notify} setStatus={setStatus} go={open} />,
     party: <Parties me={me} avatar={avatar} wearing={wearing} notify={notify} setStatus={setStatus} go={open} />,
     jobs: <Jobs me={me} profile={profile} items={[...items, ...starterNow]} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} />,
     rival: <Rival avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,

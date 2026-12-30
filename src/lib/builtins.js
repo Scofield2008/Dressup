@@ -1057,3 +1057,70 @@ export const SHOP_WEAR = () => BUILTINS.filter((b) => b.shop);
 export const RARE_POOL = () => BUILTINS.filter((b) => b.rare);
 
 export const isBuiltin = (id) => typeof id === 'string' && id.startsWith('starter-');
+
+// ─── Design Studio ───
+// A design is stored as a small spec (no pictures), drawn here like the built-in pieces.
+export const STUDIO_CATEGORIES = ['tops', 'bottoms', 'dresses', 'outerwear', 'legwear', 'belts', 'shoes', 'bags', 'accessories', 'jewelry'];
+export const STUDIO_PATTERNS = ['solid', 'stripes', 'pinstripe', 'plaid', 'gingham', 'checker', 'houndstooth', 'argyle', 'polka', 'hearts', 'stars', 'floral', 'paisley', 'ankara', 'kente', 'adire', 'asooke', 'dashiki', 'lace', 'denim', 'camo', 'leopard', 'zebra', 'snake', 'croc', 'tiedye', 'tweed', 'quilted', 'cable', 'velour', 'satin', 'sequin', 'metallic', 'holo', 'galaxy', 'flames', 'fur', 'pixel'];
+export const STUDIO_GRAPHICS = ['none', 'star', 'heart', 'smiley', 'skull', 'butterfly', 'bigbow', 'varsity', 'crest', 'pocket', 'collar', 'patches', 'buttons6', 'epaulets', 'satinlapel', 'napoleon', 'sailor'];
+export const STUDIO_VIBES = ['casual', 'street', 'y2k', 'formal', 'luxe', 'afro drip', 'naija', 'sporty', 'soft', 'coquette', 'grunge', 'going out', 'career', 'cozy', 'boho', 'old money'];
+
+/** The base shapes you can design on, per category (every shape some built-in piece is drawn with). */
+export const BASE_SHAPES = (() => {
+  const out = {};
+  for (const b of BUILTINS) {
+    if (!b.draw || !STUDIO_CATEGORIES.includes(b.category) || EYEWEAR[b.draw.shape]) continue;
+    (out[b.category] ||= []);
+    if (!out[b.category].includes(b.draw.shape)) out[b.category].push(b.draw.shape);
+  }
+  // glasses get their own frames (the lens colour is the detail colour)
+  out.accessories = [...(out.accessories || []), ...Object.keys(EYEWEAR)];
+  return out;
+})();
+
+const HEX = /^#[0-9a-f]{6}$/;
+const WORD = /^[a-z0-9-]{1,20}$/;
+/** Keep only what a design may contain. Used before saving and before drawing anyone's design. */
+export function cleanDesign(d) {
+  const s = d?.spec || {};
+  const hex = (v, f) => (typeof v === 'string' && HEX.test(v.toLowerCase()) ? v.toLowerCase() : f);
+  const category = STUDIO_CATEGORIES.includes(d?.category) ? d.category : 'tops';
+  const shapes = BASE_SHAPES[category] || [];
+  return {
+    ...d,
+    name: String(d?.name || '').slice(0, 30),
+    category,
+    shape: shapes.includes(d?.shape) ? d.shape : shapes[0],
+    spec: {
+      color: hex(s.color, '#ff8fbf'),
+      c2: hex(s.c2, '#ffffff'),
+      c3: hex(s.c3, '#1b1b1f'),
+      pattern: STUDIO_PATTERNS.includes(s.pattern) && s.pattern !== 'solid' ? s.pattern : null,
+      graphic: STUDIO_GRAPHICS.includes(s.graphic) && s.graphic !== 'none' ? s.graphic : null,
+      tags: (Array.isArray(s.tags) ? s.tags : []).filter((t) => STUDIO_VIBES.includes(t)).slice(0, 3),
+    },
+  };
+}
+export const designSpecWord = (v) => typeof v === 'string' && WORD.test(v);
+
+/** A saved design as a wearable piece. */
+export function designItem(raw) {
+  const d = cleanDesign(raw);
+  const { color, c2, c3, pattern, graphic, tags } = d.spec;
+  const spec = { shape: d.shape, color, c2, c3, ...(pattern ? { pattern } : {}), ...(graphic ? { graphic } : {}) };
+  return {
+    id: `design-${d.id || 'draft'}`,
+    designId: d.id || null,
+    designed: true,
+    category: d.category,
+    shape: WEAR_AS[d.shape] || d.shape,
+    color,
+    colorName: colorName(color),
+    tags: [...tags, 'designed'],
+    name: d.name || 'my design',
+    draw: spec,
+    url: url(spec),
+    owner: d.owner || null,
+    createdAt: d.createdAt || 0,
+  };
+}

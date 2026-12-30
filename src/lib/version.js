@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.13.0',
+    title: "What's new in DressUp 1.13",
+    items: [
+      ['palette', 'Design Studio', 'Make your own pieces: tops, trousers, dresses, jackets, shoes, bags, hats, glasses and jewellery. Pick the shape, colours, print (ankara, kente, adire, lace and more), a graphic and a vibe.'],
+      ['mall', 'Friends Market', 'Put a design on sale for 20 to 500 coins. Friends buy their own copy and you get 90% of the price.'],
+      ['dress', 'Wear it everywhere', 'Your designs show up in Dress Up under My designs, and work in Jobs, Parties, battles and fits.'],
+    ],
+  },
+  {
     version: '1.12.0',
     title: "What's new in DressUp 1.12",
     items: [
