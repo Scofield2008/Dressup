@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.16.0',
+    title: "What's new in DressUp 1.16",
+    items: [
+      ['camera', 'Make a dance video 🎬', 'Dress Up → Share → Make a dance video. Pick a move, a song, a backdrop and a caption, and get an 8-second clip for WhatsApp Status, TikTok or Reels.'],
+      ['star', 'Runway walk clips', 'Your character struts up and down the runway to Catwalk Drill (or any song you like).'],
+      ['me', 'Your @ stays private', 'Your username only goes on the video if you tick the box.'],
+    ],
+  },
+  {
     version: '1.15.1',
     title: "What's new in DressUp 1.15.1",
     items: [

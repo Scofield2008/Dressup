@@ -12,6 +12,7 @@ import { BUILTINS } from '../lib/builtins.js';
 import { OCCASIONS, getWeather, styleOutfit, weatherLabel } from '../lib/stylist.js';
 import { themeFor, weekKey } from '../lib/weekly.js';
 import { Options } from '../components/Win.jsx';
+import ClipMaker from '../components/ClipMaker.jsx';
 
 // Where each piece sits on the "Real" canvas (percent of canvas), lined up with the mannequin.
 export function defaultBox(item) {
@@ -59,7 +60,7 @@ function Mannequin() {
   );
 }
 
-export default function DressUp({ items, starter = [], avatar, wearingIds, setWearingIds, layout, setLayout, bg, setBg, onSaveFit, onPost, go, notify, setStatus }) {
+export default function DressUp({ items, starter = [], username, avatar, wearingIds, setWearingIds, layout, setLayout, bg, setBg, onSaveFit, onPost, go, notify, setStatus }) {
   const dialog = useDialog();
   const [view, setView] = useState('doll');
   const [cat, setCat] = useState('tops');
@@ -69,6 +70,7 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
   const [act, setAct] = useState({ a: 'wave', k: 1 });
   const [mood, setMood] = useState('idle');
   const [shareOpen, setShareOpen] = useState(false);
+  const [clipOpen, setClipOpen] = useState(false);
   const [emote, setEmote] = useState(null);
   const [emoteOpen, setEmoteOpen] = useState(false);
   const emoteTimer = useRef(null);
@@ -325,12 +327,14 @@ export default function DressUp({ items, starter = [], avatar, wearingIds, setWe
               <button className="b pink wide" onClick={() => share('check')}><Icon name="flame" size={18} /> Post as today's Fit Check</button>
               <button className="b wide" onClick={() => { setShareOpen(false); onPost({ kind: 'dm', itemIds: wearingIds }); }}><Icon name="mail" size={18} /> Send to a friend</button>
               <button className="b wide" onClick={() => share('challenge')}><Icon name="crown" size={18} /> Enter {themeFor(weekKey()).name}</button>
+              <button className="b pink wide" onClick={() => { setShareOpen(false); setClipOpen(true); }}><Icon name="camera" size={18} /> Make a dance video 🎬</button>
               <button className="b wide" onClick={() => share('outside')}><Icon name="share" size={18} /> Share outside (story, chats…)</button>
               <button className="b wide" onClick={() => setShareOpen(false)}>Cancel</button>
             </div>
           </div>
         </div>
       )}
+      {clipOpen && <ClipMaker avatar={avatar} wearing={wearing} username={username} notify={notify} onClose={() => setClipOpen(false)} />}
       {view === 'real' && (
         <label className="check" style={{ flex: 'none' }}>
           <input type="checkbox" checked={mannequin} onChange={(e) => setMannequin(e.target.checked)} /> Show mannequin guide

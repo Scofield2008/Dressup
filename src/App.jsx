@@ -411,6 +411,7 @@ export default function App() {
     snap: <Snap onSave={actions.addItem} notify={notify} setStatus={setStatus} />,
     dress: (
       <DressUp
+        username={profile.username}
         items={items}
         starter={starterNow}
         avatar={avatar}

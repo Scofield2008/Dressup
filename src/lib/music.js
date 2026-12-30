@@ -140,6 +140,7 @@ export const TRACKS = [
 
 let ctx = null;
 let master = null;
+let compOut = null; // the mix before the volume knob, for recording clips
 let bus = null; // everything goes through here, then a gentle compressor
 let fxEcho = null;
 let fxVerb = null;
@@ -173,6 +174,7 @@ function ensure() {
   comp.threshold.value = -14; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2;
   bus = ctx.createGain();
   bus.connect(comp).connect(master).connect(ctx.destination);
+  compOut = comp;
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -514,7 +516,7 @@ export function setVolume(v) {
 
 /* ───── Runway Rhythm: play one song from the top, on a clock the game can read ───── */
 // The game needs to know exactly when each beat is heard, so it uses the same audio clock.
-export function startSong(track) {
+export function startSong(track, lead = 1.2) {
   ensure();
   audioSession('playback');
   if (ctx.state === 'suspended') ctx.resume();
@@ -522,7 +524,7 @@ export function startSong(track) {
   current = track % TRACKS.length;
   applyTrack();
   step = 0;
-  nextTime = ctx.currentTime + 1.2; // a short breath before the first beat
+  nextTime = ctx.currentTime + lead; // a short breath before the first beat
   playing = true;
   timer = setInterval(schedule, 25);
   return nextTime;
@@ -568,4 +570,15 @@ export function applySettings(s) {
     else play(s.track);
   } else stop();
   listeners.forEach((fn) => fn(s));
+}
+
+/** For video clips: the music as a MediaStream at a fixed level (whatever the volume knob says). */
+export function recordTap() {
+  ensure();
+  if (ctx.state === 'suspended') ctx.resume();
+  const dest = ctx.createMediaStreamDestination();
+  const g = ctx.createGain();
+  g.gain.value = 0.5;
+  compOut.connect(g).connect(dest);
+  return { stream: dest.stream, stop: () => { try { compOut.disconnect(g); g.disconnect(); } catch { /* already gone */ } } };
 }

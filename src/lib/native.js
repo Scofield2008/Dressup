@@ -52,23 +52,35 @@ function blobToBase64(blob) {
 
 // Share an image (story, WhatsApp, save…). Falls back to a download on desktop browsers.
 export async function shareImage(blob, filename = 'dresup-fit.png') {
+  return shareFile(blob, filename, 'My DressUp fit');
+}
+
+/** Share a picture or video: the phone's share sheet (WhatsApp, TikTok, IG…), or a download. */
+export async function shareFile(blob, filename, title = 'DressUp') {
   if (isNative) {
     const { Filesystem, Directory } = await import('@capacitor/filesystem');
     const { Share } = await import('@capacitor/share');
     const data = await blobToBase64(blob);
     const file = await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache });
-    await Share.share({ title: 'My DressUp fit', files: [file.uri] });
+    await Share.share({ title, files: [file.uri] });
     return 'shared';
   }
-  const file = new File([blob], filename, { type: 'image/png' });
+  const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'My DressUp fit' });
+      await navigator.share({ files: [file], title });
       return 'shared';
     } catch (e) {
       if (e?.name === 'AbortError') return 'cancelled';
     }
   }
+  return saveFile(blob, filename);
+}
+
+/** Save to the phone / computer. */
+export async function saveFile(blob, filename) {
+  // in the Android app the share sheet has "Save to device" / Files, which needs no storage permission
+  if (isNative) return shareFile(blob, filename, 'Save your clip');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
