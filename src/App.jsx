@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { db, isCloud } from './lib/db.js';
 import { DEFAULT_AVATAR } from './lib/constants.js';
 import { BUILTINS, designItem, visibleStarter } from './lib/builtins.js';
+const RARE_IDS = new Set(BUILTINS.filter((b) => b.rare).map((b) => b.id));
 import { activeDrops } from './lib/weekly.js';
 import { planReminders } from './lib/reminders.js';
 import { streakFrom } from './lib/social.js';
@@ -393,7 +394,9 @@ export default function App() {
 
   const designItems = [...designs.mine, ...designs.bought].map(designItem);
   const allItems = [...items, ...BUILTINS, ...designItems];
-  const starterNow = [...visibleStarter([...(profile.avatar?.unlocked || []), ...owned]), ...designItems];
+  // rares: online the server's owned list is the truth (the box is opened there); offline the profile keeps them
+  const unlockedNow = isCloud ? owned.filter((id) => RARE_IDS.has(id)) : profile.avatar?.unlocked || [];
+  const starterNow = [...visibleStarter([...unlockedNow, ...owned]), ...designItems];
   const wearPieces = (pieces) => { setWearingIds(pieces.map((p) => p.id)); setLayout({}); questEvent('look'); open('dress'); };
   const byId = Object.fromEntries(allItems.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
@@ -425,7 +428,7 @@ export default function App() {
       />
     ),
     fits: <Fits items={allItems} outfits={outfits} avatar={avatar} onLoad={actions.loadFit} onDelete={actions.deleteOutfit} go={open} />,
-    me: <Character profile={profile} items={items} outfits={outfits} wearing={wearing} user={user} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} />,
+    me: <Character profile={isCloud ? { ...profile, avatar: { ...profile.avatar, unlocked: unlockedNow } } : profile} items={items} outfits={outfits} wearing={wearing} user={user} onSaveProfile={saveProfile} notify={notify} setStatus={setStatus} />,
     friends: (
       <Friends
         me={me}
@@ -485,7 +488,7 @@ export default function App() {
         notify={notify}
       />
     ),
-    mystery: <MysteryBox profile={profile} onSaveProfile={saveProfile} onWear={actions.wear} notify={notify} />,
+    mystery: <MysteryBox profile={profile} unlocked={unlockedNow} refreshOwned={refreshEconomy} onSaveProfile={saveProfile} onWear={actions.wear} notify={notify} />,
     rush: <StyleRush profile={profile} items={[...items, ...starterNow]} onSaveProfile={saveProfile} notify={notify} />,
     runway: <Runway avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,
     studio: <Studio key={openOpts.tab || 'studio'} startTab={openOpts.tab} me={me} avatar={avatar} wearing={wearing} designs={designs} refresh={refreshDesigns} refreshEconomy={refreshEconomy} wallet={wallet} onWear={actions.wear} notify={notify} setStatus={setStatus} go={open} />,

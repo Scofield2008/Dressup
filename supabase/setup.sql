@@ -665,6 +665,9 @@ create table if not exists public.shop_items (
   price int not null check (price >= 0),
   kind text not null check (kind in ('wear', 'decor'))
 );
+-- 'rare' / 'legendary': Mystery Box pieces. Never sold, only given out by open_box().
+alter table public.shop_items drop constraint if exists shop_items_kind_check;
+alter table public.shop_items add constraint shop_items_kind_check check (kind in ('wear', 'decor', 'rare', 'legendary'));
 create table if not exists public.owned (
   user_id uuid not null references public.profiles (id) on delete cascade,
   item_id text not null references public.shop_items (id) on delete cascade,
@@ -864,7 +867,7 @@ declare
   bal int;
 begin
   if me is null then raise exception 'Not signed in'; end if;
-  select price into cost from public.shop_items where id = item;
+  select price into cost from public.shop_items where id = item and kind in ('wear', 'decor');
   if cost is null then raise exception 'That isn''t for sale'; end if;
   if cost = 0 then raise exception 'That one is free, it''s already yours'; end if;
   select * into deal from public.todays_deal();
@@ -1146,7 +1149,23 @@ insert into public.shop_items (id, price, kind) values
   ('decor-arcade', 560, 'decor'),
   ('decor-mini-fridge', 140, 'decor'),
   ('decor-surfboard', 160, 'decor'),
-  ('decor-polaroids', 90, 'decor')
+  ('decor-polaroids', 90, 'decor'),
+  ('starter-pixel-shades', 0, 'rare'),
+  ('starter-galaxy-hoodie', 0, 'rare'),
+  ('starter-holo-puffer', 0, 'rare'),
+  ('starter-flame-jeans', 0, 'rare'),
+  ('starter-snow-ushanka', 0, 'rare'),
+  ('starter-angel-halo', 0, 'rare'),
+  ('starter-holo-sneakers', 0, 'rare'),
+  ('starter-leopard-ushanka', 0, 'rare'),
+  ('starter-diamond-crown', 0, 'legendary'),
+  ('starter-diamond-grillz', 0, 'legendary'),
+  ('starter-holo-gown', 0, 'legendary'),
+  ('starter-galaxy-tux', 0, 'legendary'),
+  ('starter-liquid-metal-dress', 0, 'rare'),
+  ('starter-croc-bag', 0, 'rare'),
+  ('starter-crystal-jumpsuit', 0, 'rare'),
+  ('starter-gold-sequin-agbada', 0, 'legendary')
 on conflict (id) do update set price = excluded.price, kind = excluded.kind;
 -- @shop-prices-end
 
@@ -1466,7 +1485,10 @@ begin
   end if;
 end $$;
 
-create or replace function public.buy_design(did uuid)
+-- seen_price / seen_at: what the buyer was looking at. If the designer changed the price or the
+-- design since, the purchase stops so nobody pays for something they didn't see.
+drop function if exists public.buy_design(uuid);
+create or replace function public.buy_design(did uuid, seen_price int default null, seen_at timestamptz default null)
 returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -1483,6 +1505,14 @@ begin
   if d.id is null or d.price is null or not public.are_friends(d.owner, me) then raise exception 'That design isn''t for sale'; end if;
   if d.owner = me then raise exception 'That''s your own design'; end if;
   if exists (select 1 from public.design_copies where design_id = did and user_id = me) then raise exception 'You already have this design'; end if;
+  if (seen_price is not null and seen_price <> d.price) or (seen_at is not null and d.updated_at > seen_at + interval '1 second') then
+    raise exception 'This design just changed (now % coins). Have another look before you buy.', d.price;
+  end if;
+  -- a second account buying everything from a main one would get round the gift limits
+  if (select count(*) from public.design_copies c join public.designs x on x.id = c.design_id
+      where c.user_id = me and x.owner = d.owner and c.bought_at > now() - interval '24 hours') >= 2 then
+    raise exception 'You can buy 2 designs a day from each friend. Come back tomorrow!';
+  end if;
   insert into public.wallets (user_id) values (me), (d.owner) on conflict do nothing;
   perform 1 from public.wallets where user_id in (me, d.owner) order by user_id for update;
   select coins into bal from public.wallets where user_id = me;
@@ -1502,10 +1532,71 @@ end $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['valid_design_spec(jsonb)', 'save_design(uuid, text, text, text, jsonb)', 'delete_design(uuid)', 'list_design(uuid, int)', 'buy_design(uuid)'] loop
+  foreach f in array array['valid_design_spec(jsonb)', 'save_design(uuid, text, text, text, jsonb)', 'delete_design(uuid)', 'list_design(uuid, int)', 'buy_design(uuid, int, timestamptz)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
+end $$;
+
+-- ───────────── Mystery Box ─────────────
+-- One box a day (UTC), opened by the server so the prize and the daily limit can't be faked.
+create table if not exists public.box_opens (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null,
+  item_id text references public.shop_items (id) on delete set null,
+  opened_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+alter table public.box_opens enable row level security;
+drop policy if exists "box opens mine" on public.box_opens;
+create policy "box opens mine" on public.box_opens for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.box_opens from anon, authenticated;
+
+create or replace function public.open_box()
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  today date := (now() at time zone 'utc')::date;
+  pick text;
+  tier text;
+  n_rare int;
+  n_legend int;
+begin
+  if me is null then raise exception 'Not signed in'; end if;
+  insert into public.box_opens (user_id, day) values (me, today) on conflict do nothing;
+  if not found then raise exception 'You opened today''s box already. A new one comes at midnight UTC.'; end if;
+  select count(*) filter (where s.kind = 'rare'), count(*) filter (where s.kind = 'legendary') into n_rare, n_legend
+    from public.shop_items s
+    where s.kind in ('rare', 'legendary') and not exists (select 1 from public.owned o where o.user_id = me and o.item_id = s.id);
+  if n_rare + n_legend = 0 then return jsonb_build_object('item', null, 'left', 0); end if;
+  tier := case when n_legend > 0 and (n_rare = 0 or random() < 0.2) then 'legendary' else 'rare' end;
+  select s.id into pick from public.shop_items s
+    where s.kind = tier and not exists (select 1 from public.owned o where o.user_id = me and o.item_id = s.id)
+    order by random() limit 1;
+  insert into public.owned (user_id, item_id, paid) values (me, pick, 0);
+  update public.box_opens set item_id = pick where user_id = me and day = today;
+  return jsonb_build_object('item', pick, 'tier', tier, 'left', n_rare + n_legend - 1);
+end $$;
+revoke execute on function public.open_box() from public, anon;
+grant execute on function public.open_box() to authenticated;
+
+-- one-off move: rares unlocked before the box moved to the server (kept in the profile) become owned
+create table if not exists public.migrations (id text primary key, ran_at timestamptz not null default now());
+alter table public.migrations enable row level security;
+revoke all on public.migrations from anon, authenticated;
+do $$
+begin
+  if not exists (select 1 from public.migrations where id = 'box-unlocked-to-owned') then
+    insert into public.owned (user_id, item_id, paid)
+    select p.id, u.v, 0
+    from public.profiles p
+    cross join lateral jsonb_array_elements_text(case when jsonb_typeof(p.avatar -> 'unlocked') = 'array' then p.avatar -> 'unlocked' else '[]'::jsonb end) u(v)
+    join public.shop_items s on s.id = u.v and s.kind in ('rare', 'legendary')
+    on conflict do nothing;
+    insert into public.migrations (id) values ('box-unlocked-to-owned');
+  end if;
 end $$;
 
 -- ───────────── safety: block, report, consent ─────────────

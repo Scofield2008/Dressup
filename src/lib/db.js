@@ -322,7 +322,7 @@ const fromOutfitRow = (r) => ({
 });
 const fromDesignRow = (r) => ({
   id: r.id, owner: r.owner, name: r.name, category: r.category, shape: r.shape, spec: r.spec || {},
-  price: r.price ?? null, sold: r.sold || 0, createdAt: new Date(r.created_at).getTime(),
+  price: r.price ?? null, sold: r.sold || 0, createdAt: new Date(r.created_at).getTime(), updatedAt: r.updated_at || null,
   designer: r.o ? { id: r.o.id, username: r.o.username, avatar: r.o.avatar || {} } : null,
 });
 const fromProfileRow = (r) => (r ? { id: r.id, username: r.username, avatar: r.avatar || {}, bio: r.bio || '', mood: r.mood || '' } : null);
@@ -763,7 +763,7 @@ const cloud = {
     );
     return rows.map(fromDesignRow);
   },
-  async buyDesign(id) { return check(await supabase.rpc('buy_design', { did: id })); },
+  async buyDesign(d) { return check(await supabase.rpc('buy_design', { did: d.id, seen_price: d.price, seen_at: d.updatedAt })); },
   // ── parties (all rules are enforced by the database functions in setup.sql) ──
   async listParties() {
     const uid = await myId();
@@ -887,6 +887,13 @@ const cloud = {
     return check(await supabase.from('rooms').select('layout').eq('user_id', uid).maybeSingle())?.layout || null;
   },
   async saveRoom(layout) { check(await supabase.rpc('save_room', { layout })); },
+  // Mystery Box: the server picks the prize and keeps the once-a-day (UTC) limit
+  async openBox() { return check(await supabase.rpc('open_box')); },
+  async boxOpenedToday() {
+    const uid = await myId();
+    const day = new Date().toISOString().slice(0, 10);
+    return check(await supabase.from('box_opens').select('day').eq('user_id', uid).eq('day', day)).length > 0;
+  },
   async giftCoins(toUser, amount, note) { return check(await supabase.rpc('gift_coins', { to_user: toUser, amount, note: note || null })); },
   async createPost({ blob, caption, kind, itemIds, checkDate, challenge }) {
     const uid = await myId();

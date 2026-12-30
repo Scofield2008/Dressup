@@ -1,36 +1,53 @@
 // Daily Mystery Box: one free box a day with a rare piece you can't get anywhere else.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { questEvent } from '../lib/economy.js';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { RARE_POOL } from '../lib/builtins.js';
-import { todayKey } from '../lib/db.js';
+import { db, isCloud, todayKey } from '../lib/db.js';
 
-export default function MysteryBox({ profile, onSaveProfile, onWear, notify }) {
+export default function MysteryBox({ profile, unlocked: unlockedProp, refreshOwned, onSaveProfile, onWear, notify }) {
   const st = profile.avatar.stats || {};
-  const unlocked = profile.avatar.unlocked || [];
+  const unlocked = unlockedProp || profile.avatar.unlocked || [];
   const pool = RARE_POOL();
-  const openedToday = st.lastBox === todayKey();
+  const [serverOpened, setServerOpened] = useState(null); // online: did the server record a box today?
+  useEffect(() => { if (isCloud) db.boxOpenedToday().then(setServerOpened).catch(() => setServerOpened(false)); }, []);
+  const openedToday = isCloud ? serverOpened !== false : st.lastBox === todayKey();
   const [phase, setPhase] = useState('idle'); // idle | shaking | reveal
   const [prize, setPrize] = useState(null);
 
   async function open() {
     setPhase('shaking');
-    const left = pool.filter((p) => !unlocked.includes(p.id));
-    const legendary = left.filter((p) => p.rare === 'legendary');
-    const rare = left.filter((p) => p.rare !== 'legendary');
     let pick = null;
-    if (left.length) {
-      const wantLegend = legendary.length && (Math.random() < 0.2 || !rare.length);
-      const from = wantLegend ? legendary : rare;
-      pick = from[Math.floor(Math.random() * from.length)];
+    try {
+      if (isCloud) {
+        const [r] = await Promise.all([db.openBox(), new Promise((ok) => setTimeout(ok, 1300))]);
+        pick = r?.item ? pool.find((p) => p.id === r.item) || null : null;
+        setServerOpened(true);
+        await refreshOwned?.();
+      } else {
+        const left = pool.filter((p) => !unlocked.includes(p.id));
+        const legendary = left.filter((p) => p.rare === 'legendary');
+        const rare = left.filter((p) => p.rare !== 'legendary');
+        if (left.length) {
+          const wantLegend = legendary.length && (Math.random() < 0.2 || !rare.length);
+          const from = wantLegend ? legendary : rare;
+          pick = from[Math.floor(Math.random() * from.length)];
+        }
+        await new Promise((r) => setTimeout(r, 1300));
+      }
+    } catch (e) {
+      notify(e.message);
+      setPhase('idle');
+      if (isCloud) setServerOpened(true);
+      return;
     }
-    await new Promise((r) => setTimeout(r, 1300));
     setPrize(pick);
     setPhase('reveal');
+    // stats only (counts for badges); online the prize itself is already stored by the server
     const avatar = {
       ...profile.avatar,
-      unlocked: pick ? [...unlocked, pick.id] : unlocked,
+      unlocked: isCloud ? profile.avatar.unlocked || [] : pick ? [...unlocked, pick.id] : unlocked,
       stats: { ...st, boxes: (st.boxes || 0) + 1, lastBox: todayKey() },
     };
     try {
@@ -41,7 +58,9 @@ export default function MysteryBox({ profile, onSaveProfile, onWear, notify }) {
     }
   }
 
-  const hours = 24 - new Date().getHours();
+  // boxes reset at midnight UTC (1am in Lagos)
+  const now = new Date();
+  const hours = Math.max(1, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 36e5));
   return (
     <>
       <section className="challenge-hero">
@@ -68,9 +87,9 @@ export default function MysteryBox({ profile, onSaveProfile, onWear, notify }) {
             <p className="muted">You've collected every rare piece. Legend! New ones drop with updates.</p>
           )
         ) : (
-          <button className={`mystery ${phase === 'shaking' ? 'shake' : ''}`} disabled={openedToday || phase !== 'idle'} onClick={open} aria-label="Open the mystery box">
+          <button className={`mystery ${phase === 'shaking' ? 'shake' : ''}`} disabled={openedToday || phase !== 'idle' || (isCloud && serverOpened === null)} onClick={open} aria-label="Open the mystery box">
             <Icon name="gift" size={120} />
-            <span>{openedToday ? `Come back in ~${hours}h` : phase === 'shaking' ? '…' : 'Tap to open!'}</span>
+            <span>{isCloud && serverOpened === null ? 'Checking…' : openedToday ? `Come back in ~${hours}h` : phase === 'shaking' ? '…' : 'Tap to open!'}</span>
           </button>
         )}
       </div>

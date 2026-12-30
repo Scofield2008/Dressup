@@ -576,9 +576,52 @@ test('designs and the friends market: honest specs, friends only, fair coins', a
     assert.equal((await vfriend.client.from('designs').select('id').eq('id', did)).data.length, 1, 'the buyer still sees their copy');
     assert.equal((await vfriend2.client.from('designs').select('id').eq('id', did)).data.length, 0, 'others no longer do');
   }
+  // no bait-and-switch: the buyer pays only the price (and design) they saw
+  {
+    const { data: d3 } = await save(victim, spec);
+    await rpc(victim, 'list_design', { did: d3, price: 20 });
+    const seen = (await vfriend.client.from('designs').select('price, updated_at').eq('id', d3)).data[0];
+    await new Promise((r) => setTimeout(r, 1200));
+    await rpc(victim, 'list_design', { did: d3, price: 40 });
+    const before = await coins(vfriend);
+    const r1 = await rpc(vfriend, 'buy_design', { did: d3, seen_price: seen.price, seen_at: seen.updated_at });
+    assert.match(r1.error?.message || '', /just changed/, 'a re-priced design is not sold at the new price');
+    assert.equal(await coins(vfriend), before, 'and nothing is taken');
+    await rpc(victim, 'list_design', { did: d3, price: 20 });
+    await new Promise((r) => setTimeout(r, 1200));
+    await rpc(victim, 'save_design', { did: d3, name: 'Swapped', category: 'tops', shape: 'tee', spec: { ...spec, color: '#000000' } });
+    const r2 = await rpc(vfriend, 'buy_design', { did: d3, seen_price: 20, seen_at: seen.updated_at });
+    assert.match(r2.error?.message || '', /just changed/, 'an edited design is not sold as the old one');
+    // a second account can't drain coins into a main one through the market (2 a day per designer)
+    pair: {
+      const fresh = (await vfriend.client.from('designs').select('price, updated_at').eq('id', d3)).data[0];
+      if ((await coins(vfriend)) < 20) break pair;
+      assert.equal((await rpc(vfriend, 'buy_design', { did: d3, seen_price: fresh.price, seen_at: fresh.updated_at })).error, null, 'a fresh look can buy');
+      const { data: d4 } = await save(victim, spec);
+      await rpc(victim, 'list_design', { did: d4, price: 20 });
+      const r3 = await rpc(vfriend, 'buy_design', { did: d4 });
+      assert.match(r3.error?.message || '', /2 designs a day/, 'third purchase from the same designer in a day is refused');
+      await rpc(victim, 'delete_design', { did: d4 });
+    }
+  }
   const poor = await coins(vfriend2);
   const { data: d2 } = await save(victim, spec);
   await rpc(victim, 'list_design', { did: d2, price: 500 });
   if (poor < 500) assert.ok((await rpc(vfriend2, 'buy_design', { did: d2 })).error, 'cannot buy without the coins');
   assert.equal(await coins(vfriend2), poor, 'and nothing is taken');
+});
+
+test('mystery box: the server picks, once a day, and rares are never for sale', async () => {
+  const { vfriend2, mallory } = users;
+  const first = await rpc(mallory, 'open_box');
+  assert.equal(first.error, null);
+  assert.ok(first.data.item === null || typeof first.data.item === 'string', 'the box returns a piece');
+  assert.ok((await rpc(mallory, 'open_box')).error, 'only one box a day');
+  const owned = (await mallory.client.from('owned').select('item_id')).data.map((r) => r.item_id);
+  if (first.data.item) assert.ok(owned.includes(first.data.item), 'the prize is really owned');
+  assert.ok((await mallory.client.from('box_opens').delete().eq('user_id', mallory.id)).error || (await rpc(mallory, 'open_box')).error, 'cannot reset the daily box');
+  assert.ok((await mallory.client.from('box_opens').insert({ user_id: vfriend2.id, day: '2000-01-01' })).error, 'no direct writes');
+  assert.ok((await mallory.client.from('owned').insert({ user_id: mallory.id, item_id: 'starter-rare-x', paid: 0 })).error, 'cannot give yourself pieces');
+  const { data: rares } = await mallory.client.from('shop_items').select('id').in('kind', ['rare', 'legendary']).limit(1);
+  if (rares?.length) assert.match((await rpc(vfriend2, 'buy', { item: rares[0].id })).error?.message || '', /isn.t for sale/, 'rares cannot be bought');
 });

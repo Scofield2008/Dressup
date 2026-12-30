@@ -18,6 +18,16 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.15.1',
+    title: "What's new in DressUp 1.15.1",
+    items: [
+      ['mall', 'Fairer Friends Market', 'You only ever pay the price you saw. If a friend changes a design or its price while you’re looking, you get a heads-up instead.'],
+      ['star', 'Mystery Box upgrade', 'Your box is now opened safely online, so your rares follow you to every phone. Boxes reset at midnight UTC.'],
+      ['monitor', 'Easier to tap', 'Bigger close and menu buttons on phones, and My Room scrolls with your finger.'],
+      ['sparkle', 'iPhone music fix', 'Music you turn on now plays even when the silent switch is on.'],
+    ],
+  },
+  {
     version: '1.15.0',
     title: "What's new in DressUp 1.15",
     items: [

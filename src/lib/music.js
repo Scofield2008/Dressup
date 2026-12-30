@@ -480,8 +480,12 @@ function schedule() {
     nextTime += stepDur;
   }
 }
+// iPhone: Web Audio is muted by the ringer switch unless the page says it's playing music.
+// Only while music the person turned on is playing; back to normal when it stops.
+function audioSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* older Safari */ } }
 export function play(track = loadSettings().track) {
   ensure();
+  audioSession('playback');
   if (ctx.state === 'suspended') ctx.resume();
   current = track % TRACKS.length;
   applyTrack();
@@ -492,6 +496,7 @@ export function play(track = loadSettings().track) {
   timer = setInterval(schedule, 25);
 }
 export function stop() {
+  audioSession('auto');
   playing = false;
   clearInterval(timer);
 }
@@ -511,6 +516,7 @@ export function setVolume(v) {
 // The game needs to know exactly when each beat is heard, so it uses the same audio clock.
 export function startSong(track) {
   ensure();
+  audioSession('playback');
   if (ctx.state === 'suspended') ctx.resume();
   clearInterval(timer);
   current = track % TRACKS.length;

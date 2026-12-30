@@ -37,7 +37,7 @@ export default function Studio({ startTab, me, avatar, wearing, designs, refresh
           <button key={id} role="tab" aria-selected={tab === id} className={`mall-tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{name}</button>
         ))}
       </div>
-      {tab !== 'market' && <HowItWorks onMarket={() => setTab('market')} />}
+      {tab !== 'market' && !designs.mine.some((d) => d.price || d.sold) && <HowItWorks onMarket={() => setTab('market')} />}
       {tab === 'design' && <Designer draft={draft} setDraft={setDraft} avatar={avatar} wearing={wearing} notify={notify} onSaved={async (saved) => { await refresh(); setJustSaved(saved); }} />}
       {justSaved && (
         <div className="dlg-backdrop" onClick={() => setJustSaved(null)}>
@@ -213,12 +213,15 @@ export function Market({ designs, refresh, refreshEconomy, wallet, onWear, notif
   async function buy(d) {
     setBusy(true);
     try {
-      await db.buyDesign(d.id);
+      await db.buyDesign(d);
       kaching();
       notify(`You bought “${d.name}” by @${d.designer?.username} ✦ It's in your closet.`);
       setConfirm(null);
       await Promise.all([refresh(), refreshEconomy(), load()]);
-    } catch (e) { notify(e.message); }
+    } catch (e) {
+      notify(e.message);
+      if (/just changed|isn.t for sale/.test(e.message)) { setConfirm(null); await load(); }
+    }
     setBusy(false);
   }
 

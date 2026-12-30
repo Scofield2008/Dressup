@@ -71,7 +71,7 @@ export function RoomView({ room, avatar, wearing, edit = false, selected, onSele
   if (!meDrawn) nodes.push(meNode);
 
   return (
-    <svg ref={svgRef} className="room" viewBox={`0 0 ${ROOM_W} ${ROOM_H}`} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerDown={() => edit && onSelect(null)} role="img" aria-label="Room">
+    <svg ref={svgRef} className={`room ${edit ? 'editing' : ''}`} viewBox={`0 0 ${ROOM_W} ${ROOM_H}`} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerDown={() => edit && onSelect(null)} role="img" aria-label="Room">
       <g>{wall.draw()}</g>
       <g transform={`translate(0 ${WALL_H})`}>{floor.draw()}</g>
       <path d={`M0 ${WALL_H} H${ROOM_W}`} stroke="#35263a" strokeWidth="3" />

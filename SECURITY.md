@@ -25,6 +25,8 @@ DressUp holds photos of people's real clothes and private chats, so the server e
 | Limits | Username format, text lengths, list sizes and pending friend requests are capped in the database. |
 | Browser | A strict Content Security Policy and other security headers (`public/_headers`). |
 | Account deletion | Deletes your photos, then your login, which removes everything else you own. |
+| Friends Market | A purchase only goes through at the price and version of the design the buyer saw (no bait-and-switch), and a buyer can buy at most 2 designs a day from the same designer, so a second account can't get round the coin-gift limits. |
+| Mystery Box | Opened by the database: it picks the prize, records it as owned and allows one box per UTC day. Rares can't be bought and editing your own profile can't unlock them. |
 
 The app only contains Supabase's publishable key, which is designed to be public. All protection comes from the rules in [`supabase/setup.sql`](supabase/setup.sql).
 
