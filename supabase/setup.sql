@@ -45,6 +45,26 @@ as $$
   );
 $$;
 
+-- ───────────── blocking ─────────────
+-- A block ends any friendship and stops new friend requests, search and messages either way.
+create table if not exists public.blocks (
+  blocker uuid not null references public.profiles (id) on delete cascade,
+  blocked uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked),
+  check (blocker <> blocked)
+);
+
+-- only answers about yourself, so nobody can find out who blocked whom
+create or replace function public.is_blocked(a uuid, b uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select auth.uid() in (a, b) and exists (
+    select 1 from public.blocks k where (k.blocker = a and k.blocked = b) or (k.blocker = b and k.blocked = a)
+  );
+$$;
+
 -- can the logged-in user see stuff owned by `owner`?
 create or replace function public.can_see(owner uuid)
 returns boolean
@@ -214,8 +234,8 @@ create policy "profiles own insert" on public.profiles for insert to authenticat
 create policy "profiles own update" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
 create policy "friendships mine" on public.friendships for select to authenticated using (auth.uid() in (requester, addressee));
-create policy "friendships request" on public.friendships for insert to authenticated with check (requester = auth.uid() and status = 'pending');
-create policy "friendships accept" on public.friendships for update to authenticated using (addressee = auth.uid()) with check (addressee = auth.uid() and status = 'accepted');
+create policy "friendships request" on public.friendships for insert to authenticated with check (requester = auth.uid() and status = 'pending' and not public.is_blocked(requester, addressee));
+create policy "friendships accept" on public.friendships for update to authenticated using (addressee = auth.uid()) with check (addressee = auth.uid() and status = 'accepted' and not public.is_blocked(requester, addressee));
 create policy "friendships remove" on public.friendships for delete to authenticated using (auth.uid() in (requester, addressee));
 
 create policy "items visible" on public.items for select to authenticated using (public.can_see(user_id));
@@ -329,6 +349,14 @@ begin
   insert into public.profiles (id, username, avatar)
   values (new.id, uname, jsonb_build_object('name', coalesce(new.raw_user_meta_data ->> 'username', uname)))
   on conflict (id) do nothing;
+  -- the sign-up form asks "I'm 13 or older and agree to the Terms and Privacy Policy"
+  if to_regclass('public.consents') is not null
+     and coalesce(new.raw_user_meta_data ->> 'age_ok', '') = 'true'
+     and coalesce(new.raw_user_meta_data ->> 'terms', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+    insert into public.consents (user_id, terms_version, age_ok)
+    values (new.id, new.raw_user_meta_data ->> 'terms', true)
+    on conflict (user_id) do nothing;
+  end if;
   return new;
 end;
 $$;
@@ -366,6 +394,7 @@ language sql stable security definer set search_path = ''
 as $$
   select p.id, p.username, p.avatar from public.profiles p
   where auth.uid() is not null and lower(p.username) = lower(trim(leading '@' from trim(uname))) and p.id <> auth.uid()
+    and not public.is_blocked(auth.uid(), p.id)
   limit 1;
 $$;
 revoke execute on function public.find_profile(text) from public, anon;
@@ -373,6 +402,8 @@ grant execute on function public.find_profile(text) to authenticated;
 
 -- These only make sense for a signed-in user.
 revoke execute on function public.are_friends(uuid, uuid), public.can_see(uuid), public.can_see_post(uuid), public.knows(uuid) from public, anon;
+revoke execute on function public.is_blocked(uuid, uuid) from public, anon;
+grant execute on function public.is_blocked(uuid, uuid) to authenticated;
 grant execute on function public.are_friends(uuid, uuid), public.can_see(uuid), public.can_see_post(uuid), public.knows(uuid) to authenticated;
 
 -- Size limits, so nobody can fill the free database or impersonate with lookalike names.
@@ -1427,6 +1458,143 @@ begin
   foreach f in array array['valid_design_spec(jsonb)', 'save_design(uuid, text, text, text, jsonb)', 'delete_design(uuid)', 'list_design(uuid, int)', 'buy_design(uuid)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- ───────────── safety: block, report, consent ─────────────
+alter table public.blocks enable row level security;
+drop policy if exists "blocks mine" on public.blocks;
+create policy "blocks mine" on public.blocks for select to authenticated using (blocker = auth.uid());
+revoke insert, update, delete on public.blocks from anon, authenticated;
+
+-- Reports are only ever read by the app owner (Supabase dashboard). Reporters see their own.
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter uuid not null references public.profiles (id) on delete cascade,
+  target uuid references public.profiles (id) on delete set null,
+  kind text not null check (kind in ('user', 'post', 'comment', 'message', 'design')),
+  ref text check (char_length(ref) <= 80),
+  reason text not null check (reason in ('harassment', 'hate', 'sexual', 'violence', 'self_harm', 'spam', 'impersonation', 'underage', 'other')),
+  note text not null default '' check (char_length(note) <= 500),
+  snapshot text not null default '' check (char_length(snapshot) <= 1000),
+  status text not null default 'open' check (status in ('open', 'reviewed', 'actioned', 'dismissed')),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists reports_once on public.reports (reporter, kind, coalesce(ref, target::text));
+create index if not exists reports_open on public.reports (status, created_at);
+alter table public.reports enable row level security;
+drop policy if exists "reports mine" on public.reports;
+create policy "reports mine" on public.reports for select to authenticated using (reporter = auth.uid());
+revoke insert, update, delete on public.reports from anon, authenticated;
+
+create table if not exists public.consents (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  terms_version text not null check (terms_version ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+  age_ok boolean not null check (age_ok),
+  accepted_at timestamptz not null default now()
+);
+alter table public.consents enable row level security;
+drop policy if exists "consents mine" on public.consents;
+create policy "consents mine" on public.consents for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.consents from anon, authenticated;
+
+create or replace function public.block_user(target uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Log in first'; end if;
+  if target is null or target = me then raise exception 'You can''t block yourself'; end if;
+  if not exists (select 1 from public.profiles where id = target) then raise exception 'No such user'; end if;
+  if (select count(*) from public.blocks where blocker = me) >= 500 then raise exception 'Your block list is full'; end if;
+  insert into public.blocks (blocker, blocked) values (me, target) on conflict do nothing;
+  delete from public.friendships where (requester = me and addressee = target) or (requester = target and addressee = me);
+  delete from public.notifications where user_id = me and actor_id = target;
+end;
+$$;
+
+create or replace function public.unblock_user(target uuid)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null then raise exception 'Log in first'; end if;
+  delete from public.blocks where blocker = auth.uid() and blocked = target;
+end;
+$$;
+
+-- The server checks that the reported thing really belongs to the reported person (so nobody
+-- can be framed) and keeps a copy of the words, in case they are deleted before review.
+create or replace function public.report_content(target uuid, kind text, ref text, reason text, note text default '', also_block boolean default false)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  snap text := '';
+  rid uuid;
+begin
+  if me is null then raise exception 'Log in first'; end if;
+  if target is null or target = me then raise exception 'You can''t report yourself'; end if;
+  if not exists (select 1 from public.profiles where id = target) then raise exception 'No such user'; end if;
+  if (select count(*) from public.reports r where r.reporter = me and r.created_at > now() - interval '1 day') >= 20 then
+    raise exception 'That''s a lot of reports today. Try again tomorrow';
+  end if;
+  if kind <> 'user' then
+    begin rid := ref::uuid; exception when others then raise exception 'Can''t find that'; end;
+  end if;
+  if kind = 'user' then
+    ref := null;
+    snap := coalesce((select left(p.username || ' · ' || p.bio, 1000) from public.profiles p where p.id = target), '');
+  elsif kind = 'post' then
+    select left(p.caption, 1000) into snap from public.posts p where p.id = rid and p.user_id = target and public.can_see_post(p.id);
+  elsif kind = 'comment' then
+    select left(c.body, 1000) into snap from public.comments c where c.id = rid and c.user_id = target and public.can_see_post(c.post_id);
+  elsif kind = 'message' then
+    select left(m.body, 1000) into snap from public.messages m where m.id = rid and m.sender = target and m.recipient = me;
+  elsif kind = 'design' then
+    select left(d.name, 1000) into snap from public.designs d where d.id = rid and d.owner = target
+      and ((d.price is not null and public.are_friends(me, target)) or exists (select 1 from public.design_copies c where c.design_id = d.id and c.user_id = me));
+  else
+    raise exception 'Can''t report that';
+  end if;
+  if snap is null then raise exception 'Can''t find that'; end if;
+  insert into public.reports (reporter, target, kind, ref, reason, note, snapshot)
+  values (me, target, kind, ref, reason, left(coalesce(note, ''), 500), snap)
+  on conflict do nothing;
+  if also_block then perform public.block_user(target); end if;
+end;
+$$;
+
+-- your block list, with names (blocked people's profiles are otherwise hidden from you)
+create or replace function public.my_blocks()
+returns table (id uuid, username text, blocked_at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.username, k.created_at from public.blocks k join public.profiles p on p.id = k.blocked
+  where k.blocker = auth.uid() order by k.created_at desc;
+$$;
+
+create or replace function public.accept_terms(version text, age_ok boolean)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null then raise exception 'Log in first'; end if;
+  if age_ok is not true then raise exception 'DressUp is for ages 13 and up'; end if;
+  if version !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'Unknown terms version'; end if;
+  insert into public.consents (user_id, terms_version, age_ok) values (auth.uid(), version, true)
+  on conflict (user_id) do update set terms_version = excluded.terms_version, age_ok = true, accepted_at = now();
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public.block_user(uuid)', 'public.unblock_user(uuid)', 'public.report_content(uuid, text, text, text, text, boolean)', 'public.accept_terms(text, boolean)', 'public.my_blocks()'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
   end loop;
 end $$;
 

@@ -10,6 +10,7 @@ import { Files } from './Closet.jsx';
 import { PostCard } from './Feed.jsx';
 import StyleFriend from '../components/StyleFriend.jsx';
 import { DnaBadge } from './Quiz.jsx';
+import { SafetyMenu } from '../components/Safety.jsx';
 
 function Person({ p, children, onOpen }) {
   return (
@@ -55,7 +56,8 @@ function GiftCoins({ friend, notify, onDone }) {
   );
 }
 
-export function Profile({ person, me, friendship, onBack, onUnfriend, notify, onMessage, onVisitRoom }) {
+export function Profile({ person, me, friendship, onBack, onUnfriend, onBlocked, notify, onMessage, onVisitRoom }) {
+  const dialog = useDialog();
   const [tab, setTab] = useState('posts');
   const [styling, setStyling] = useState(false);
   const [gifting, setGifting] = useState(false);
@@ -69,7 +71,10 @@ export function Profile({ person, me, friendship, onBack, onUnfriend, notify, on
   if (styling) return <StyleFriend friend={person} items={items || []} notify={notify} onDone={() => setStyling(false)} />;
   return (
     <>
-      <button className="b sm" style={{ alignSelf: 'flex-start' }} onClick={onBack}><Icon name="back" size={16} /> Back</button>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <button className="b sm" onClick={onBack}><Icon name="back" size={16} /> Back</button>
+        {person.id !== me?.id && <SafetyMenu person={person} kind="user" dialog={dialog} notify={notify} onBlocked={onBlocked || onBack} />}
+      </div>
       {gifting && <GiftCoins friend={person} notify={notify} onDone={() => setGifting(false)} />}
       <section className="profile-card">
         <div className="char-stage"><Chibi avatar={person.avatar} wearing={wearing} size={110} /></div>
@@ -160,6 +165,7 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
         onMessage={openChat}
         onVisitRoom={onVisitRoom}
         onBack={() => setOpen(null)}
+        onBlocked={() => { setOpen(null); load(); }}
         onUnfriend={async () => {
           if (await dialog.confirm(`Unfriend @${open.username}?`, { icon: 'warn', ok: 'Unfriend' })) {
             await act(() => db.removeFriendship(fid), 'Unfriended');
@@ -179,6 +185,7 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
           { id: 'friends', label: `Friends (${data.friends.length})`, icon: 'friends' },
           { id: 'requests', label: `Requests${data.incoming.length ? ` (${data.incoming.length})` : ''}`, icon: 'heart' },
           { id: 'add', label: 'Add', icon: 'search' },
+          { id: 'blocked', label: 'Blocked', icon: 'block' },
         ]}
       />
       <div className="tab-panel">
@@ -212,6 +219,8 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
           </>
         )}
 
+        {tab === 'blocked' && <BlockedList notify={notify} />}
+
         {tab === 'add' && (
           <>
             <input className="field" placeholder="Their exact @username" value={q} autoCapitalize="none" autoCorrect="off" onChange={(e) => setQ(e.target.value)} />
@@ -231,6 +240,26 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
           </>
         )}
       </div>
+    </>
+  );
+}
+
+function BlockedList({ notify }) {
+  const [list, setList] = useState(null);
+  const load = () => db.myBlocks().then(setList).catch(() => setList([]));
+  useEffect(() => { load(); }, []);
+  if (list === null) return <span className="muted">Loading…</span>;
+  return (
+    <>
+      <span className="muted">Blocked people can’t find you, message you or send you requests. They aren’t told they’re blocked.</span>
+      {list.length === 0 && <span className="muted">You haven’t blocked anyone.</span>}
+      {list.map((p) => (
+        <div key={p.id} className="person">
+          <Icon name="block" size={26} />
+          <span className="grow"><b>@{p.username}</b></span>
+          <button className="b sm" onClick={async () => { try { await db.unblockUser(p.id); notify(`Unblocked @${p.username}`); load(); } catch (e) { notify(e.message); } }}>Unblock</button>
+        </div>
+      ))}
     </>
   );
 }

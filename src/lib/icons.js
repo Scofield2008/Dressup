@@ -1139,3 +1139,61 @@ ICONS.party = [
   'kkkk............',
   '................',
 ];
+
+// a little red flag (Report)
+ICONS.flag = [
+  '................',
+  '..kk............',
+  '..kdkkkkkkkk....',
+  '..kdkrrrrrrrk...',
+  '..kdkrrrrrrrrk..',
+  '..kdkrrrrrrrrrk.',
+  '..kdkrrrrrrrrk..',
+  '..kdkrrrrrrrk...',
+  '..kdkkkkkkkk....',
+  '..kdk...........',
+  '..kdk...........',
+  '..kdk...........',
+  '..kdk...........',
+  '..kdk...........',
+  '.kkkkk..........',
+  '................',
+];
+// no-entry sign (Block)
+ICONS.block = [
+  '................',
+  '.....kkkkkk.....',
+  '...kkrrrrrrkk...',
+  '..krrrrrrrrrrk..',
+  '.krrrrrrrrrrrrk.',
+  '.krrrrrrrrrrrrk.',
+  'krrrrrrrrrrrrrrk',
+  'krwwwwwwwwwwwwrk',
+  'krwwwwwwwwwwwwrk',
+  'krrrrrrrrrrrrrrk',
+  '.krrrrrrrrrrrrk.',
+  '.krrrrrrrrrrrrk.',
+  '..krrrrrrrrrrk..',
+  '...kkrrrrrrkk...',
+  '.....kkkkkk.....',
+  '................',
+];
+// a game pad (Games folder)
+ICONS.games = [
+  '................',
+  '................',
+  '................',
+  '..kkkkkkkkkkkk..',
+  '.kLLLLLLLLLLLLk.',
+  'kLLLkLLLLLLyLLLk',
+  'kLLkkkLLLLpLyLLk',
+  'kLLLkLLLLLLpLLLk',
+  'kLLLLLLLLLLLLLLk',
+  'kLLLLkkkkkkLLLLk',
+  '.kLLk......kLLk.',
+  '..kk........kk..',
+  '................',
+  '................',
+  '................',
+  '................',
+];

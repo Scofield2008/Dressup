@@ -6,11 +6,13 @@ import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import Composer from '../components/Composer.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
+import { SafetyMenu } from '../components/Safety.jsx';
 import { db, isCloud, REACTIONS } from '../lib/db.js';
 import { REACTION_META, streakFrom, timeAgo } from '../lib/social.js';
 import { dailyPrompt, themeFor } from '../lib/weekly.js';
 
 function Comments({ post, me, onCount, notify }) {
+  const dialog = useDialog();
   const [list, setList] = useState(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,6 +44,7 @@ function Comments({ post, me, onCount, notify }) {
         <div key={c.id} className="comment">
           <Chibi avatar={c.author?.avatar} size={26} crop="head" still />
           <p><b>@{c.author?.username || 'someone'}</b> {c.body}</p>
+          {isCloud && c.userId !== me.id && c.author?.id && <SafetyMenu small person={c.author} kind="comment" refId={c.id} dialog={dialog} notify={notify} onBlocked={() => setList((xs) => xs.filter((x) => x.userId !== c.userId))} />}
           {(c.userId === me.id || post.userId === me.id) && (
             <button className="x" aria-label="Delete comment" onClick={async () => {
               await db.deleteComment(post.id, c.id);
@@ -90,6 +93,7 @@ export function PostCard({ post, me, onChange, onDelete, notify, openProfile }) 
         </button>
         {post.kind === 'check' && <span className="badge-check"><Icon name="flame" size={14} /> FIT CHECK</span>}
         {post.challenge && <span className="badge-check"><Icon name="crown" size={14} /> {themeFor(post.challenge).name}</span>}
+        {!mine && isCloud && post.author?.id && <SafetyMenu person={post.author} kind="post" refId={post.id} dialog={dialog} notify={notify} onBlocked={() => onDelete(post.id)} />}
         {mine && (
           <button className="b sm icon-only" aria-label="Delete post" onClick={async () => {
             if (await dialog.confirm('Delete this post?', { icon: 'warn', ok: 'Delete' })) {

@@ -484,6 +484,53 @@ test('parties: friends only, private to guests, honest votes, no early coins', a
   assert.ok((await rpc(victim, 'arrive_party', { pid, img: await look(victim) })).error, 'no arriving after it ends');
 });
 
+test('blocking and reporting: real, private, and cannot frame anyone', async () => {
+  const a = await makeUser('blka'); const b = await makeUser('blkb'); const c = await makeUser('blkc');
+  await befriend(a, b);
+  // a message from b, so a has something real to report
+  const { data: msg, error: me } = await b.client.from('messages').insert({ recipient: a.id, body: 'mean words' }).select().single();
+  assert.equal(me, null);
+  // reports must point at something that is really theirs
+  assert.ok((await rpc(a, 'report_content', { target: c.id, kind: 'message', ref: msg.id, reason: 'harassment' })).error, "can't pin b's message on c");
+  assert.ok((await rpc(c, 'report_content', { target: b.id, kind: 'message', ref: msg.id, reason: 'harassment' })).error, "can't report a message you never got");
+  assert.ok((await rpc(a, 'report_content', { target: b.id, kind: 'message', ref: msg.id, reason: 'made-up' })).error, 'only listed reasons');
+  assert.ok((await rpc(a, 'report_content', { target: a.id, kind: 'user', ref: null, reason: 'spam' })).error, 'not yourself');
+  assert.ok((await a.client.from('reports').insert({ reporter: a.id, target: b.id, kind: 'user', reason: 'spam' })).error, 'no direct inserts');
+  // a real report keeps a copy of the words, and blocks in one go
+  assert.equal((await rpc(a, 'report_content', { target: b.id, kind: 'message', ref: msg.id, reason: 'harassment', note: 'pls look', also_block: true })).error, null);
+  const mine = (await a.client.from('reports').select('*')).data;
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].snapshot, 'mean words', 'evidence kept even if they unsend it');
+  assert.equal((await b.client.from('reports').select('*')).data.length, 0, 'the reported person never sees the report');
+  // the block ended the friendship and stops everything coming back
+  assert.equal((await a.client.from('friendships').select('*').or(`requester.eq.${b.id},addressee.eq.${b.id}`)).data.length, 0, 'friendship gone');
+  assert.ok((await b.client.from('friendships').insert({ requester: b.id, addressee: a.id })).error, "blocked person can't re-request");
+  assert.ok((await a.client.from('friendships').insert({ requester: a.id, addressee: b.id })).error, 'blocker must unblock first');
+  assert.ok((await b.client.from('messages').insert({ recipient: a.id, body: 'hey' })).error, "blocked person can't message");
+  assert.equal((await rpc(b, 'find_profile', { uname: a.username })).data.length, 0, "blocked person can't find you");
+  assert.equal((await b.client.from('blocks').select('*')).data.length, 0, "blocked person can't see the block list");
+  assert.equal((await rpc(c, 'is_blocked', { a: a.id, b: b.id })).data, false, 'outsiders learn nothing about blocks');
+  assert.ok((await b.client.from('blocks').delete().eq('blocker', a.id)).error || (await a.client.from('blocks').select('*')).data.length === 1, "can't remove someone else's block");
+  // unblocking lets you be friends again
+  assert.equal((await rpc(a, 'unblock_user', { target: b.id })).error, null);
+  assert.equal((await rpc(b, 'find_profile', { uname: a.username })).data.length, 1);
+  assert.equal((await b.client.from('friendships').insert({ requester: b.id, addressee: a.id })).error, null);
+});
+
+test('age and terms: recorded at sign-up, can only be honestly accepted', async () => {
+  const client = createClient(URL, KEY, { auth: { persistSession: false } });
+  const username = `agok${run}`.slice(0, 20);
+  const { data } = await client.auth.signUp({ email: `${username}@test.local`, password: PASSWORD, options: { data: { username, age_ok: true, terms: '2027-01-01' } } });
+  const got = (await client.from('consents').select('*')).data;
+  assert.equal(got.length, 1); assert.equal(got[0].user_id, data.user.id); assert.equal(got[0].terms_version, '2027-01-01');
+  const u = await makeUser('agno');
+  assert.equal((await u.client.from('consents').select('*')).data.length, 0, 'no tick, no consent');
+  assert.ok((await rpc(u, 'accept_terms', { version: '2027-01-01', age_ok: false })).error, 'under 13 is refused');
+  assert.ok((await u.client.from('consents').insert({ user_id: u.id, terms_version: '2027-01-01', age_ok: true })).error, 'no direct inserts');
+  assert.equal((await rpc(u, 'accept_terms', { version: '2027-01-01', age_ok: true })).error, null);
+  assert.equal((await u.client.from('consents').select('*')).data.length, 1);
+});
+
 test('designs and the friends market: honest specs, friends only, fair coins', async () => {
   const { victim, vfriend, vfriend2, mallory } = users;
   const spec = { color: '#ff8fbf', c2: '#ffffff', c3: '#1b1b1f', pattern: 'stripes', graphic: 'star', tags: ['y2k'] };

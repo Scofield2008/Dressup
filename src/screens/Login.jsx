@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PRIVACY_URL, TERMS_URL } from '../lib/legal.js';
 import Icon from '../components/Icon.jsx';
 import { Window } from '../components/Win.jsx';
 import { db } from '../lib/db.js';
@@ -31,6 +32,7 @@ export default function Login() {
   const [mode, setMode] = useState('signin'); // signin | signup | code | forgot | reset
   const [form, setForm] = useState({ username: '', email: '', password: '', code: '' });
   const [show, setShow] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -78,6 +80,7 @@ export default function Login() {
       if (!USERNAME.test(form.username)) return setError('Username: 3–20 letters, numbers, _ or . (no spaces).');
       const p = passwordProblem(form.password);
       if (p) return setError(p);
+      if (!agree) return setError('Tick the box to say you’re 13 or older and agree to the Terms and Privacy Policy.');
       return run(async () => {
         const r = await db.signUp({ email, password: form.password, username: form.username });
         if (r.needsCode) {
@@ -178,6 +181,12 @@ export default function Login() {
           )}
           {mode === 'signin' && pwField('Password', 'current-password')}
           {mode === 'signup' && pwField('Password (8+ characters, a letter and a number)', 'new-password')}
+          {mode === 'signup' && (
+            <label className="check-row agree">
+              <input type="checkbox" id="agree" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              <span>I’m 13 or older and I agree to the <a href={TERMS_URL} target="_blank" rel="noopener">Terms</a> and <a href={PRIVACY_URL} target="_blank" rel="noopener">Privacy Policy</a>.</span>
+            </label>
+          )}
           {mode === 'reset' && pwField('New password', 'new-password')}
 
           {info && <p className="muted">{info}</p>}

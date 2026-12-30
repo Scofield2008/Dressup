@@ -1,6 +1,7 @@
 // One place for all saving/loading.
 // If /config.js has Supabase keys → everything goes to Supabase (shared with friends).
 // If not → everything stays on this phone (IndexedDB).
+import { TERMS_VERSION } from './legal.js';
 import { createClient } from '@supabase/supabase-js';
 
 const cfg = window.DRESUP_CONFIG || {};
@@ -60,6 +61,10 @@ const localItem = (rec) => {
 };
 
 const local = {
+  // ── safety (solo mode has nobody to block or report) ──
+  async blockUser() {}, async unblockUser() {}, async myBlocks() { return []; },
+  async report() { throw new Error('Reporting needs an account.'); },
+  async myConsent() { return { version: TERMS_VERSION }; }, async acceptTerms() {},
   async getUser() {
     return { id: 'local', email: null };
   },
@@ -405,6 +410,18 @@ const localEconomy = (() => {
 })();
 
 const cloud = {
+  // ── safety ──
+  async blockUser(id) { check(await supabase.rpc('block_user', { target: id })); },
+  async unblockUser(id) { check(await supabase.rpc('unblock_user', { target: id })); },
+  async myBlocks() { return (check(await supabase.rpc('my_blocks')) || []).map((r) => ({ id: r.id, username: r.username, blockedAt: r.blocked_at })); },
+  async report({ target, kind, ref = null, reason, note = '', block = false }) {
+    check(await supabase.rpc('report_content', { target, kind, ref, reason, note, also_block: block }));
+  },
+  async myConsent() {
+    const row = check(await supabase.from('consents').select('terms_version, accepted_at').maybeSingle());
+    return row ? { version: row.terms_version, at: row.accepted_at } : null;
+  },
+  async acceptTerms() { check(await supabase.rpc('accept_terms', { version: TERMS_VERSION, age_ok: true })); },
   async getUser() {
     const { data } = await supabase.auth.getSession();
     return data.session ? { id: data.session.user.id, email: data.session.user.email } : null;
@@ -418,7 +435,7 @@ const cloud = {
   // Sign-up sends a 6-digit code by email; the account works once the code is entered.
   async signUp({ email, password, username }) {
     const data = check(
-      await supabase.auth.signUp({ email, password, options: { data: { username } } })
+      await supabase.auth.signUp({ email, password, options: { data: { username, age_ok: true, terms: TERMS_VERSION } } })
     );
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
       throw new Error('That email already has an account. Log in instead (or use "Forgot password").');

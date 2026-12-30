@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import Chibi from '../components/Chibi.jsx';
 import Icon from '../components/Icon.jsx';
 import { Group, Options } from '../components/Win.jsx';
+import { useDialog } from '../components/Dialogs.jsx';
+import { SafetyMenu } from '../components/Safety.jsx';
 import { BASE_SHAPES, STUDIO_CATEGORIES, STUDIO_GRAPHICS, STUDIO_PATTERNS, STUDIO_VIBES, cleanDesign, designItem } from '../lib/builtins.js';
 import { CATEGORIES } from '../lib/constants.js';
 import { db, isCloud } from '../lib/db.js';
@@ -197,6 +199,7 @@ function MyDesigns({ designs, refresh, onWear, onEdit, onNew, notify }) {
 }
 
 function Market({ designs, refresh, refreshEconomy, wallet, onWear, notify, go }) {
+  const dialog = useDialog();
   const [list, setList] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -228,6 +231,7 @@ function Market({ designs, refresh, refreshEconomy, wallet, onWear, notify, go }
           const owned = have.has(d.id);
           return (
             <div key={d.id} className="design-card">
+              {d.designer?.id && <span className="card-flag"><SafetyMenu small person={d.designer} kind="design" refId={d.id} dialog={dialog} notify={notify} onBlocked={load} /></span>}
               <img src={it.url} alt="" />
               <b>{it.name}</b>
               <small className="muted">by @{d.designer?.username}{d.sold ? ` · ${d.sold} sold` : ''}</small>

@@ -10,7 +10,10 @@ import { applyTheme, loadTheme, saveTheme, THEMES } from './lib/theme.js';
 import { DialogProvider } from './components/Dialogs.jsx';
 import Icon from './components/Icon.jsx';
 import { Window } from './components/Win.jsx';
-import Desktop, { APPS } from './screens/Desktop.jsx';
+import Consent from './components/Consent.jsx';
+import { TERMS_VERSION, PRIVACY_URL, TERMS_URL } from './lib/legal.js';
+import Desktop, { APPS, FolderView } from './screens/Desktop.jsx';
+import StartHere, { GUIDE, guideLeft, loadSeen, saveSeen } from './screens/StartHere.jsx';
 import Closet, { Fits } from './screens/Closet.jsx';
 import DressUp from './screens/DressUp.jsx';
 import Friends from './screens/Friends.jsx';
@@ -136,8 +139,10 @@ export default function App() {
   }, []);
 
   // windows + phone back button
+  const [seen, setSeen] = useState(loadSeen);
   const open = useCallback((id) => {
     winOpen();
+    if (GUIDE.some((g) => g.id === id)) setSeen((s) => { if (s.has(id)) return s; const n = new Set(s); n.add(id); saveSeen(n); return n; });
     setStartOpen(false);
     setStatus('');
     if (history.state?.win) history.replaceState({ win: id }, '');
@@ -241,6 +246,12 @@ export default function App() {
   // a friend sent coins: show the new balance
   useLive((e) => e.kind === 'notification' && (e.note === 'gift' || e.note === 'sale'), () => { refreshEconomy().catch(() => {}); });
   // your own designs and the ones you bought from friends, wearable everywhere
+  // Terms + 13+ check for people who signed up before it existed. A network error never locks anyone out.
+  const [consent, setConsent] = useState('ok');
+  useEffect(() => {
+    if (!isCloud || !user) return;
+    db.myConsent().then((c) => setConsent(c && c.version >= TERMS_VERSION ? 'ok' : 'need')).catch(() => setConsent('ok'));
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const refreshDesigns = useCallback(async () => { try { setDesigns(await db.myDesigns()); } catch { /* keep what we have */ } }, []);
   useEffect(() => { if (user) refreshDesigns(); }, [user?.id, refreshDesigns]); // eslint-disable-line react-hooks/exhaustive-deps
   // quest: wearing something (checked whenever the outfit changes)
@@ -358,6 +369,7 @@ export default function App() {
     return <><div className="desktop" />{showBoot || <Boot />}</>;
   }
   if (isCloud && !user) return <><div className="desktop" /><Login />{showBoot}</>;
+  if (isCloud && consent === 'need') return <><div className="desktop" /><Consent onDone={() => setConsent('ok')} />{showBoot}</>;
   if (loadError) {
     return (
       <>
@@ -380,6 +392,7 @@ export default function App() {
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const avatar = profile.avatar;
   const me = { ...profile, id: user.id };
+  const deskBadges = { friends: requests, messenger: dmUnread };
   const app = win && appById[win];
   const darkWall = THEMES[theme.theme]?.dark || !!theme.wallPhoto;
 
@@ -474,6 +487,9 @@ export default function App() {
     rival: <Rival avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,
     quiz: <Quiz avatar={avatar} wearing={wearing} pieces={[...items, ...starterNow]} profile={profile} onSaveProfile={saveProfile} onWear={wearPieces} notify={notify} />,
     icons: <Collections avatar={avatar} onWear={wearPieces} onHair={(hair) => saveProfile({ ...profile, avatar: { ...profile.avatar, ...hair } })} notify={notify} />,
+    games: <FolderView folder="games" open={open} badges={{ ...deskBadges }} />,
+    stuff: <FolderView folder="stuff" open={open} badges={{ ...deskBadges }} />,
+    start: <StartHere seen={seen} open={open} me={me} onSkip={() => { const n = new Set([...seen, ...GUIDE.map((g) => g.id)]); saveSeen(n); setSeen(n); close(); }} />,
     display: <Display theme={theme} setTheme={setTheme} notify={notify} setStatus={setStatus} />,
     challenge: (
       <Challenges
@@ -509,7 +525,7 @@ export default function App() {
   return (
     <DialogProvider>
       <MeContext.Provider value={{ avatar, wearing }}>
-      <Desktop covered={!!app} avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={{ friends: requests, messenger: dmUnread }} seasonal={theme.seasonal !== false} />
+      <Desktop covered={!!app} avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={deskBadges} seasonal={theme.seasonal !== false} flat={theme.desk === 'all'} guideLeft={guideLeft(seen)} />
       <InstallHint />
 
       {app && (
@@ -532,11 +548,14 @@ export default function App() {
         <div className="start-menu" role="menu">
           <div className="start-side">Dress<b>Up</b> 2000</div>
           <div className="start-items">
-            {APPS.filter((a) => !a.hidden).map((a) => (
+            {APPS.filter((a) => !a.hidden && !a.isFolder).map((a) => (
               <button key={a.id} className="start-item" role="menuitem" onClick={() => open(a.id)}>
                 <Icon name={a.icon} size={24} /> {a.label}
               </button>
             ))}
+            <div className="start-sep" />
+            <a className="start-item" role="menuitem" href={PRIVACY_URL} target="_blank" rel="noopener"><Icon name="info" size={24} /> Privacy</a>
+            <a className="start-item" role="menuitem" href={TERMS_URL} target="_blank" rel="noopener"><Icon name="info" size={24} /> Terms</a>
             {isCloud && (
               <>
                 <div className="start-sep" />

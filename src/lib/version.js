@@ -18,6 +18,16 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.14.0',
+    title: "What's new in DressUp 1.14",
+    items: [
+      ['folder', 'A tidier desktop', 'Games now live in a Games folder and your personal things in My Stuff. Want every icon back? Display → Wallpaper.'],
+      ['flag', 'Report and block', 'Tap the little flag on a profile, post, comment, chat or design to report it or block someone. They won’t know it was you.'],
+      ['sparkle', 'Start Here', 'New to DressUp? A six-step guide shows you around.'],
+      ['info', 'Terms and Privacy', 'Short, plain-English Terms and Privacy Policy. DressUp is for ages 13 and up.'],
+    ],
+  },
+  {
     version: '1.13.0',
     title: "What's new in DressUp 1.13",
     items: [

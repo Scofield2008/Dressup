@@ -76,6 +76,10 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
         {tab === 'wall' && (
           <>
             <label className="check">
+              <input type="checkbox" checked={theme.desk === 'all'} onChange={(e) => setTheme({ ...theme, desk: e.target.checked ? 'all' : 'tidy' })} />
+              Show every app on the desktop (no Games and My Stuff folders)
+            </label>
+            <label className="check">
               <input type="checkbox" checked={theme.seasonal !== false} onChange={(e) => setTheme({ ...theme, seasonal: e.target.checked })} />
               Seasonal decorations{seasonFor() ? ` (now: ${seasonFor().label})` : ' (a new look most months: Harmattan dust, spring petals, festival confetti, fairy lights in December)'}
             </label>

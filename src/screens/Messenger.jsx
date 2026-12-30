@@ -6,6 +6,7 @@ import Empty from '../components/Empty.jsx';
 import Icon from '../components/Icon.jsx';
 import Chibi from '../components/Chibi.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
+import { SafetyMenu } from '../components/Safety.jsx';
 import { db, isCloud } from '../lib/db.js';
 import { BUILTINS } from '../lib/builtins.js';
 import { timeAgo } from '../lib/social.js';
@@ -88,6 +89,10 @@ function Chat({ me, friend, online, myItems, wearingIds, onBack, setStatus, noti
           <b>{friend.avatar?.name || friend.username}</b> <i className={`dot ${online ? 'on' : ''}`} />
           <small>{friend.mood ? `“${friend.mood}”` : `@${friend.username}`}</small>
         </span>
+        {(() => {
+          const last = [...(msgs || [])].reverse().find((m) => m.sender === friend.id && m.id);
+          return <SafetyMenu person={friend} kind={last ? 'message' : 'user'} refId={last?.id || null} dialog={dialog} notify={notify} onBlocked={onBack} />;
+        })()}
       </header>
       <div className="msgs">
         {msgs === null && <p className="muted">Loading…</p>}
