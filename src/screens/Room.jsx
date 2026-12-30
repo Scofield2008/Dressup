@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Chibi from '../components/Chibi.jsx';
 import Icon from '../components/Icon.jsx';
 import { Tabs } from '../components/Win.jsx';
-import { DEFAULT_ROOM, DECOR, ROOM_H, ROOM_W, WALL_H, decorById, placeLimits } from '../lib/decor.jsx';
+import { DEFAULT_ROOM, DECOR, ROOM_H, ROOM_W, WALL_H, decorById, placeLimits, placeNew } from '../lib/decor.jsx';
 import { COIN, questEvent } from '../lib/economy.js';
 import { db } from '../lib/db.js';
 import { DecorThumb } from './Mall.jsx';
@@ -62,7 +62,7 @@ export function RoomView({ room, avatar, wearing, edit = false, selected, onSele
     const s = depth(x.d, x.y);
     const px = (x.x / 100) * ROOM_W, py = (x.y / 100) * ROOM_H;
     nodes.push(
-      <g key={`${x.id}-${x.i}`} transform={`translate(${px} ${py}) scale(${x.f ? -s : s} ${s}) translate(${-x.d.w / 2} ${-x.d.h})`} onPointerDown={(e) => down(e, x.i, x)} className={edit ? 'room-grab' : ''}>
+      <g key={`${x.id}-${x.i}`} data-id={x.id} transform={`translate(${px} ${py}) scale(${x.f ? -s : s} ${s}) translate(${-x.d.w / 2} ${-x.d.h})`} onPointerDown={(e) => down(e, x.i, x)} className={edit ? 'room-grab' : ''}>
         {selected === x.i && <rect x="-3" y="-3" width={x.d.w + 6} height={x.d.h + 6} rx="5" className="room-sel" />}
         {x.d.draw()}
       </g>,
@@ -107,6 +107,22 @@ export default function Room({ me, avatar, wearing, owned, visit, clearVisit, go
 
   if (!room) return <p className="muted">Opening the door…</p>;
   const dirty = JSON.stringify(room) !== saved;
+  // things you bought that aren't out yet (bought before auto-placing, or the room was full)
+  const inRoom = new Set([room.wall, room.floor, ...room.items.map((it) => it.id)]);
+  const waiting = visit ? [] : DECOR.filter((d) => d.price > 0 && mine.has(d.id) && !inRoom.has(d.id) && d.kind !== 'wall' && d.kind !== 'floor');
+  async function unpack() {
+    let next = room; let n = 0;
+    for (const d of waiting) { const r = placeNew(next, d); if (!r) break; next = r; n++; }
+    if (!n) return notify('Your room is full (40 things max). Take something out in Decorate first.');
+    setBusy(true);
+    try {
+      const clean = { wall: next.wall, floor: next.floor, me: next.me, items: next.items.map(({ id, x, y, f }) => (f ? { id, x, y, f: true } : { id, x, y })) };
+      await db.saveRoom(clean);
+      setRoom(next); setSaved(JSON.stringify(next));
+      notify(n === waiting.length ? `Unpacked ✦ ${n === 1 ? 'It\'s' : 'They\'re'} in your room. Tap Decorate to move ${n === 1 ? 'it' : 'them'}.` : `Unpacked ${n}. Your room is full now.`);
+    } catch (e) { notify(e.message); }
+    setBusy(false);
+  }
 
   const moveTo = (key, x, y) => setRoom((r) => {
     if (key === ME) return { ...r, me: { x: clamp(x, 6, 94), y: clamp(y, ((WALL_H + 20) / ROOM_H) * 100, 99) } };
@@ -158,6 +174,13 @@ export default function Room({ me, avatar, wearing, owned, visit, clearVisit, go
         <RoomView room={room} avatar={visit ? visit.avatar : avatar} wearing={visit ? visit.wearingItems || [] : wearing} edit={edit} selected={sel} onSelect={setSel} onMove={moveTo} svgRef={svgRef} act={edit ? null : act} />
       </div>
 
+      {!visit && !edit && waiting.length > 0 && (
+        <div className="delivery">
+          <span className="delivery-box" aria-hidden="true">📦</span>
+          <span className="grow"><b>Delivery!</b> {waiting.length === 1 ? `Your ${waiting[0].name.toLowerCase()} is` : `${waiting.length} things you bought are`} waiting to go in your room.</span>
+          <button className="b sm pink" disabled={busy} onClick={unpack}>Unpack</button>
+        </div>
+      )}
       {!visit && !edit && (
         <div className="row">
           <button className="b pink grow" onClick={() => setEdit(true)}><Icon name="palette" size={18} /> Decorate</button>

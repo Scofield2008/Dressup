@@ -125,12 +125,10 @@ export default function App() {
     return saveTheme(t);
   }, []);
 
-  useEffect(() => {
-    // a short hello, not a wait: the app loads underneath
-    const a = setTimeout(() => setBoot(1), 650);
-    const b = setTimeout(() => setBoot(0), 1000);
-    return () => { clearTimeout(a); clearTimeout(b); };
-  }, []);
+  // The loading screen stays until the app is really ready (at least a short hello), then fades
+  // once. Before, it faded on a timer, showed a half-built desktop, then came back.
+  const [bootMin, setBootMin] = useState(false);
+  useEffect(() => { const a = setTimeout(() => setBootMin(true), 650); return () => clearTimeout(a); }, []);
 
   const clearOpenPerson = useCallback(() => setOpenPerson(null), []);
   const clearCompose = useCallback(() => setComposeRequest(null), []);
@@ -371,7 +369,10 @@ export default function App() {
     return () => (window.cancelIdleCallback || clearTimeout)(h);
   }, []);
 
-  const showBoot = boot > 0 && <Boot out={boot === 1} />;
+  const appReady = user !== undefined && !(user && !profile && !loadError);
+  useEffect(() => { if (boot === 2 && bootMin && appReady) setBoot(1); }, [boot, bootMin, appReady]);
+  useEffect(() => { if (boot !== 1) return undefined; const b = setTimeout(() => setBoot(0), 380); return () => clearTimeout(b); }, [boot]);
+  const showBoot = boot > 0 && <Boot first out={boot === 1} />;
 
   if (user === undefined || (user && !profile && !loadError)) {
     return <><div className="desktop" />{showBoot || <Boot />}</>;

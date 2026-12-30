@@ -18,6 +18,14 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.16.1',
+    title: "What's new in DressUp 1.16.1",
+    items: [
+      ['monitor', 'Smoother start', 'The loading screen stays until the app is ready, so the home screen no longer flashes in and out.'],
+      ['mall', 'Delivery box 📦', 'Bought decor that never made it into your room? My Room now shows a Delivery box. Tap Unpack and it all goes in.'],
+    ],
+  },
+  {
     version: '1.16.0',
     title: "What's new in DressUp 1.16",
     items: [

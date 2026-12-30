@@ -20,7 +20,8 @@
     <script src="/config.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- the loading screen is part of the page, so it's there from the very first frame; React takes over the same look -->
+    <div id="root"><div class="boot first" aria-live="polite"><div class="logo">DressUp</div><div class="sub">2000</div><div class="bar"><div><i></i><i></i><i></i></div></div><p>Starting DressUp…</p></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
