@@ -6,6 +6,7 @@ import Chibi from '../components/Chibi.jsx';
 import { Tabs } from '../components/Win.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
 import { db, isCloud } from '../lib/db.js';
+import { questEvent } from '../lib/economy.js';
 import { Files } from './Closet.jsx';
 import { PostCard } from './Feed.jsx';
 import StyleFriend from '../components/StyleFriend.jsx';
@@ -144,9 +145,10 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
     return 'none';
   };
   const fidOf = (id) => [...data.friends, ...data.incoming, ...data.outgoing].find((f) => f.profile.id === id)?.fid;
-  const act = async (fn, msg) => {
+  const act = async (fn, msg, quest) => {
     try {
       await fn();
+      if (quest) questEvent(quest);
       if (msg) notify(msg);
       await load();
     } catch (e) {
@@ -205,7 +207,7 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
             {data.incoming.length === 0 && data.outgoing.length === 0 && <span className="muted">No requests right now.</span>}
             {data.incoming.map((f) => (
               <Person key={f.fid} p={f.profile}>
-                <button className="b sm go" onClick={() => act(() => db.acceptFriend(f.fid), `You and @${f.profile.username} are friends now ✦`)}>Accept</button>
+                <button className="b sm go" onClick={() => act(() => db.acceptFriend(f.fid), `You and @${f.profile.username} are friends now ✦`, 'friend')}>Accept</button>
                 <button className="b sm" onClick={() => act(() => db.removeFriendship(f.fid))}>Decline</button>
               </Person>
             ))}
@@ -232,8 +234,8 @@ export default function Friends({ me, notify, setStatus, onCounts, openPerson, c
                 <Person key={p.id} p={p}>
                   {rel === 'friend' && <span className="muted">Friends ✓</span>}
                   {rel === 'outgoing' && <span className="muted">Requested</span>}
-                  {rel === 'incoming' && <button className="b sm go" onClick={() => act(() => db.acceptFriend(fidOf(p.id)), 'Friend added ✦')}>Accept</button>}
-                  {rel === 'none' && <button className="b sm go" onClick={() => act(() => db.sendFriendRequest(p.id), `Request sent to @${p.username}`)}>Add friend</button>}
+                  {rel === 'incoming' && <button className="b sm go" onClick={() => act(() => db.acceptFriend(fidOf(p.id)), 'Friend added ✦', 'friend')}>Accept</button>}
+                  {rel === 'none' && <button className="b sm go" onClick={() => act(() => db.sendFriendRequest(p.id), `Request sent to @${p.username}`, 'friend')}>Add friend</button>}
                 </Person>
               );
             })}

@@ -138,6 +138,7 @@ const local = {
   // ── coins, the Mall and rooms (offline copy of the database rules, for this device only) ──
   async wallet() { return localEconomy.wallet(); },
   async claimDaily() { return localEconomy.claimDaily(); },
+  async claimWelcome() { return localEconomy.claimWelcome(); },
   async earn(src, ref, score) { return localEconomy.earn(src, ref, score); },
   async buy(item) { return localEconomy.buy(item); },
   async todaysDeal() { return localEconomy.deal(); },
@@ -377,6 +378,12 @@ const localEconomy = (() => {
       const amount = 20 + 10 * Math.min(streak, 7) + (streak % 7 === 0 ? 50 : 0);
       save({ ...st, coins: st.coins + amount, streak, lastDaily: t, log: [...st.log, { source: 'daily', day: t, amount }].slice(-300) });
       return { amount, streak, coins: st.coins + amount };
+    },
+    claimWelcome() {
+      const st = base(state());
+      if (st.log.some((l) => l.source === 'welcome')) throw new Error('You already got your welcome bonus');
+      save({ ...st, coins: st.coins + 200, log: [...st.log, { source: 'welcome', day: day(), amount: 200 }].slice(-300) });
+      return 200;
     },
     earn(src, ref, score) {
       const st = base(state());
@@ -882,6 +889,7 @@ const cloud = {
   // ── coins, the Mall and rooms (rules live in the database) ──
   async wallet() { return check(await supabase.rpc('my_wallet')); },
   async claimDaily() { return check(await supabase.rpc('claim_daily')); },
+  async claimWelcome() { return check(await supabase.rpc('claim_welcome')); },
   async earn(src, ref = null, score = 0) { return check(await supabase.rpc('earn', { src, ref, score })); },
   async buy(item) { return check(await supabase.rpc('buy', { item })); },
   async todaysDeal() { return (check(await supabase.rpc('todays_deal')) || [])[0] || null; },

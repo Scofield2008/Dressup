@@ -6,7 +6,7 @@ import { EMOTE_IDS } from './Chibi.jsx';
 
 const SIZE = 104;
 
-export default function Pet({ avatar, wearing, greeting, paused = false }) {
+export default function Pet({ avatar, wearing, greeting, paused = false, hint = null }) {
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const zone = useRef(null);
@@ -20,6 +20,16 @@ export default function Pet({ avatar, wearing, greeting, paused = false }) {
   const timers = useRef([]);
 
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
+  // a new person's next step: say it now, and again every so often while the desktop is showing
+  const hintRef = useRef(hint);
+  hintRef.current = hint;
+  useEffect(() => {
+    if (!hint || paused) return undefined;
+    setSay(hint.text);
+    const again = setInterval(() => { if (!pausedRef.current && hintRef.current) setSay(hintRef.current.text); }, 25000);
+    const quiet = setTimeout(() => setSay(null), 9000);
+    return () => { clearInterval(again); clearTimeout(quiet); };
+  }, [hint?.key, paused]); // eslint-disable-line react-hooks/exhaustive-deps
   const width = () => zone.current?.parentElement?.clientWidth || 360;
 
   useEffect(() => {
@@ -52,6 +62,12 @@ export default function Pet({ avatar, wearing, greeting, paused = false }) {
   }, []);
 
   const poke = () => {
+    if (hintRef.current) {
+      setAct((p) => ({ a: 'jump', k: p.k + 1 }));
+      const go = hintRef.current.go;
+      later(go, 350);
+      return;
+    }
     setAct((p) => ({ a: pick(EMOTE_IDS.filter((e) => e !== 'sleep' && e !== 'cry' && e !== 'angry')), k: p.k + 1 }));
     later(() => setAct((p) => ({ ...p, a: null })), 2600);
     setSay(pick(wearing.length >= 3 ? [...LINES.poke, ...LINES.full] : LINES.poke));
@@ -65,7 +81,7 @@ export default function Pet({ avatar, wearing, greeting, paused = false }) {
   if (x === null) return <div className="pet-zone" ref={zone} />;
   return (
     <div className="pet-zone" ref={zone}>
-      <button className={`pet ${left ? 'face-left' : ''}`} style={{ left: x }} onClick={poke} aria-label={`Play with ${avatar.name}`}>
+      <button className={`pet ${left ? 'face-left' : ''}`} style={{ left: x }} onClick={poke} aria-label={hint ? hint.text : `Play with ${avatar.name}`}>
         {say && <div className="balloon">{say}</div>}
         <div className="hearts">
           {hearts.map((h) => (

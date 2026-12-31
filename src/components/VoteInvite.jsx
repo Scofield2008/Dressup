@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { db } from '../lib/db.js';
 import { clearVoteCode } from '../lib/battleShare.js';
+import { questEvent } from '../lib/economy.js';
 
 export default function VoteInvite({ code, go, notify, onDone }) {
   const [inv, setInv] = useState(undefined); // undefined = loading, null = not found
@@ -31,6 +32,7 @@ export default function VoteInvite({ code, go, notify, onDone }) {
     setBusy(true);
     try {
       await db.sendFriendRequest(inv.sharerId);
+      questEvent('friend');
       setSent(true);
     } catch (e) {
       notify(e.message);

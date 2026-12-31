@@ -6,6 +6,7 @@ import { DANCES } from '../lib/constants.js';
 import { TRACKS } from '../lib/music.js';
 import { BACKDROPS, captureFrames, clipExt, clipSupported, recordClip } from '../lib/clip.js';
 import { saveFile, shareFile } from '../lib/native.js';
+import { questEvent } from '../lib/economy.js';
 
 const MOVES = [...DANCES, ['walk', 'Runway walk']];
 const CAPTIONS = ['fit check ✦', 'POV: I ate', 'rate it 1-10', 'outfit of the day', 'Detty December fit', 'no caption'];
@@ -48,6 +49,7 @@ export default function ClipMaker({ avatar, wearing, username, notify, onClose }
       const blob = await recordClip(shot, { backdrop, caption: text, handle: showHandle ? username : '', track, durationMs: 8000, walk: move === 'walk', onProgress: setProgress });
       setClip({ blob, url: URL.createObjectURL(blob) });
       setPhase('done');
+      questEvent('clip');
     } catch (e) {
       notify(e.message || 'The clip didn\u2019t work this time');
       setPhase('setup');

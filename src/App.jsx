@@ -14,7 +14,7 @@ import { Window } from './components/Win.jsx';
 import Consent from './components/Consent.jsx';
 import { TERMS_VERSION, PRIVACY_URL, TERMS_URL } from './lib/legal.js';
 import Desktop, { APPS, FolderView } from './screens/Desktop.jsx';
-import StartHere, { GUIDE, guideLeft, loadSeen, saveSeen } from './screens/StartHere.jsx';
+import StartHere, { GUIDE, guideLeft, loadSteps, nextStep, saveSteps, stepFor } from './screens/StartHere.jsx';
 import Closet, { Fits } from './screens/Closet.jsx';
 import DressUp from './screens/DressUp.jsx';
 import Friends from './screens/Friends.jsx';
@@ -144,13 +144,22 @@ export default function App() {
   // windows + phone back button
   const userRef = useRef(null);
   userRef.current = user?.id || null;
-  const [seen, setSeen] = useState(() => new Set());
-  useEffect(() => { if (user) setSeen(loadSeen(user.id)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [steps, setStepsState] = useState({ done: GUIDE.map((g) => g.id), claimed: true });
+  useEffect(() => { if (user) setStepsState(loadSteps(user.id)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setSteps = useCallback((fn) => setStepsState((s) => { const n = fn(s); if (n !== s) saveSteps(n, userRef.current); return n; }), []);
+  // first steps tick when you actually do the thing (the same events the daily quests use)
+  useEffect(() => {
+    const on = (e) => {
+      const id = stepFor(e.detail?.type);
+      if (id) setSteps((s) => (s.done.includes(id) ? s : { ...s, done: [...s.done, id] }));
+    };
+    window.addEventListener('dresup:quest', on);
+    return () => window.removeEventListener('dresup:quest', on);
+  }, [setSteps]);
   const [openOpts, setOpenOpts] = useState({});
   const open = useCallback((id, opts) => {
     winOpen();
     setOpenOpts(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : {});
-    if (GUIDE.some((g) => g.id === id)) setSeen((s) => { if (s.has(id)) return s; const n = new Set(s); n.add(id); saveSeen(n, userRef.current);  return n; });
     setStartOpen(false);
     setStatus('');
     if (history.state?.win) history.replaceState({ win: id }, '');
@@ -405,6 +414,9 @@ export default function App() {
   const byId = Object.fromEntries(allItems.map((i) => [i.id, i]));
   const wearing = wearingIds.map((id) => byId[id]).filter(Boolean);
   const avatar = profile.avatar;
+  // the desktop pet points new people at their next step
+  const nxt = avatar.setup ? nextStep(steps) : null;
+  const hint = nxt ? { key: nxt.id, text: nxt.hint, go: () => open(nxt.app) } : !steps.claimed && avatar.setup ? { key: 'claim', text: 'You did it! Tap me for your welcome coins', go: () => open('start') } : null;
   const me = { ...profile, id: user.id };
   const deskBadges = { friends: requests, messenger: dmUnread };
   const app = win && appById[win];
@@ -504,7 +516,9 @@ export default function App() {
     icons: <Collections avatar={avatar} onWear={wearPieces} onHair={(hair) => saveProfile({ ...profile, avatar: { ...profile.avatar, ...hair } })} notify={notify} />,
     games: <FolderView folder="games" open={open} badges={{ ...deskBadges }} />,
     stuff: <FolderView folder="stuff" open={open} badges={{ ...deskBadges }} />,
-    start: <StartHere seen={seen} open={open} me={me} onSkip={() => { const n = new Set([...seen, ...GUIDE.map((g) => g.id)]); saveSeen(n, user.id); setSeen(n); close(); }} />,
+    start: <StartHere steps={steps} open={open} me={me} notify={notify}
+      onClaimed={() => { setSteps((s) => ({ ...s, claimed: true })); refreshEconomy().catch(() => {}); }}
+      onSkip={() => { setSteps(() => ({ done: GUIDE.map((g) => g.id), claimed: true })); close(); }} />,
     display: <Display theme={theme} setTheme={setTheme} notify={notify} setStatus={setStatus} />,
     challenge: (
       <Challenges
@@ -540,7 +554,7 @@ export default function App() {
   return (
     <DialogProvider>
       <MeContext.Provider value={{ avatar, wearing }}>
-      <Desktop covered={!!app} avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={deskBadges} seasonal={theme.seasonal !== false} flat={theme.desk === 'all'} guideLeft={guideLeft(seen)} />
+      <Desktop covered={!!app} avatar={avatar} wearing={wearing} items={items} open={open} dark={darkWall} badges={deskBadges} seasonal={theme.seasonal !== false} flat={theme.desk === 'all'} guideLeft={guideLeft(steps)} hint={hint} />
       <InstallHint />
 
       {app && (
@@ -642,7 +656,7 @@ export default function App() {
           profile={profile}
           theme={theme}
           setTheme={setTheme}
-          onFinish={(a) => saveProfile({ ...profile, username: a.name, avatar: { ...avatar, ...a } })}
+          onFinish={async (a) => { await saveProfile({ ...profile, username: a.name, avatar: { ...avatar, ...a } }); if (guideLeft(steps) > 0) setTimeout(() => open('start'), 600); }}
         />
       )}
 

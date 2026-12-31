@@ -634,6 +634,39 @@ begin
   end loop;
 end $$;
 
+-- ───────────── first steps: the welcome bonus ─────────────
+-- New people get a one-time 200 coins for trying the core of DressUp. The database checks
+-- what it can see for itself (a saved fit, a styling job, something bought, a saved room, a friend
+-- request either way) instead of trusting the app, and coin_log's unique index pays it only once.
+create or replace function public.claim_welcome()
+returns int
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  missing text[] := '{}';
+begin
+  if me is null then raise exception 'Log in first'; end if;
+  if exists (select 1 from public.coin_log where user_id = me and source = 'welcome') then
+    raise exception 'You already got your welcome bonus';
+  end if;
+  if not exists (select 1 from public.outfits where user_id = me) then missing := array_append(missing, 'save a fit'); end if;
+  if not exists (select 1 from public.coin_log where user_id = me and source = 'job') then missing := array_append(missing, 'do a styling job'); end if;
+  if not exists (select 1 from public.owned where user_id = me and paid > 0) then missing := array_append(missing, 'buy something at the Mall'); end if;
+  if not exists (select 1 from public.rooms where user_id = me) then missing := array_append(missing, 'save your room'); end if;
+  if not exists (select 1 from public.friendships where me in (requester, addressee)) then missing := array_append(missing, 'add a friend'); end if;
+  if cardinality(missing) > 0 then
+    raise exception 'Almost! Still to do: %', array_to_string(missing, ', ');
+  end if;
+  perform 1 from public.wallets where user_id = me for update;
+  insert into public.wallets (user_id, coins) values (me, 0) on conflict (user_id) do nothing;
+  insert into public.coin_log (user_id, source, ref, amount) values (me, 'welcome', 'once', 200);
+  update public.wallets set coins = coins + 200, updated_at = now() where user_id = me;
+  return 200;
+end $$;
+revoke execute on function public.claim_welcome() from public, anon;
+grant execute on function public.claim_welcome() to authenticated;
+
 -- ───────────── battle share links ─────────────
 -- Anyone who can see a live battle can make a link to it ("vote for me!") and post it anywhere.
 -- The link holds a random code, not the battle id. Opening it, a logged-in person learns only the

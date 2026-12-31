@@ -54,7 +54,7 @@ export function FolderView({ folder, open, badges = {} }) {
   );
 }
 
-export default function Desktop({ avatar, wearing, items, open, dark, badges = {}, seasonal = true, covered = false, flat = false, guideLeft = 0 }) {
+export default function Desktop({ avatar, wearing, items, open, dark, badges = {}, seasonal = true, covered = false, flat = false, guideLeft = 0, hint = null }) {
   return (
     <div className={`desktop ${dark ? 'desk-dark' : ''} ${covered ? 'covered' : ''}`}>
       <Season on={seasonal} />
@@ -67,7 +67,7 @@ export default function Desktop({ avatar, wearing, items, open, dark, badges = {
           </button>
         ))}
       </div>
-      <Pet paused={covered} avatar={avatar} wearing={wearing} greeting={items.length ? pick(LINES.hello) : pick(LINES.empty)} />
+      <Pet paused={covered} avatar={avatar} wearing={wearing} hint={hint} greeting={items.length ? pick(LINES.hello) : pick(LINES.empty)} />
     </div>
   );
 }

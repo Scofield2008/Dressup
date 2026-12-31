@@ -667,3 +667,31 @@ test('mystery box: the server picks, once a day, and rares are never for sale', 
   const { data: rares } = await mallory.client.from('shop_items').select('id').in('kind', ['rare', 'legendary']).limit(1);
   if (rares?.length) assert.match((await rpc(vfriend2, 'buy', { item: rares[0].id })).error?.message || '', /isn.t for sale/, 'rares cannot be bought');
 });
+
+test('welcome bonus: the database checks the steps, and pays once', async () => {
+  const n = await makeUser('newbie');
+  const early = await n.client.rpc('claim_welcome');
+  assert.ok(early.error && /still to do/i.test(early.error.message), 'cannot claim before doing anything');
+  const anon = createClient(URL, KEY, { auth: { persistSession: false } });
+  assert.ok((await anon.rpc('claim_welcome')).error);
+  // faking the steps from the app is not possible: coin_log, owned and rooms refuse direct writes
+  assert.ok((await n.client.from('coin_log').insert({ user_id: n.id, source: 'job', amount: 1 })).error);
+  assert.ok((await n.client.from('owned').insert({ user_id: n.id, item_id: 'decor-poster-star', paid: 60 })).error);
+  // do the real steps
+  assert.ifError((await n.client.from('outfits').insert({ name: 'first', item_ids: [] })).error);
+  assert.ifError((await n.client.rpc('earn', { src: 'job', ref: null, score: 80 })).error);
+  assert.ifError((await n.client.rpc('claim_daily')).error); // coins to shop with
+  assert.ifError((await n.client.rpc('buy', { item: 'decor-poster-star' })).error);
+  assert.ifError((await n.client.rpc('save_room', { layout: { items: [] } })).error);
+  assert.ifError((await n.client.from('friendships').insert({ requester: n.id, addressee: users.victim.id })).error);
+  const before = (await n.client.from('wallets').select('coins').single()).data.coins;
+  const ok = await n.client.rpc('claim_welcome');
+  assert.ifError(ok.error);
+  assert.equal(ok.data, 200);
+  assert.equal((await n.client.from('wallets').select('coins').single()).data.coins, before + 200);
+  // twice, or twice at the same time, pays nothing more
+  const again = await Promise.all([n.client.rpc('claim_welcome'), n.client.rpc('claim_welcome')]);
+  assert.ok(again.every((r) => r.error));
+  assert.equal((await n.client.from('wallets').select('coins').single()).data.coins, before + 200);
+});
+
