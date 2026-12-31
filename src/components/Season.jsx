@@ -23,17 +23,29 @@ function Lights() {
   const n = 14;
   const pts = Array.from({ length: n }, (_, i) => ({ x: (i + 0.5) * (100 / n), y: i % 2 ? 16 : 9 }));
   const wire = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ');
-  return (
-    <svg className="season-lights" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-      <path d={`M0 6 ${wire.replace('M', 'L')} L100 6`} stroke="#2b2238" strokeWidth="0.5" fill="none" vectorEffect="non-scaling-stroke" />
-      {pts.map((p, i) => (
-        <g key={i} className="bulb" style={{ animationDelay: `${(i % 6) * 0.35}s` }}>
-          <ellipse cx={p.x} cy={p.y + 9} rx="1.5" ry="6" fill={BULBS[i % BULBS.length]} />
-          <ellipse cx={p.x - 0.4} cy={p.y + 7} rx="0.4" ry="1.8" fill="#fff" opacity=".7" />
-          <rect x={p.x - 0.9} y={p.y + 0.5} width="1.8" height="3" rx="0.3" fill="#2b2238" />
-        </g>
-      ))}
+  const bulbs = (set) => (
+    <svg className={`season-lights bulbs ${set}`} viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+      {pts.filter((_, i) => (i % 2 ? 'b' : 'a') === set).map((p) => {
+        const i = pts.indexOf(p);
+        return (
+          <g key={i}>
+            <ellipse cx={p.x} cy={p.y + 9} rx="2.3" ry="7" fill={BULBS[i % BULBS.length]} opacity=".25" />
+            <ellipse cx={p.x} cy={p.y + 9} rx="1.5" ry="6" fill={BULBS[i % BULBS.length]} />
+            <ellipse cx={p.x - 0.4} cy={p.y + 7} rx="0.4" ry="1.8" fill="#fff" opacity=".7" />
+          </g>
+        );
+      })}
     </svg>
+  );
+  return (
+    <>
+      <svg className="season-lights" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+        <path d={`M0 6 ${wire.replace('M', 'L')} L100 6`} stroke="#2b2238" strokeWidth="0.5" fill="none" vectorEffect="non-scaling-stroke" />
+        {pts.map((p, i) => <rect key={i} x={p.x - 0.9} y={p.y + 0.5} width="1.8" height="3" rx="0.3" fill="#2b2238" />)}
+      </svg>
+      {bulbs('a')}
+      {bulbs('b')}
+    </>
   );
 }
 

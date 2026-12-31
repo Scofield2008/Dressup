@@ -3,6 +3,7 @@
 // • walking + reactions: jump / spin / dance / wave (via `action`)
 // • clothes use your REAL photos, clipped into the garment shape
 import { useId } from 'react';
+import { startIdle } from '../lib/idle.js';
 import { PROPS } from '../lib/props.js';
 import { DEFAULT_AVATAR } from '../lib/constants.js';
 import { HairBack, HairFront, normHair } from './Hair.jsx';
@@ -923,6 +924,8 @@ function Belt({ item }) {
     </g>
   );
 }
+
+startIdle();
 
 export default function Chibi({
   avatar = DEFAULT_AVATAR,

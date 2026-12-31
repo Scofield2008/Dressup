@@ -50,7 +50,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 /* desktop pet */
 .pet-zone { position: absolute; left: 0; right: 0; bottom: calc(var(--task-h) + var(--safe-b) + 4px); height: 0; z-index: 3; }
-.pet { position: absolute; bottom: 0; transition: left 3s linear; touch-action: manipulation; }
+/* the pet walks with transform, not left: the graphics chip moves it without re-laying-out the page every frame */
+.pet { position: absolute; left: 0; bottom: 0; transform: translateX(var(--pet-x, 0px)); transition: transform 3s linear; will-change: transform; touch-action: manipulation; }
 .pet .flip { transition: transform .2s; }
 .pet.face-left .flip { transform: scaleX(-1); }
 .balloon {
@@ -341,8 +342,13 @@ input[type=color].sw::-webkit-color-swatch { border: 0; opacity: 0; }
 .chibi .c-head, .chibi .c-head-back { transform-origin: 100px 150px; }
 .chibi .c-arm-l { transform-origin: 66px 154px; }
 .chibi .c-arm-r { transform-origin: 134px 154px; }
-.chibi .c-eyes { animation: blink 4.6s infinite; transform-origin: 100px 102px; }
-.chibi .c-look { animation: look 9s ease-in-out infinite; }
+/* Blinks and glances come in short bursts started by one shared timer (lib/idle.js). An always-running
+   animation inside the SVG made the whole character redraw every frame, even while the eyes were still. */
+.chibi .c-eyes { transform-origin: 100px 102px; }
+/* both snap (as cartoon eyes do): two redraws per blink instead of one every frame */
+html.i-blink .chibi:not(.still) .c-eyes { transform: scaleY(.1); }
+html[data-look="l"] .chibi:not(.still) .c-look { transform: translate(-3px, 1px); }
+html[data-look="r"] .chibi:not(.still) .c-look { transform: translate(3px, 0); }
 .chibi .c-pop { animation: eyePop .5s cubic-bezier(.3, 1.6, .5, 1); transform-origin: 100px 102px; }
 .chibi .c-leg-l { transform-origin: 90px 200px; }
 .chibi .c-leg-r { transform-origin: 110px 200px; }
@@ -350,7 +356,6 @@ input[type=color].sw::-webkit-color-swatch { border: 0; opacity: 0; }
 @keyframes sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
 @keyframes armL { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(-2deg); } }
 @keyframes armR { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(2deg); } }
-@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(.08); } }
 @keyframes look { 0%, 30%, 100% { transform: translate(0, 0); } 40%, 52% { transform: translate(-3px, 1px); } 62%, 78% { transform: translate(3px, 0); } }
 @keyframes eyePop { from { transform: scale(.2); } }
 
@@ -362,6 +367,10 @@ input[type=color].sw::-webkit-color-swatch { border: 0; opacity: 0; }
 @keyframes legA { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(-9deg); } }
 @keyframes swingA { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
 @keyframes walkBob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+/* the desktop pet walks in chunky pixel-art steps: ~12 redraws a second instead of 60, for a character
+   that is on screen all the time. The runway and dance clips keep the smooth walk. */
+.pet .chibi.walking .c-leg-l, .pet .chibi.walking .c-leg-r, .pet .chibi.walking .c-arm-l, .pet .chibi.walking .c-arm-r { animation-timing-function: steps(3, jump-none); }
+.pet .chibi.walking .c-bob { animation-timing-function: steps(2, jump-none); }
 
 .chibi .c-root { transform-origin: 100px 292px; }
 .chibi [data-action=jump] { animation: jump .75s cubic-bezier(.3, .7, .4, 1); }
@@ -830,9 +839,12 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 .season { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
 .season-lights, .season-bunting { position: absolute; left: 0; right: 0; bottom: calc(var(--task-h) + var(--safe-b) - 10px); width: 100%; height: 40px; }
 .season-bunting { height: 22px; bottom: calc(var(--task-h) + var(--safe-b) - 3px); }
-.season .bulb { animation: bulbGlow 2.1s ease-in-out infinite; }
-@keyframes bulbGlow { 0%, 100% { opacity: 1; filter: drop-shadow(0 0 1.5px currentColor); } 50% { opacity: .45; } }
+/* bulbs twinkle in two sets, each set a whole layer fading in and out: no redrawing every frame */
+.season-lights.bulbs { animation: bulbGlow 2.1s ease-in-out infinite; will-change: opacity; }
+.season-lights.bulbs.b { animation-delay: -1.05s; }
+@keyframes bulbGlow { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 .season i { position: absolute; top: -20px; color: #fff; font-style: normal; text-shadow: 0 0 6px rgba(201, 182, 255, .9); opacity: .85; }
+.season i { will-change: transform; }
 .season i.fall { animation: seasonFall linear infinite; }
 .season i.rise { top: auto; bottom: -20px; color: #ff8fbf; text-shadow: 0 0 6px rgba(255, 143, 191, .8); animation: seasonRise linear infinite; }
 @keyframes seasonFall { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(14px, 50vh) rotate(90deg); } to { transform: translate(-6px, 105vh) rotate(180deg); } }
@@ -848,7 +860,7 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 .season-festival i { text-shadow: none; font-size: 9px !important; }
 .season-cozy i, .season-spooky i { text-shadow: none; }
 .season-summer::after { content: ''; position: absolute; top: -80px; right: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 224, 102, .55), rgba(255, 173, 74, .18) 50%, transparent 70%); }
-@media (prefers-reduced-motion: reduce) { .season i { display: none; } .season .bulb { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .season i { display: none; } .season-lights.bulbs { animation: none; } }
 
 /* update banner + what's new */
 .update-banner { position: fixed; z-index: 96; left: 8px; right: 8px; top: calc(var(--safe-t) + 8px); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #fffbe8; color: #2b2238; border: 1.5px solid #2b2238; box-shadow: 3px 3px 0 rgba(0, 0, 0, .2); font-weight: 700; font-size: 14px; animation: slideUp .2s; }

@@ -88,7 +88,7 @@ export default function Pet({ avatar, wearing, greeting, paused = false, hint = 
   if (x === null) return <div className="pet-zone" ref={zone} />;
   return (
     <div className="pet-zone" ref={zone}>
-      <button className={`pet ${left ? 'face-left' : ''}`} style={{ left: x }} onClick={poke} aria-label={hint ? hint.text : `Play with ${avatar.name}`}>
+      <button className={`pet ${left ? 'face-left' : ''}`} style={{ '--pet-x': `${x}px` }} onClick={poke} aria-label={hint ? hint.text : `Play with ${avatar.name}`}>
         {say && <div className="balloon" style={{ '--bx': `${bubbleShift(x, width())}px` }}>{say}</div>}
         <div className="hearts">
           {hearts.map((h) => (
