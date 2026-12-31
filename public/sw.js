@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Supabase + model downloads are not touched.
-const CACHE = 'dresup-v31';
+const CACHE = 'dresup-v32';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

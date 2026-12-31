@@ -5,6 +5,13 @@ import { LINES, pick } from '../lib/constants.js';
 import { EMOTE_IDS } from './Chibi.jsx';
 
 const SIZE = 104;
+// keep the speech bubble on screen when the pet is near an edge (the bubble is up to 200px wide)
+const bubbleShift = (x, w) => {
+  const c = x + SIZE / 2, half = 104, pad = 8;
+  if (c - half < pad) return pad - (c - half);
+  if (c + half > w - pad) return (w - pad) - (c + half);
+  return 0;
+};
 
 export default function Pet({ avatar, wearing, greeting, paused = false, hint = null }) {
   const pausedRef = useRef(paused);
@@ -82,7 +89,7 @@ export default function Pet({ avatar, wearing, greeting, paused = false, hint = 
   return (
     <div className="pet-zone" ref={zone}>
       <button className={`pet ${left ? 'face-left' : ''}`} style={{ left: x }} onClick={poke} aria-label={hint ? hint.text : `Play with ${avatar.name}`}>
-        {say && <div className="balloon">{say}</div>}
+        {say && <div className="balloon" style={{ '--bx': `${bubbleShift(x, width())}px` }}>{say}</div>}
         <div className="hearts">
           {hearts.map((h) => (
             <i key={h.id} style={{ '--dx': h.dx, animationDelay: `${h.d}s` }}>
