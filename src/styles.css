@@ -935,6 +935,23 @@ i.unread { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; b
 .room.editing { touch-action: none; }
 .room-grab { cursor: grab; }
 .room-sel { fill: rgba(138, 108, 240, .12); stroke: #8a6cf0; stroke-width: 2; stroke-dasharray: 5 3; }
+/* living room: tap the floor to walk, tap things to use them. Effects only run after a tap. */
+.room-tap { cursor: pointer; }
+.room-actor { will-change: transform; }
+.room-hint { display: flex; align-items: center; gap: 6px; margin: 6px 2px 0; font-size: 13px; color: var(--muted, #6b6380); }
+.room-say rect, .room-say path { fill: #ffffe6; stroke: #2b2238; stroke-width: 1; stroke-linejoin: round; }
+.room-say text { font-family: var(--px); font-size: 9px; text-anchor: middle; dominant-baseline: central; fill: #2b2238; }
+.room-screen { animation: tvFlicker 1.8s steps(1) infinite; }
+@keyframes tvFlicker { 0% { fill: #9fe3ff; } 33% { fill: #ffc2ea; } 66% { fill: #c9ffb3; } }
+.room-note { font-size: 11px; fill: #ff5cc8; stroke: #fff; stroke-width: .6; paint-order: stroke; animation: roomNote 1.8s ease-out infinite; opacity: 0; }
+@keyframes roomNote { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(6px, -26px); opacity: 0; } }
+.room-rise { animation: roomRise 1.6s ease-out forwards; opacity: 0; }
+.room-heart { font-size: 11px; fill: #ff5c8a; stroke: #fff; stroke-width: .6; paint-order: stroke; }
+@keyframes roomRise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
+.room-party { animation: roomSpin 5s linear infinite; }
+@keyframes roomSpin { to { transform: rotate(360deg); } }
+html.i-blink .chibi.blinky .c-eyes { transform: scaleY(.1); }
+@media (prefers-reduced-motion: reduce) { .room-screen, .room-note, .room-party { animation: none; } .room-note { opacity: .9; } .room-actor { transition: none !important; } }
 .room-tools { min-height: 34px; }
 .room-visit { padding: 6px 8px; border-radius: 6px; background: #fff6c8; flex: none; }
 .decor-shelf { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; flex: none; scrollbar-width: thin; }

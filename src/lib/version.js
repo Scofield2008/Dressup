@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.20.0',
+    title: "What's new in DressUp 1.20",
+    items: [
+      ['home', 'Your room is alive', 'Tap the floor to walk around. Tap your things to use them: switch on lamps, play records, turn on the TV, pet the cat, nap in bed, start a disco party.'],
+      ['timer', 'Day and night', 'Your room follows your clock: golden hour at sunset, and at night the window shows the moon and your lamps glow.'],
+      ['friends', 'Real visits', 'When you visit a friend’s room you walk in too, and they wave you in.'],
+    ],
+  },
+  {
     version: '1.19.0',
     title: "What's new in DressUp 1.19",
     items: [
