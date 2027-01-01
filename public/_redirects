@@ -1,0 +1,2 @@
+# the app is one page: send every address to it (vote links are /vote/<code>)
+/vote/*  /index.html  200

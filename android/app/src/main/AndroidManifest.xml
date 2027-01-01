@@ -24,6 +24,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Fit Battle vote links open straight in the app (verified by /.well-known/assetlinks.json).
+                 Only /vote/ links: password-reset and email links keep opening in the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="dressupy2k.netlify.app" android:pathPrefix="/vote/" />
+            </intent-filter>
+
         </activity>
 
         <provider

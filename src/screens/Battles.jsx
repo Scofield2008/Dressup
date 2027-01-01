@@ -9,7 +9,8 @@ import Icon from '../components/Icon.jsx';
 import { Group } from '../components/Win.jsx';
 import { db, isCloud } from '../lib/db.js';
 import { copyText, shareFile, snapshot } from '../lib/native.js';
-import { battleCard, voteLink } from '../lib/battleShare.js';
+import { SITE_URL, battleCard, voteLink } from '../lib/battleShare.js';
+import ClipMaker from '../components/ClipMaker.jsx';
 import { cheer, fanfare, shutter } from '../lib/sfx.js';
 
 export const BATTLE_THEMES = [
@@ -36,6 +37,11 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
   const [now, setNow] = useState(Date.now());
   const [busyId, setBusyId] = useState(null);
   const [sharing, setSharing] = useState(null);
+  const [reveal, setReveal] = useState(null); // a finished battle of yours you haven't seen the result of
+  const [clipFor, setClipFor] = useState(null);
+  const seenKey = `dresup.battleSeen:${me.id}`;
+  const seenList = () => { try { return JSON.parse(localStorage.getItem(seenKey)) || []; } catch { return []; } };
+  const markSeen = (id) => { try { localStorage.setItem(seenKey, JSON.stringify([...seenList(), id].slice(-200))); } catch { /* ignore */ } window.dispatchEvent(new Event('dresup:battles-seen')); };
   // opened from a share link: bring that battle into view and make it glow for a moment
   const [glow, setGlow] = useState(focus || null);
   useEffect(() => {
@@ -70,6 +76,17 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
   const live = (list || []).filter((b) => b.status === 'live' && !ended(b));
   const results = (list || []).filter(ended);
   const toVote = live.filter((b) => !b.mySide && !b.myVote).length;
+
+  // the moment a battle you were in ends: show the result properly, once
+  useEffect(() => {
+    if (reveal || sharing || entryFor) return;
+    const seen = seenList();
+    const next = results.find((b) => b.mySide && b.votesA != null && !seen.includes(b.id));
+    if (next) setReveal(next);
+  }, [results.map((b) => b.id).join(), reveal, sharing, entryFor]);
+  const opponent = (b) => b[b.mySide === 'a' ? 'b' : 'a'];
+  const canRematch = (b) => b.mySide && friends.some((f) => f.id === opponent(b).id);
+  const rematch = (b) => setEntryFor({ mode: 'start', friendId: opponent(b).id, theme: b.theme });
 
   useEffect(() => {
     setStatus(list ? `${live.length} live · ${toVote} to vote on · ${requests.length} challenge(s) for you` : 'Loading battles…');
@@ -190,17 +207,34 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
 
       {results.length > 0 && (
         <Group label="Results">
-          {results.map((b) => <BattleCard key={b.id} b={b} now={now} glow={glow === b.id} done />)}
+          {results.map((b) => (
+            <BattleCard key={b.id} b={b} now={now} glow={glow === b.id} done
+              onShare={b.votesA != null ? () => setSharing(b) : null}
+              onRematch={canRematch(b) ? () => rematch(b) : null}
+              onClip={b.mySide && winner(b) === b.mySide ? () => setClipFor(b) : null} />
+          ))}
         </Group>
       )}
 
       {list?.length === 0 && <Empty emote="flex" title="No battles yet">Start one. Who's got the best fit?</Empty>}
 
-      {sharing && <ShareDialog b={sharing} me={me} notify={notify} onClose={() => setSharing(null)} />}
+      {sharing && <ShareDialog b={sharing} me={me} notify={notify} ended={ended(sharing)} onClose={() => setSharing(null)} />}
+      {reveal && (
+        <ResultReveal b={reveal} onClose={() => { markSeen(reveal.id); setReveal(null); }}
+          onShare={() => { markSeen(reveal.id); setSharing(reveal); setReveal(null); }}
+          onRematch={canRematch(reveal) ? () => { markSeen(reveal.id); rematch(reveal); setReveal(null); } : null}
+          onClip={winner(reveal) === reveal.mySide ? () => { markSeen(reveal.id); setClipFor(reveal); setReveal(null); } : null} />
+      )}
+      {clipFor && (
+        <ClipMaker avatar={avatar} wearing={wearing} username={me.username} notify={notify} onClose={() => setClipFor(null)}
+          startMove="disco" startCaption={`I won: ${clipFor.theme}`.slice(0, 28)} />
+      )}
       {entryFor && (
         <EntryDialog
           mode={entryFor.mode}
           battle={entryFor.battle}
+          startFriend={entryFor.friendId}
+          startTheme={entryFor.theme}
           friends={friends}
           me={me}
           avatar={avatar}
@@ -217,7 +251,7 @@ export default function Battles({ me, profile, avatar, wearing, onSaveProfile, n
 
 const winner = (b) => (b.votesA == null ? null : b.votesA > b.votesB ? 'a' : b.votesB > b.votesA ? 'b' : 'draw');
 
-function BattleCard({ b, now, busy, onVote, onShare, done, glow }) {
+function BattleCard({ b, now, busy, onVote, onShare, onRematch, onClip, done, glow }) {
   const w = done ? winner(b) : null;
   const total = (b.votesA || 0) + (b.votesB || 0);
   const pct = (n) => (total ? Math.round((n / total) * 100) : 50);
@@ -261,14 +295,24 @@ function BattleCard({ b, now, busy, onVote, onShare, done, glow }) {
         </button>
       )}
       {!done && !b.mySide && b.myVote && <p className="muted bt-note">You can change your vote until it ends.</p>}
+      {done && (onShare || onRematch || onClip) && (
+        <div className="row bt-after">
+          {onShare && <button className="b sm grow" onClick={onShare}><Icon name="share" size={15} /> Share result</button>}
+          {onClip && <button className="b sm grow" onClick={onClip}><Icon name="camera" size={15} /> Victory video</button>}
+          {onRematch && <button className="b sm pink grow" onClick={onRematch}><Icon name="vs" size={15} /> Rematch</button>}
+        </div>
+      )}
     </div>
   );
 }
 
-function EntryDialog({ mode, battle, friends, me, avatar, wearing, go, notify, onClose, onDone }) {
-  const [themes, setThemes] = useState(() => shuffle(BATTLE_THEMES).slice(0, 3));
-  const [theme, setTheme] = useState(battle?.theme || themes[0]);
-  const [friendId, setFriendId] = useState(friends[0]?.id || null);
+function EntryDialog({ mode, battle, friends, me, avatar, wearing, go, notify, onClose, onDone, startFriend, startTheme }) {
+  const [themes, setThemes] = useState(() => {
+    const t = shuffle(BATTLE_THEMES).slice(0, 3);
+    return startTheme && !t.includes(startTheme) ? [startTheme, ...t.slice(0, 2)] : t;
+  });
+  const [theme, setTheme] = useState(battle?.theme || startTheme || themes[0]);
+  const [friendId, setFriendId] = useState(startFriend && friends.some((f) => f.id === startFriend) ? startFriend : friends[0]?.id || null);
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
 
@@ -337,7 +381,7 @@ function EntryDialog({ mode, battle, friends, me, avatar, wearing, go, notify, o
 
 // Share a live battle outside the app: a picture of both looks plus a link.
 // Friends who open the link land on the battle and can vote; anyone else can only add the sharer as a friend.
-function ShareDialog({ b, me, notify, onClose }) {
+function ShareDialog({ b, me, notify, onClose, ended = false }) {
   const [link, setLink] = useState('');
   const [card, setCard] = useState(null);
   const [preview, setPreview] = useState('');
@@ -348,10 +392,14 @@ function ShareDialog({ b, me, notify, onClose }) {
     let gone = false;
     (async () => {
       try {
-        const token = await db.shareBattle(b.id);
-        if (gone) return;
-        setLink(voteLink(token));
-        const blob = await battleCard(b);
+        // a finished battle can't be voted on, so its card links to the app instead of to a vote
+        if (ended) setLink(SITE_URL);
+        else {
+          const token = await db.shareBattle(b.id);
+          if (gone) return;
+          setLink(voteLink(token));
+        }
+        const blob = await battleCard(b, { ended });
         if (gone) return;
         url = URL.createObjectURL(blob);
         setCard(blob); setPreview(url);
@@ -360,10 +408,13 @@ function ShareDialog({ b, me, notify, onClose }) {
       }
     })();
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
-  }, [b.id]);
+  }, [b.id, ended]);
 
   const mine = b.mySide;
-  const text = mine
+  const w = ended ? winner(b) : null;
+  const text = ended
+    ? (mine && w === mine ? `I won the DressUp Fit Battle "${b.theme}" 👑 ${link}` : w === 'draw' ? `A draw in the DressUp Fit Battle "${b.theme}" ✦ ${link}` : `The votes are in: "${b.theme}" on DressUp ✦ ${link}`)
+    : mine
     ? `Vote for me in this DressUp Fit Battle: "${b.theme}" ✦ ${link}`
     : `Who wore it better? "${b.theme}" on DressUp ✦ ${link}`;
   async function share() {
@@ -384,7 +435,7 @@ function ShareDialog({ b, me, notify, onClose }) {
   return (
     <div className="dlg-backdrop" onClick={onClose}>
       <div className="dlg win share-battle-dlg" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Share battle">
-        <header className="win-title"><Icon name="share" size={18} /><span className="win-title-text">Share this battle</span></header>
+        <header className="win-title"><Icon name="share" size={18} /><span className="win-title-text">{ended ? 'Share the result' : 'Share this battle'}</span></header>
         <div className="win-body">
           {err ? <p className="err">{err}</p> : (
             <>
@@ -392,7 +443,7 @@ function ShareDialog({ b, me, notify, onClose }) {
                 {preview ? <img src={preview} alt={`Fit Battle card: ${b.theme}`} /> : <span className="muted">Making your card…</span>}
               </div>
               <p className="muted sb-note">
-                Friends of either of you can open the link and vote. Anyone else only sees who shared it and can add you as a friend. The pictures stay friends-only.
+                {ended ? 'The picture shows both looks and the result. Only share it where you\u2019d both be happy to see it.' : 'Friends of either of you can open the link and vote. Anyone else only sees who shared it and can add you as a friend. The pictures stay friends-only.'}
               </p>
               <div className="sb-link"><code>{link || '…'}</code></div>
             </>
@@ -401,6 +452,53 @@ function ShareDialog({ b, me, notify, onClose }) {
           <div className="row">
             <button className="b grow" onClick={onClose}>Close</button>
             <button className="b grow" disabled={!link} onClick={copy}><Icon name="globe" size={16} /> Copy link</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The result, shown once when a battle you were in ends: the votes count up, the crown lands on the winner.
+function ResultReveal({ b, onClose, onShare, onRematch, onClip }) {
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGo(true), 350);
+    const w = winner(b);
+    const f = setTimeout(() => (w === b.mySide ? fanfare() : w === 'draw' ? shutter() : null), 1500);
+    return () => { clearTimeout(t); clearTimeout(f); };
+  }, [b.id]);
+  const w = winner(b);
+  const total = b.votesA + b.votesB;
+  const pct = (n) => (total ? Math.round((n / total) * 100) : 50);
+  const won = w === b.mySide;
+  const title = w === 'draw' ? "It's a draw!" : won ? 'You won! 👑' : 'So close…';
+  const sub = w === 'draw' ? 'Perfectly matched. Rematch to settle it?' : won ? `Your "${b.theme}" look took the crown.` : `@${b[w].username} took this one. Run it back?`;
+  const side = (s) => (
+    <div className={`rr-side ${go && w === s ? 'won' : ''} ${go && w !== s && w !== 'draw' ? 'lost' : ''}`}>
+      <span className="rr-crown" aria-hidden="true"><Icon name="crown" size={30} /></span>
+      <img src={b[s].url} alt={`@${b[s].username}'s look`} />
+      <span className="bt-name">@{b[s].username}{b.mySide === s ? ' (you)' : ''}</span>
+      <span className="bt-bar rr-bar"><i style={{ width: go ? `${pct(s === 'a' ? b.votesA : b.votesB)}%` : '0%' }} /><em>{go ? `${pct(s === 'a' ? b.votesA : b.votesB)}%` : '…'}</em></span>
+    </div>
+  );
+  return (
+    <div className="dlg-backdrop" onClick={onClose}>
+      <div className={`dlg win rr-dlg ${won ? 'rr-win' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Battle result">
+        <header className="win-title"><Icon name="vs" size={18} /><span className="win-title-text">The votes are in</span></header>
+        <div className="win-body">
+          {won && go && <div className="rr-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 6) * 0.12}s`, background: ['#ff5cc8', '#ffe36e', '#5fe0ff', '#9be36a'][i % 4] }} />)}</div>}
+          <span className="battle-theme">{b.theme}</span>
+          <div className="bt-row rr-row">{side('a')}<span className="bt-vs">VS</span>{side('b')}</div>
+          <h3 className={`rr-title ${go ? 'in' : ''}`}>{title}</h3>
+          <p className="muted rr-sub">{sub} {total} vote{total === 1 ? '' : 's'} in all.</p>
+          <div className="row">
+            <button className="b grow" onClick={onShare}><Icon name="share" size={16} /> Share</button>
+            {onClip && <button className="b grow" onClick={onClip}><Icon name="camera" size={16} /> Victory video</button>}
+          </div>
+          <div className="row">
+            <button className="b grow" onClick={onClose}>Close</button>
+            {onRematch && <button className="b pink grow" onClick={onRematch}><Icon name="vs" size={16} /> Rematch</button>}
           </div>
         </div>
       </div>

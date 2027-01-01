@@ -13,12 +13,12 @@ const CAPTIONS = ['fit check ✦', 'POV: I ate', 'rate it 1-10', 'outfit of the 
 // which track suits which move, as a starting point
 const SUGGEST = { zanku: 2, shaku: 2, legwork: 4, robot: 5, disco: 7, twirl: 0, walk: 6, dance: 4, groove: 3 };
 
-export default function ClipMaker({ avatar, wearing, username, notify, onClose }) {
-  const [move, setMove] = useState('zanku');
-  const [track, setTrack] = useState(SUGGEST.zanku);
+export default function ClipMaker({ avatar, wearing, username, notify, onClose, startMove = 'zanku', startCaption = '' }) {
+  const [move, setMove] = useState(startMove);
+  const [track, setTrack] = useState(SUGGEST[startMove] ?? SUGGEST.zanku);
   const [backdrop, setBackdrop] = useState('lilac');
-  const [caption, setCaption] = useState(CAPTIONS[0]);
-  const [custom, setCustom] = useState('');
+  const [caption, setCaption] = useState(startCaption ? 'custom' : CAPTIONS[0]);
+  const [custom, setCustom] = useState(startCaption);
   const [showHandle, setShowHandle] = useState(false); // off by default: your @ only goes out if you say so
   const [phase, setPhase] = useState('setup'); // setup | capture | record | done
   const [progress, setProgress] = useState(0);

@@ -1244,3 +1244,23 @@ a.start-item { text-decoration: none; color: inherit; }
 .guide-claim { animation: claimPulse 1.6s ease-in-out infinite; }
 @keyframes claimPulse { 50% { box-shadow: 0 0 20px #ff8fbf, 0 0 0 3px #ffd1e6; } }
 @media (prefers-reduced-motion: reduce) { .guide-claim { animation: none; } }
+
+/* battle results: the reveal, and what to do next */
+.bt-after { margin-top: 8px; gap: 6px; }
+.rr-dlg { position: relative; overflow: hidden; max-width: 460px; }
+.rr-dlg .battle-theme { display: block; text-align: center; margin-bottom: 6px; }
+.rr-row { align-items: flex-end; margin-top: 26px; }
+.rr-side { position: relative; flex: 1; display: grid; justify-items: center; gap: 4px; transition: opacity .4s, filter .4s; }
+.rr-side img { width: 100%; max-height: 34vh; object-fit: contain; border-radius: 10px; background: var(--field); }
+.rr-side.lost { opacity: .6; filter: saturate(.6); }
+.rr-crown { position: absolute; top: -8px; left: 50%; transform: translate(-50%, -40px) scale(.4); opacity: 0; color: #e0a800; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1) 1.3s, opacity .2s 1.3s; z-index: 2; }
+.rr-side.won .rr-crown { transform: translate(-50%, -14px) scale(1); opacity: 1; }
+.rr-bar { width: 100%; }
+.rr-bar i { transition: width 1.2s cubic-bezier(.2, .8, .3, 1); }
+.rr-title { text-align: center; margin: 10px 0 2px; font-family: var(--px); font-size: 26px; opacity: 0; transform: scale(.7); transition: opacity .3s 1.4s, transform .4s cubic-bezier(.3, 1.6, .5, 1) 1.4s; }
+.rr-title.in { opacity: 1; transform: scale(1); }
+.rr-sub { text-align: center; margin: 0 0 10px; }
+.rr-confetti { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.rr-confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: rrFall 1.8s ease-in 1.4s forwards; opacity: 0; }
+@keyframes rrFall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(520px) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rr-crown, .rr-title, .rr-bar i { transition: none; } .rr-confetti { display: none; } }

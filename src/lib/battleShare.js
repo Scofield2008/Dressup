@@ -7,22 +7,48 @@ const KEY = 'dresup.voteLink';
 const CODE = /^[0-9a-f]{20}$/;
 const KEEP_MS = 3 * 24 * 3600 * 1000; // long enough to sign up and confirm your email
 
-export const voteLink = (token) => `${SITE}/?vote=${token}`;
+// Links look like https://…/vote/<code>. On Android, the app opens these itself (App Links: only /vote/,
+// so password-reset and email links still open in the browser). Older ?vote=<code> links still work.
+export const voteLink = (token) => `${SITE}/vote/${token}`;
 
-// Take a ?vote= code off the address (so a reload or a screenshot doesn't repeat it) and keep it
-// until the person is logged in. Runs once when the app loads.
+export function codeFromUrl(href) {
+  try {
+    const u = new URL(href);
+    const m = u.pathname.match(/^\/vote\/([0-9a-f]{20})\/?$/);
+    const code = m ? m[1] : u.searchParams.get('vote');
+    return code && CODE.test(code) ? code : null;
+  } catch { return null; }
+}
+function keep(code) {
+  try { localStorage.setItem(KEY, JSON.stringify({ code, at: Date.now() })); } catch { /* private mode */ }
+}
+
+// Take the code off the address (so a reload or a screenshot doesn't repeat it) and keep it until the
+// person is logged in. Runs once when the app loads.
 export function takeVoteCode() {
   try {
     const u = new URL(location.href);
-    const code = u.searchParams.get('vote');
-    if (code !== null) {
-      u.searchParams.delete('vote');
-      history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
-      if (CODE.test(code)) localStorage.setItem(KEY, JSON.stringify({ code, at: Date.now() }));
-    }
+    const isPath = /^\/vote\//.test(u.pathname);
+    if (!isPath && !u.searchParams.has('vote')) return;
+    const code = codeFromUrl(location.href);
+    u.searchParams.delete('vote');
+    history.replaceState(history.state, '', (isPath ? '/' : u.pathname) + (u.search || '') + u.hash);
+    if (code) keep(code);
   } catch { /* old browser: links just open the app */ }
 }
 takeVoteCode();
+
+// In the Android app, a tapped vote link arrives as an "app URL" instead of a page load.
+export async function listenForAppLinks(onCode) {
+  try {
+    const { Capacitor } = await import('@capacitor/core');
+    if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('App')) return; // older APKs: links open the browser
+    const { App } = await import('@capacitor/app');
+    const take = (url) => { const code = url && codeFromUrl(url); if (code) { keep(code); onCode(code); } };
+    App.addListener('appUrlOpen', (e) => take(e.url));
+    take((await App.getLaunchUrl())?.url);
+  } catch { /* no plugin: nothing to do */ }
+}
 
 export function pendingVoteCode() {
   try {
@@ -66,7 +92,15 @@ function fitText(g, text, max, size, weight = 700) {
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 
+export const SITE_URL = SITE;
+
+// For a finished battle the card shows the result: a crown on the winner, everyone's share of the votes.
 export async function battleCard(b, { ended = false } = {}) {
+  const total = (b.votesA || 0) + (b.votesB || 0);
+  const result = ended && b.votesA != null ? {
+    w: b.votesA > b.votesB ? 'a' : b.votesB > b.votesA ? 'b' : 'draw',
+    pa: total ? Math.round((b.votesA / total) * 100) : 50,
+  } : null;
   try { await document.fonts?.load("700 64px 'Pixelify Sans'"); } catch { /* system font is fine */ }
   const [ia, ib] = await Promise.all([loadImage(b.a.url), loadImage(b.b.url)]);
   const c = document.createElement('canvas');
@@ -92,7 +126,17 @@ export async function battleCard(b, { ended = false } = {}) {
 
   // the two looks
   const top = 340, w = 450, h = 640, gap = CARD_W - 2 * w - 2 * 50;
-  const side = (img, x, name, tilt) => {
+  const crown = (cx, cy, size) => {
+    g.save(); g.translate(cx, cy);
+    g.fillStyle = '#ffe36e'; g.strokeStyle = '#35263a'; g.lineWidth = 7; g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(-size, size * 0.5); g.lineTo(-size, -size * 0.45); g.lineTo(-size * 0.5, 0); g.lineTo(0, -size * 0.7);
+    g.lineTo(size * 0.5, 0); g.lineTo(size, -size * 0.45); g.lineTo(size, size * 0.5); g.closePath();
+    g.fill(); g.stroke();
+    g.fillStyle = '#ff5c8a'; [-size * 0.55, 0, size * 0.55].forEach((x) => { g.beginPath(); g.arc(x, size * 0.2, size * 0.12, 0, Math.PI * 2); g.fill(); });
+    g.restore();
+  };
+  const side = (img, x, name, tilt, key) => {
     g.save();
     g.translate(x + w / 2, top + h / 2); g.rotate(tilt); g.translate(-w / 2, -h / 2);
     g.fillStyle = 'rgba(0,0,0,.28)'; roundRect(g, 10, 14, w, h, 28); g.fill();
@@ -104,10 +148,19 @@ export async function battleCard(b, { ended = false } = {}) {
     g.restore();
     g.fillStyle = '#35263a'; fitText(g, `@${name}`, w - 40, 40);
     g.fillText(`@${name}`, w / 2, h - 42);
+    if (result && result.w !== 'draw' && result.w !== key) { g.fillStyle = 'rgba(43,26,94,.38)'; roundRect(g, 0, 0, w, h, 28); g.fill(); }
+    if (result) {
+      const pct = key === 'a' ? result.pa : 100 - result.pa;
+      const win = result.w === key;
+      g.fillStyle = win ? '#ffe36e' : '#fff'; roundRect(g, w / 2 - 110, h - 150, 220, 74, 37); g.fill();
+      g.lineWidth = 5; g.strokeStyle = '#35263a'; g.stroke();
+      g.fillStyle = '#35263a'; g.font = "700 46px 'Pixelify Sans', ui-monospace, monospace"; g.fillText(`${pct}%`, w / 2, h - 112);
+    }
     g.restore();
+    if (result && result.w === key) crown(x + w / 2, top - 8, 62);
   };
-  side(ia, 50, b.a.username, -0.03);
-  side(ib, 50 + w + gap, b.b.username, 0.03);
+  side(ia, 50, b.a.username, -0.03, 'a');
+  side(ib, 50 + w + gap, b.b.username, 0.03, 'b');
 
   // VS badge
   g.save(); g.translate(CARD_W / 2, top + h / 2);
@@ -120,9 +173,10 @@ export async function battleCard(b, { ended = false } = {}) {
   // call to action
   g.fillStyle = '#fff'; fitText(g, ended ? 'The votes are in ✦' : 'Who wore it better?', CARD_W - 120, 70);
   g.fillText(ended ? 'The votes are in ✦' : 'Who wore it better?', CARD_W / 2, 1060);
-  g.fillStyle = '#ffe36e'; roundRect(g, 240, 1120, CARD_W - 480, 100, 50); g.fill();
-  g.fillStyle = '#35263a'; fitText(g, ended ? 'See the result' : 'Tap the link to vote', CARD_W - 560, 46);
-  g.fillText(ended ? 'See the result' : 'Tap the link to vote', CARD_W / 2, 1172);
+  const pill = result ? (result.w === 'draw' ? "It's a draw!" : `@${b[result.w].username} wins!`) : ended ? 'See the result' : 'Tap the link to vote';
+  g.fillStyle = '#ffe36e'; roundRect(g, 200, 1120, CARD_W - 400, 100, 50); g.fill();
+  g.fillStyle = '#35263a'; fitText(g, pill, CARD_W - 480, 46);
+  g.fillText(pill, CARD_W / 2, 1172);
   g.fillStyle = 'rgba(255,255,255,.85)'; g.font = "700 34px 'Pixelify Sans', ui-monospace, monospace";
   g.fillText('✦ DressUp ✦ friends-only fashion', CARD_W / 2, 1282);
 

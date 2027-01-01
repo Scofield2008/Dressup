@@ -71,6 +71,24 @@ jobs:
         with:
           name: web-dist
           path: dist
+      - name: Android App Links file (the app's public signing fingerprint)
+        # Lets Android open /vote/ links in the app. Only the certificate's public SHA-256 fingerprint is
+        # written (it's inside every APK anyway); the key itself is deleted straight after.
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DRESUP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DRESUP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::warning::No signing key secret, so vote links open in the browser."; exit 0; fi
+          if ! command -v keytool >/dev/null; then echo "::warning::No keytool here, so vote links open in the browser."; exit 0; fi
+          trap 'rm -f "$RUNNER_TEMP/k.jks"' EXIT
+          # never let this block publishing the website: any failure just skips the file
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/k.jks" || exit 0
+          FP="$(keytool -list -v -keystore "$RUNNER_TEMP/k.jks" -storepass "$DRESUP_KEYSTORE_PASSWORD" -alias "$DRESUP_KEY_ALIAS" 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1)" || FP=""
+          if ! echo "$FP" | grep -Eq '^([0-9A-F]{2}:){31}[0-9A-F]{2}$'; then echo "::warning::Could not read the fingerprint, so vote links open in the browser."; exit 0; fi
+          mkdir -p dist/.well-known
+          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.dresup.app","sha256_cert_fingerprints":["%s"]}}]\n' "$FP" > dist/.well-known/assetlinks.json
+          echo "App Links file written for $FP"
       - name: Deploy
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}

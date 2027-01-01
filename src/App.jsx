@@ -24,7 +24,7 @@ import Messenger, { chime } from './screens/Messenger.jsx';
 import InstallHint from './components/InstallHint.jsx';
 import Wizard from './screens/Wizard.jsx';
 import VoteInvite from './components/VoteInvite.jsx';
-import { pendingVoteCode } from './lib/battleShare.js';
+import { listenForAppLinks, pendingVoteCode } from './lib/battleShare.js';
 import Login from './screens/Login.jsx';
 import Boot from './screens/Boot.jsx';
 import { MeContext } from './components/Empty.jsx';
@@ -266,6 +266,33 @@ export default function App() {
   // Terms + 13+ check for people who signed up before it existed. A network error never locks anyone out.
   const [consent, setConsent] = useState('ok');
   const [voteCode, setVoteCode] = useState(pendingVoteCode);
+  // Android app: a tapped vote link opens the app and lands here
+  useEffect(() => { listenForAppLinks(setVoteCode); }, []);
+  // Battle results you haven't seen: the desktop pet tells you. Checked once after opening, then again
+  // when your next live battle is due to end (no polling).
+  const [battleNews, setBattleNews] = useState(0);
+  useEffect(() => {
+    if (!isCloud || !user) return undefined;
+    let timer; let gone = false;
+    const check = async () => {
+      try {
+        const list = await db.listBattles();
+        if (gone) return;
+        let seen = [];
+        try { seen = JSON.parse(localStorage.getItem(`dresup.battleSeen:${user.id}`)) || []; } catch { /* ignore */ }
+        const now = Date.now();
+        setBattleNews(list.filter((b) => b.mySide && b.status === 'live' && b.endsAt <= now && !seen.includes(b.id)).length);
+        const next = Math.min(...list.filter((b) => b.mySide && b.status === 'live' && b.endsAt > now).map((b) => b.endsAt));
+        clearTimeout(timer);
+        if (Number.isFinite(next)) timer = setTimeout(check, Math.min(next - now + 5000, 2 ** 31 - 1));
+      } catch { /* offline: try again next time the app opens */ }
+    };
+    const first = setTimeout(check, 4000);
+    const again = () => check();
+    window.addEventListener('dresup:battles-seen', again);
+    return () => { gone = true; clearTimeout(first); clearTimeout(timer); window.removeEventListener('dresup:battles-seen', again); };
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLive((e) => e.kind === 'battle', () => window.dispatchEvent(new Event('dresup:battles-seen')));
   useEffect(() => {
     if (!isCloud || !user) return;
     db.myConsent().then((c) => setConsent(c && c.version >= TERMS_VERSION ? 'ok' : 'need')).catch(() => setConsent('ok'));
@@ -416,7 +443,10 @@ export default function App() {
   const avatar = profile.avatar;
   // the desktop pet points new people at their next step
   const nxt = avatar.setup ? nextStep(steps) : null;
-  const hint = nxt ? { key: nxt.id, text: nxt.hint, go: () => open(nxt.app) } : !steps.claimed && avatar.setup ? { key: 'claim', text: 'You did it! Tap me for your welcome coins', go: () => open('start') } : null;
+  const hint = nxt ? { key: nxt.id, text: nxt.hint, go: () => open(nxt.app) }
+    : !steps.claimed && avatar.setup ? { key: 'claim', text: 'You did it! Tap me for your welcome coins', go: () => open('start') }
+      : battleNews > 0 ? { key: `battle-${battleNews}`, text: battleNews > 1 ? `${battleNews} battle results are in 👑 Tap me!` : 'Your battle result is in 👑 Tap me!', go: () => open('battle') }
+        : null;
   const me = { ...profile, id: user.id };
   const deskBadges = { friends: requests, messenger: dmUnread };
   const app = win && appById[win];

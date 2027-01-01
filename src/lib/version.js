@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.21.0',
+    title: "What's new in DressUp 1.21",
+    items: [
+      ['crown', 'The big reveal', 'When your battle ends your pet tells you, and the result gets a proper moment: the votes count up and the crown lands on the winner.'],
+      ['vs', 'Rematch, share, celebrate', 'One tap for a rematch on the same theme, a result card to share, and a victory dance video if you won.'],
+      ['share', 'Vote links open the app', 'On Android, vote links now open straight in DressUp (with the newest app installed).'],
+    ],
+  },
+  {
     version: '1.20.0',
     title: "What's new in DressUp 1.20",
     items: [
