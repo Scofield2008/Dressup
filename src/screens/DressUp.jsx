@@ -1,7 +1,7 @@
 import { tapItem } from '../lib/outfit.js';
 import { wearSound } from '../lib/sfx.js';
 import { questEvent } from '../lib/economy.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Chibi, { EMOTES, EMOTE_IDS } from '../components/Chibi.jsx';
 import { useDialog } from '../components/Dialogs.jsx';
@@ -13,6 +13,13 @@ import { OCCASIONS, getWeather, styleOutfit, weatherLabel } from '../lib/stylist
 import { themeFor, weekKey } from '../lib/weekly.js';
 import { Options } from '../components/Win.jsx';
 import ClipMaker from '../components/ClipMaker.jsx';
+import { judge } from '../lib/judges.js';
+
+// 3 to 30 points from the judges → 0.5 to 5 stars
+const starsFor = (total) => Math.max(0.5, Math.min(5, Math.round(((total - 6) / 4.2) * 2) / 2));
+function Stars({ n }) {
+  return <span className="stars" aria-label={`${n} out of 5 stars`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={n >= i ? 'full' : n >= i - 0.5 ? 'half' : ''}>★</i>)}</span>;
+}
 
 // Where each piece sits on the "Real" canvas (percent of canvas), lined up with the mannequin.
 export function defaultBox(item) {
@@ -77,6 +84,24 @@ export default function DressUp({ items, starter = [], username, avatar, wearing
   const canvasRef = useRef(null);
   const drag = useRef(null);
   const sayTimer = useRef(null);
+  const [undo, setUndo] = useState(null); // { ids, layout, label } for a few seconds after Clear or Style me
+  const undoTimer = useRef(null);
+  const [tip, setTip] = useState(null);
+  const tipTimer = useRef(null);
+  const lastStars = useRef(null);
+  const stripRef = useRef(null);
+  const [dollSize, setDollSize] = useState(210);
+  // make the character as big as the canvas allows (it's 1.47× taller than wide), leaving room for the side buttons
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => {
+      const { width, height } = e.contentRect;
+      setDollSize(Math.max(150, Math.round(Math.min(width - 56, (height * 0.9) / 1.47))));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const all = [...items, ...BUILTINS, ...starter.filter((i) => i.designed)]; // every piece, even out-of-season ones you already wear, and your designs
   const byId = Object.fromEntries(all.map((i) => [i.id, i]));
@@ -88,9 +113,47 @@ export default function DressUp({ items, starter = [], username, avatar, wearing
   const boxOf = (item) => layout[item.id] || defaultBox(item);
 
   useEffect(() => {
-    setStatus(view === 'doll' ? 'Tap a piece on the left to wear it · tap your character' : 'Drag to move · corner to resize · palette = backdrop');
+    setStatus(view === 'doll' ? 'Tap a piece to wear it · 🎲 styles you · tap your character' : 'Drag to move · corner to resize · palette = backdrop');
   }, [view, setStatus]);
-  useEffect(() => () => clearTimeout(sayTimer.current), []);
+  useEffect(() => () => { clearTimeout(sayTimer.current); clearTimeout(undoTimer.current); clearTimeout(tipTimer.current); }, []);
+
+  // live rating from the three judges; after a change, the judge with the most to say gives a line
+  const ratingKey = wearingIds.join();
+  const rating = useMemo(() => (wearing.length ? judge(wearing) : null), [ratingKey, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stars = rating ? starsFor(rating.total) : 0;
+  useEffect(() => {
+    if (!rating) { lastStars.current = null; setTip(null); return; }
+    const prev = lastStars.current;
+    lastStars.current = stars;
+    if (prev === null && wearing.length < 2) return; // let the first piece land quietly
+    const sorted = [...rating.judges].sort((a, b) => a.score - b.score);
+    const j = stars >= 3.5 ? sorted[sorted.length - 1] : sorted[0]; // praise when it's good, a tip when it isn't
+    setTip({ name: j.name.split(' ').pop(), line: j.line, up: prev !== null && stars > prev, down: prev !== null && stars < prev, k: Date.now() });
+    clearTimeout(tipTimer.current);
+    tipTimer.current = setTimeout(() => setTip(null), 4200);
+  }, [ratingKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { stripRef.current?.querySelector('.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [cat]);
+
+  function offerUndo(label) {
+    setUndo({ ids: wearingIds, layout, label });
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setUndo(null), 6000);
+  }
+  function doUndo() {
+    if (!undo) return;
+    setWearingIds(undo.ids);
+    setLayout(undo.layout);
+    setUndo(null);
+    speak('Phew, got it back ✦', 'happy', 'jump');
+  }
+  function clearAll() {
+    if (!wearing.length) return;
+    offerUndo('Cleared');
+    setWearingIds([]);
+    setLayout({});
+    speak(pick(LINES.hello), 'idle');
+  }
 
   function doEmote(e) {
     setEmoteOpen(false);
@@ -135,10 +198,12 @@ export default function DressUp({ items, starter = [], username, avatar, wearing
   }
 
   function shuffle() {
+    if (wearing.length) offerUndo('Restyled');
     const extraTags = occasion === 'challenge' ? themeFor(weekKey()).tags : [];
     const { out, why } = styleOutfit(items, starter, { occasion: occasion === 'challenge' ? 'any' : occasion, weather, extraTags });
     setWearingIds(out.map((i) => i.id));
     setLayout({});
+    setStyleOpen(false); // show off the result
     speak(why ? `Styled for ${why} ✦` : pick(LINES.full), 'love', 'dance');
   }
 
@@ -203,17 +268,14 @@ export default function DressUp({ items, starter = [], username, avatar, wearing
   return (
     <>
       <div className="paint">
-        <div className="toolbox" role="tablist" aria-label="Categories">
+        <div className="toolbox" role="tablist" aria-label="Categories" ref={stripRef}>
           {CATEGORIES.map((c) => (
-            <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)} aria-label={c.label} title={c.label}>
-              <Icon name={c.id} size={28} />
+            <button key={c.id} role="tab" aria-selected={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)} aria-label={c.label} title={c.label}>
+              <Icon name={c.id} size={24} />
+              <span>{c.label}</span>
               {wearing.some((i) => i.category === c.id) && <i className="badge" />}
             </button>
           ))}
-          <div className="sep" />
-          <button className={styleOpen ? 'on' : ''} onClick={() => { setStyleOpen((o) => !o); setEmoteOpen(false); if (wxState === 'idle') loadWeather(); }} aria-label="Style me" title="Style me"><Icon name="dice" size={28} /></button>
-          <button className={emoteOpen ? 'on' : ''} onClick={() => { setEmoteOpen((o) => !o); setStyleOpen(false); }} aria-label="Emotes" title="Emotes"><Icon name="heart" size={28} /></button>
-          <button onClick={() => { setWearingIds([]); setLayout({}); speak(pick(LINES.hello), 'idle'); }} aria-label="Clear" title="Clear"><Icon name="trash" size={28} /></button>
         </div>
 
         <div className="picker">
@@ -256,7 +318,7 @@ export default function DressUp({ items, starter = [], username, avatar, wearing
           {sparkles.map(([x, y, d], i) => <span key={i} className="sparkle" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }}>✦</span>)}
           {view === 'doll' ? (
             <button className="doll-wrap" onClick={() => { speak(pick(LINES.poke), 'happy'); doEmote(pick(EMOTE_IDS.filter((e) => !['sleep', 'cry', 'angry'].includes(e)))); }} aria-label="Play with your character">
-              <Chibi avatar={avatar} wearing={wearing} size={210} mood={mood} action={act.a} actionKey={act.k} emote={emote} />
+              <Chibi avatar={avatar} wearing={wearing} size={dollSize} mood={mood} action={act.a} actionKey={act.k} emote={emote} />
             </button>
           ) : (
             <>
@@ -279,6 +341,41 @@ export default function DressUp({ items, starter = [], username, avatar, wearing
             </>
           )}
           {say && <div className="say">“{say}”</div>}
+          <div className="du-fab" onPointerDown={(e) => e.stopPropagation()}>
+            <button className={`fab dice ${styleOpen ? 'on' : ''}`} onClick={() => { setStyleOpen((o) => !o); setEmoteOpen(false); if (wxState === 'idle') loadWeather(); }} aria-label="Style me" title="Style me"><Icon name="dice" size={22} /></button>
+            <button className={`fab ${emoteOpen ? 'on' : ''}`} onClick={() => { setEmoteOpen((o) => !o); setStyleOpen(false); }} aria-label="Emotes" title="Emotes"><Icon name="heart" size={22} /></button>
+            <button className="fab" onClick={clearAll} disabled={!wearing.length} aria-label="Clear" title="Take everything off"><Icon name="trash" size={22} /></button>
+          </div>
+          {rating && (
+            <div className="fit-meter" key={tip?.up ? `u${tip.k}` : 'm'} aria-live="polite">
+              <small>FIT</small> <Stars n={stars} />
+              {tip?.up && <b className="fit-up">▲</b>}
+            </div>
+          )}
+          {tip && !undo && <div className={`fit-tip ${tip.up ? 'up' : ''}`} key={tip.k}><b>{tip.name}:</b> {tip.line}</div>}
+          {undo && <button className="du-undo" onPointerDown={(e) => e.stopPropagation()} onClick={doUndo}>{undo.label} · <u>Undo</u></button>}
+          {styleOpen && (
+            <div className="du-sheet" onPointerDown={(e) => e.stopPropagation()}>
+              <div className="row" style={{ flexWrap: 'nowrap' }}>
+                <span className="label grow">
+                  {wxState === 'ok' ? `Weather: ${weatherLabel(weather)}` : wxState === 'loading' ? 'Checking the weather…' : wxState === 'off' ? 'Styling for any weather' : ''}
+                </span>
+                {wxState === 'off' && <button className="b sm" onClick={loadWeather} title="Use your location for weather tips">Use weather</button>}
+                <button className="b sm" onClick={() => setStyleOpen(false)} aria-label="Close"><Icon name="close" size={14} /></button>
+              </div>
+              <Options
+                options={[...OCCASIONS.map((o) => ({ value: o.id, label: o.label })), { value: 'challenge', label: `👑 ${themeFor(weekKey()).name}` }]}
+                value={occasion}
+                onChange={setOccasion}
+              />
+              <button className="b pink wide" onClick={shuffle}><Icon name="dice" size={18} /> {wearing.length ? 'Style me again' : 'Style me'}</button>
+            </div>
+          )}
+          {emoteOpen && (
+            <div className="emotes du-sheet" role="group" aria-label="Emotes" onPointerDown={(e) => e.stopPropagation()}>
+              {Object.entries(EMOTES).map(([id, e]) => <button key={id} className={`b sm ${e.group === 'drama' ? 'drama' : ''}`} onClick={() => doEmote(id)}>{e.label}</button>)}
+            </div>
+          )}
           <div className="wm">made in dres up ✦</div>
         </div>
       </div>
@@ -297,27 +394,6 @@ export default function DressUp({ items, starter = [], username, avatar, wearing
         <button className="b sm" onClick={() => (wearing.length ? setShareOpen(true) : notify('Put something on first!'))}><Icon name="share" size={18} /> Share</button>
         <button className="b sm pink" onClick={save}><Icon name="save" size={18} /> Save</button>
       </div>
-      {styleOpen && (
-        <div className="style-panel">
-          <div className="row" style={{ flexWrap: 'nowrap' }}>
-            <span className="label grow">
-              {wxState === 'ok' ? `Weather: ${weatherLabel(weather)}` : wxState === 'loading' ? 'Checking the weather…' : wxState === 'off' ? 'Weather off (allow location for weather tips)' : ''}
-            </span>
-            {wxState === 'off' && <button className="b sm" onClick={loadWeather}>Retry</button>}
-          </div>
-          <Options
-            options={[...OCCASIONS.map((o) => ({ value: o.id, label: o.label })), { value: 'challenge', label: `👑 ${themeFor(weekKey()).name}` }]}
-            value={occasion}
-            onChange={setOccasion}
-          />
-          <button className="b pink wide" onClick={shuffle}><Icon name="dice" size={18} /> Style me</button>
-        </div>
-      )}
-      {emoteOpen && (
-        <div className="emotes" role="group" aria-label="Emotes" style={{ flex: 'none' }}>
-          {Object.entries(EMOTES).map(([id, e]) => <button key={id} className={`b sm ${e.group === 'drama' ? 'drama' : ''}`} onClick={() => doEmote(id)}>{e.label}</button>)}
-        </div>
-      )}
       {shareOpen && (
         <div className="dlg-backdrop" onClick={() => setShareOpen(false)}>
           <div className="win dlg" onClick={(e) => e.stopPropagation()}>

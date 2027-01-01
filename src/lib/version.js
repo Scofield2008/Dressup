@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.23.0',
+    title: 'A glow-up for Dress Up',
+    items: [
+      ['star', 'Live fit rating', 'Your look gets stars as you dress, and the judges chip in: Mama Bisi will tell you when you forgot your jewellery.'],
+      ['dice', 'Tools always in reach', 'Style me, Emotes and Clear now float right next to your character, and your character is bigger.'],
+      ['back', 'Undo', 'Cleared everything by accident, or liked the last look better? Tap Undo.'],
+    ],
+  },
+  {
     version: '1.22.0',
     title: 'Welcome to the DressUp Arcade',
     items: [
