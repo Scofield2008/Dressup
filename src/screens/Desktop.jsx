@@ -27,7 +27,7 @@ export const APPS = [
   { id: 'me', icon: 'me', label: 'Character', file: 'character.exe', folder: 'stuff' },
   { id: 'friends', icon: 'friends', label: 'Friends', file: 'friends.exe' },
   { id: 'display', icon: 'monitor', label: 'Display', file: 'Display Properties', folder: 'stuff' },
-  { id: 'games', icon: 'games', label: 'Games', file: 'C:\\Games', isFolder: true },
+  { id: 'games', icon: 'games', label: 'Arcade', file: 'arcade.exe', isFolder: true },
   { id: 'stuff', icon: 'folder', label: 'My Stuff', file: 'C:\\My Stuff', isFolder: true },
   { id: 'start', icon: 'sparkle', label: 'Start Here', file: 'start_here.txt', guide: true },
   { id: 'inbox', icon: 'chat', label: 'Notifications', file: 'Notifications', hidden: true },
@@ -36,7 +36,7 @@ export const APPS = [
 
 // The phone screen only fits about 12 icons, so games and personal stuff live in two folders.
 // Display → Desktop can show everything flat instead.
-export const FOLDERS = { games: 'Games', stuff: 'My Stuff' };
+export const FOLDERS = { games: 'Arcade', stuff: 'My Stuff' };
 export const desktopApps = (flat, guideLeft) => APPS.filter((a) => !a.hidden && (a.guide ? guideLeft > 0 : flat ? !a.isFolder : !a.folder)).sort((x, y) => (y.guide ? 1 : 0) - (x.guide ? 1 : 0));
 const badgeFor = (a, badges) => (a.isFolder ? APPS.filter((x) => x.folder === a.id).reduce((n, x) => n + (badges[x.id] || 0), 0) : badges[a.id] || 0);
 

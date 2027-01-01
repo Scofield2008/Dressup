@@ -18,6 +18,15 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.22.0',
+    title: 'Welcome to the DressUp Arcade',
+    items: [
+      ['games', 'The Arcade is open', 'The Games folder is now an arcade: every game as a cabinet, with your best scores and what’s ready to play today.'],
+      ['flame', 'Game of the Day', 'A new featured game every day. Play it on days in a row to keep your streak burning and earn up to +50 fame.'],
+      ['star', 'Waiting for you', 'Your daily Red Carpet walk, Mystery Box and battles you need to see, all at the top.'],
+    ],
+  },
+  {
     version: '1.21.0',
     title: "What's new in DressUp 1.21",
     items: [

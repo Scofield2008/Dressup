@@ -1264,3 +1264,62 @@ a.start-item { text-decoration: none; color: inherit; }
 .rr-confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: rrFall 1.8s ease-in 1.4s forwards; opacity: 0; }
 @keyframes rrFall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(520px) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rr-crown, .rr-title, .rr-bar i { transition: none; } .rr-confetti { display: none; } }
+
+/* ───── the Arcade ───── */
+.arcade { display: grid; gap: 10px; }
+.arc-marquee { position: relative; overflow: hidden; display: grid; justify-items: center; padding: 14px 10px 12px; border-radius: 12px;
+  background: radial-gradient(120% 140% at 50% 0%, #4a2a8e 0%, #1c1238 70%); box-shadow: inset 0 0 0 3px #ffe36e, inset 0 0 0 6px #1c1238, inset 0 0 0 8px #ff5cc8; }
+.arc-marquee small { font-family: var(--px); letter-spacing: .35em; color: #5fe0ff; font-size: 13px; text-shadow: 0 0 8px #5fe0ff; }
+.arc-marquee b { font-family: var(--px); font-size: 40px; line-height: 1; color: #ffe36e; letter-spacing: .06em;
+  text-shadow: 0 0 2px #fff, 0 0 12px #ff5cc8, 0 0 24px #ff5cc8, 3px 3px 0 #a8265a; }
+.arc-fame { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #fff; background: rgba(255,255,255,.12); padding: 2px 10px; border-radius: 99px; }
+/* chasing bulbs: two sets of dots fading in turn (cheap: whole layers, no redraw) */
+.arc-bulbs { position: absolute; inset: 4px; pointer-events: none; border-radius: 9px;
+  background: radial-gradient(circle, #fff6c8 0 2.5px, transparent 3.5px) 0 0 / 18px 100% repeat-x, radial-gradient(circle, #fff6c8 0 2.5px, transparent 3.5px) 0 100% / 18px 8px repeat-x;
+  background-position: 0 0, 0 100%; animation: arcChase 1s steps(1) infinite; will-change: opacity; }
+.arc-bulbs { background-size: 18px 8px, 18px 8px; background-repeat: repeat-x; }
+.arc-bulbs.b { background-position: 9px 0, 9px 100%; animation-delay: -.5s; }
+@keyframes arcChase { 0% { opacity: 1; } 50% { opacity: .15; } }
+
+.arc-gotd { position: relative; display: grid; gap: 8px; text-align: left; padding: 10px 12px 12px; border-radius: 12px; color: #fff; border: 0;
+  background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 0 0 2px #2b2238, 0 4px 0 #2b2238, 0 0 22px color-mix(in srgb, var(--c1) 60%, transparent); cursor: pointer; }
+.arc-gotd:active { transform: translateY(2px); box-shadow: 0 0 0 2px #2b2238, 0 2px 0 #2b2238; }
+.arc-tag { justify-self: center; font-family: var(--px); font-size: 12px; letter-spacing: .12em; background: #2b2238; color: #ffe36e; padding: 2px 10px; border-radius: 99px; }
+.arc-gotd-body { display: flex; gap: 12px; align-items: center; }
+.arc-gotd-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.arc-gotd-text b { font-family: var(--px); font-size: 22px; text-shadow: 2px 2px 0 rgba(0,0,0,.25); }
+.arc-gotd-text small { opacity: .92; }
+.arc-streak { margin-top: 4px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+.arc-flame { filter: grayscale(1) opacity(.5); font-size: 16px; }
+.arc-flame.lit { filter: none; animation: arcFlame .9s ease-in-out infinite alternate; display: inline-block; }
+@keyframes arcFlame { to { transform: scale(1.18) rotate(-6deg); } }
+.arc-play { position: absolute; right: 10px; bottom: 10px; font-family: var(--px); font-size: 14px; background: #ffe36e; color: #2b2238; padding: 3px 10px; border-radius: 6px; box-shadow: 0 2px 0 #2b2238; }
+.arc-gotd:not(.done) .arc-play { animation: arcBlink 1.2s steps(1) infinite; }
+@keyframes arcBlink { 50% { background: #fff; } }
+.arc-gotd.done { filter: saturate(.85); }
+.arc-gotd .arc-streak { padding-right: 76px; }
+
+.arc-screen { display: grid; place-items: center; width: 64px; height: 52px; border-radius: 8px; color: #fff;
+  background: radial-gradient(120% 100% at 30% 20%, rgba(255,255,255,.35), transparent 45%), #1c1238; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25), 0 0 0 2px #2b2238; }
+.arc-screen.big { width: 84px; height: 70px; flex: none; }
+
+.arc-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.arc-ready .label { width: 100%; margin: 0; }
+.arc-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: var(--field); border: 2px solid var(--c1); color: var(--ink, #2b2238); }
+
+.arc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.arc-cab { position: relative; display: grid; justify-items: center; gap: 3px; padding: 12px 8px 10px; border-radius: 12px 12px 8px 8px; text-align: center; cursor: pointer; border: 0; color: #fff;
+  background: linear-gradient(180deg, var(--c1) 0 14px, var(--c2) 14px); box-shadow: 0 0 0 2px #2b2238, 0 4px 0 #2b2238; }
+.arc-cab:active { transform: translateY(2px); box-shadow: 0 0 0 2px #2b2238, 0 2px 0 #2b2238; }
+.arc-cab .arc-screen { margin-bottom: 4px; }
+.arc-cab b { font-family: var(--px); font-size: 15px; line-height: 1.1; text-shadow: 1px 1px 0 rgba(0,0,0,.3); }
+.arc-desc { font-size: 11px; opacity: .88; line-height: 1.2; min-height: 2.4em; }
+.arc-stat { margin-top: 2px; font-size: 11.5px; font-weight: 700; background: rgba(0,0,0,.28); padding: 2px 8px; border-radius: 99px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc-stat.done { background: rgba(155, 227, 106, .35); }
+.arc-cab.ready { box-shadow: 0 0 0 2px #2b2238, 0 4px 0 #2b2238, 0 0 0 5px #ffe36e; }
+.arc-sticker { position: absolute; top: -7px; right: -5px; font-family: var(--px); font-size: 10px; padding: 1px 6px; border-radius: 4px; background: #ffe36e; color: #2b2238; box-shadow: 0 0 0 2px #2b2238; transform: rotate(6deg); }
+.arc-sticker.daily { left: -5px; right: auto; background: #ff5cc8; color: #fff; transform: rotate(-6deg); }
+.arc-cab.ready.daily .arc-sticker:not(.daily) { top: 14px; }
+.arc-best { text-align: center; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .arc-bulbs, .arc-flame.lit, .arc-gotd:not(.done) .arc-play { animation: none; } }

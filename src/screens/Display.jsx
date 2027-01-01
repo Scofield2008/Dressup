@@ -78,7 +78,7 @@ export default function Display({ theme, setTheme, notify, setStatus }) {
           <>
             <label className="check">
               <input type="checkbox" checked={theme.desk === 'all'} onChange={(e) => setTheme({ ...theme, desk: e.target.checked ? 'all' : 'tidy' })} />
-              Show every app on the desktop (no Games and My Stuff folders)
+              Show every app on the desktop (no Arcade and My Stuff folders)
             </label>
             <label className="check">
               <input type="checkbox" checked={theme.seasonal !== false} onChange={(e) => setTheme({ ...theme, seasonal: e.target.checked })} />

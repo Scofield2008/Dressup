@@ -33,6 +33,7 @@ import { applySettings, loadSettings, subscribeMusic } from './lib/music.js';
 import { tap, winOpen, winClose, ding, coin, doorbell } from './lib/sfx.js';
 import { emitLive, NOTE_TEXT, useLive } from './lib/live.js';
 import { COIN, QUEST_COINS, questDay, questEvent, todaysQuests, trackQuest } from './lib/economy.js';
+import { arcadePlayed } from './lib/arcade.js';
 
 // Screens you don't need the moment the app opens load separately, so the first load is lighter.
 // They're fetched in the background once the app is idle, so they're cached for offline use too.
@@ -64,6 +65,7 @@ const Parties = screen(() => import('./screens/Parties.jsx'));
 const Studio = screen(() => import('./screens/Studio.jsx'));
 const Rival = screen(() => import('./screens/Rival.jsx'));
 const Quiz = screen(() => import('./screens/Quiz.jsx'));
+const Arcade = screen(() => import('./screens/Arcade.jsx'));
 
 const appById = Object.fromEntries(APPS.map((a) => [a.id, a]));
 
@@ -81,6 +83,9 @@ export default function App() {
   const [boot, setBoot] = useState(2); // 2 = showing, 1 = fading, 0 = gone
   const [user, setUser] = useState(undefined);
   const [profile, setProfile] = useState(null);
+  const profileRef = useRef(null);
+  const saveRef = useRef(null);
+  profileRef.current = profile;
   const [items, setItems] = useState([]);
   const [outfits, setOutfits] = useState([]);
   const [wearingIds, setWearingIds] = useState([]);
@@ -335,6 +340,17 @@ export default function App() {
     };
     const onQuest = (e) => {
       for (const q of trackQuest(user.id, quests, e.detail)) notify(`Quest done: ${q.text}! Claim ${QUEST_COINS} ${COIN} in Daily Rewards`);
+      // the Arcade's Game of the Day: first round today keeps your streak going and earns fame
+      const a = arcadePlayed(user.id, e.detail?.type);
+      if (a) {
+        setTimeout(() => {
+          notify(`🔥 Game of the Day done! ${a.streak}-day streak · +${a.bonus} fame`);
+          const p = profileRef.current; // the latest profile, after the game has saved its own score
+          if (!p) return;
+          const st = p.avatar?.stats || {};
+          saveRef.current({ ...p, avatar: { ...p.avatar, stats: { ...st, fame: (st.fame || 0) + a.bonus } } }).catch(() => {});
+        }, 3000);
+      }
     };
     window.addEventListener('dresup:coins', onCoins);
     window.addEventListener('dresup:quest', onQuest);
@@ -359,8 +375,11 @@ export default function App() {
 
   const saveProfile = async (next) => {
     const saved = await db.saveProfile(next);
-    setProfile({ ...next, ...saved, avatar: { ...next.avatar, ...(saved?.avatar || {}) } });
+    const merged = { ...next, ...saved, avatar: { ...next.avatar, ...(saved?.avatar || {}) } };
+    profileRef.current = merged;
+    setProfile(merged);
   };
+  saveRef.current = saveProfile;
 
   const actions = {
     addItem: async (data) => {
@@ -544,7 +563,7 @@ export default function App() {
     rival: <Rival avatar={avatar} wearing={wearing} profile={profile} onSaveProfile={saveProfile} notify={notify} go={open} />,
     quiz: <Quiz avatar={avatar} wearing={wearing} pieces={[...items, ...starterNow]} profile={profile} onSaveProfile={saveProfile} onWear={wearPieces} notify={notify} />,
     icons: <Collections avatar={avatar} onWear={wearPieces} onHair={(hair) => saveProfile({ ...profile, avatar: { ...profile.avatar, ...hair } })} notify={notify} />,
-    games: <FolderView folder="games" open={open} badges={{ ...deskBadges }} />,
+    games: <Arcade me={me} avatar={avatar} badges={{ ...deskBadges, battle: battleNews }} go={open} />,
     stuff: <FolderView folder="stuff" open={open} badges={{ ...deskBadges }} />,
     start: <StartHere steps={steps} open={open} me={me} notify={notify}
       onClaimed={() => { setSteps((s) => ({ ...s, claimed: true })); refreshEconomy().catch(() => {}); }}

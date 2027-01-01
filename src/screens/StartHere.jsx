@@ -65,7 +65,7 @@ export default function StartHere({ steps, open, me, onClaimed, onSkip, notify }
         <div>
           <b className="label" style={{ fontSize: 18 }}>{left ? `Welcome${me?.username ? `, @${me.username}` : ''}!` : 'All done ✦'}</b>
           <p className="muted" style={{ margin: 0 }}>
-            {left ? `${GUIDE.length - left} of ${GUIDE.length} done. Finish them all for ${WELCOME_COINS} coins.` : steps.claimed ? 'You’ve tried the best bits. The Games and My Stuff folders have even more.' : 'You did it! Your welcome bonus is ready.'}
+            {left ? `${GUIDE.length - left} of ${GUIDE.length} done. Finish them all for ${WELCOME_COINS} coins.` : steps.claimed ? 'You’ve tried the best bits. The Arcade and My Stuff have even more.' : 'You did it! Your welcome bonus is ready.'}
           </p>
         </div>
       </div>
