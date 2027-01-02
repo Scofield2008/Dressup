@@ -129,7 +129,7 @@ function Chat({ me, friend, online, myItems, wearingIds, onBack, setStatus, noti
   );
 }
 
-export default function Messenger({ me, online, myItems, wearingIds, pendingShare, clearShare, openWith, clearOpenWith, onUnreadChange, onSaveProfile, profile, setStatus, notify }) {
+export default function Messenger({ go, me, online, myItems, wearingIds, pendingShare, clearShare, openWith, clearOpenWith, onUnreadChange, onSaveProfile, profile, setStatus, notify }) {
   const [convos, setConvos] = useState(null);
   const [open, setOpen] = useState(null);
   const [away, setAway] = useState(profile.mood || '');
@@ -195,7 +195,12 @@ export default function Messenger({ me, online, myItems, wearingIds, pendingShar
         </div>
       )}
       {convos === null && <p className="muted">Signing on…</p>}
-      {convos?.length === 0 && <Empty emote="chill" title="No chats yet">Add friends first. Then you can chat here.</Empty>}
+      {convos?.length === 0 && (
+        <Empty emote="chill" title="No chats yet">
+          Add a friend and you can chat, send fits and trade style tips here.
+          {go && <div style={{ marginTop: 8 }}><button className="b sm pink" onClick={() => go('friends')}><Icon name="friends" size={16} /> Find friends</button></div>}
+        </Empty>
+      )}
       {convos && convos.length > 0 && (
         <div className="buddies">
           <span className="group-title">▾ Online ({on.length})</span>

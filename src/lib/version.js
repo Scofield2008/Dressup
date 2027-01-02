@@ -18,6 +18,14 @@ export async function checkForUpdate() {
 // Highlights shown once after an update. Newest first; add an entry with each release.
 export const WHATS_NEW = [
   {
+    version: '1.23.1',
+    title: 'Smoother for new players',
+    items: [
+      ['friends', 'No dead ends', 'New here with no friends yet? Your daily quests are ones you can actually do, and empty screens show you where to find your people.'],
+      ['palette', 'Easier to tap', 'Bigger backdrop colours in Dress Up.'],
+    ],
+  },
+  {
     version: '1.23.0',
     title: 'A glow-up for Dress Up',
     items: [

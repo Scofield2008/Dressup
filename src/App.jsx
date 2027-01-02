@@ -98,6 +98,21 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [loadError, setLoadError] = useState('');
   const [requests, setRequests] = useState(0);
+  const [friendCount, setFriendCount] = useState(null); // null until known
+  // Friend-only quests (react, vote, DM…) are dead ends with no friends. Decide once per day, so the
+  // list doesn't change under you when your first friend says yes; remember the last count for next time.
+  const questSocial = (() => {
+    if (!isCloud || !user) return false;
+    const day = `dresup.questSocial:${user.id}:${questDay()}`;
+    try {
+      const locked = localStorage.getItem(day);
+      if (locked !== null) return locked === '1';
+      const known = friendCount ?? Number(localStorage.getItem(`dresup.friendCount:${user.id}`) || 0);
+      if (friendCount !== null) localStorage.setItem(day, known > 0 ? '1' : '0');
+      return known > 0;
+    } catch { return true; }
+  })();
+  useEffect(() => { if (user && friendCount !== null) try { localStorage.setItem(`dresup.friendCount:${user.id}`, String(friendCount)); } catch { /* ignore */ } }, [friendCount, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [unread, setUnread] = useState(0);
   const [dmUnread, setDmUnread] = useState(0);
   const [online, setOnline] = useState(() => new Set());
@@ -211,7 +226,7 @@ export default function App() {
   useEffect(() => {
     if (!isCloud || !user) return;
     const poll = () => {
-      db.getFriendships().then((d) => setRequests(d.incoming.length)).catch(() => {});
+      db.getFriendships().then((d) => { setRequests(d.incoming.length); setFriendCount(d.friends.length); }).catch(() => {});
       db.listNotifications().then((l) => setUnread(l.filter((n) => !n.read).length)).catch(() => {});
       db.unreadMessageCount().then(setDmUnread).catch(() => {});
     };
@@ -328,7 +343,7 @@ export default function App() {
   }, [user?.id, refreshEconomy]);
   useEffect(() => {
     if (!user) return undefined;
-    const quests = todaysQuests(user.id, { social: isCloud });
+    const quests = todaysQuests(user.id, { social: questSocial });
     const onCoins = (e) => {
       const { coins, amount } = e.detail;
       setWallet((w) => (w ? { ...w, coins } : w));
@@ -355,7 +370,7 @@ export default function App() {
     window.addEventListener('dresup:coins', onCoins);
     window.addEventListener('dresup:quest', onQuest);
     return () => { window.removeEventListener('dresup:coins', onCoins); window.removeEventListener('dresup:quest', onQuest); };
-  }, [user?.id]);
+  }, [user?.id, questSocial]); // eslint-disable-line react-hooks/exhaustive-deps
   const dailyShown = dailyAsk && !dropShown && !win && !!profile?.avatar?.setup;
   const skipDaily = () => {
     try { localStorage.setItem(`dresup.dailyAsk:${user.id}`, questDay()); } catch { /* ignore */ }
@@ -507,11 +522,12 @@ export default function App() {
         onVisitRoom={(person) => { doorbell(); setRoomVisit(person); open('room'); }}
       />
     ),
-    daily: <Daily me={me} wallet={wallet} quests={todaysQuests(user.id, { social: isCloud })} refresh={refreshEconomy} go={open} notify={notify} />,
+    daily: <Daily me={me} wallet={wallet} quests={todaysQuests(user.id, { social: questSocial })} refresh={refreshEconomy} go={open} notify={notify} />,
     mall: <Mall key={openOpts.shop || 'mall'} startShop={openOpts.shop} me={me} designs={designs} refreshDesigns={refreshDesigns} avatar={avatar} wearing={wearing} wallet={wallet} owned={owned} refresh={refreshEconomy} onWear={actions.wear} go={open} notify={notify} />,
     room: <Room me={me} avatar={avatar} wearing={wearing} owned={owned} visit={roomVisit} clearVisit={() => setRoomVisit(null)} go={open} notify={notify} setStatus={setStatus} />,
     messenger: (
       <Messenger
+        go={open}
         me={me}
         profile={profile}
         online={online}

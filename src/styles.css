@@ -1370,3 +1370,4 @@ a.start-item { text-decoration: none; color: inherit; }
 .capturing .du-fab, .capturing .fit-meter, .capturing .fit-tip, .capturing .du-undo, .capturing .du-sheet { display: none; }
 @media (prefers-reduced-motion: reduce) { .fab.dice, .fit-meter { animation: none; } }
 .canvas .doll-wrap { padding-right: 44px; } /* centre the character in the space left of the round buttons */
+.palette .colors button { width: 30px; height: 21px; } /* easier to hit with a thumb */

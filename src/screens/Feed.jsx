@@ -187,7 +187,13 @@ export default function Feed({ me, notify, setStatus, go, openProfile, composeRe
       {posts === null && <p className="muted">Loading the feed…</p>}
       {posts?.length === 0 && (
         <Empty emote="shy" title="It's quiet in here…">
-          {isCloud ? 'Add friends and post your first fit!' : 'Post your first fit! (Connect Supabase to see friends here too.)'}
+          {isCloud ? 'Your friends’ fits show up here. Post your first, or bring your people in.' : 'Post your first fit! (Connect Supabase to see friends here too.)'}
+          {isCloud && (
+            <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
+              <button className="b sm pink" onClick={() => go('dress')}><Icon name="dress" size={16} /> Get dressed</button>
+              <button className="b sm" onClick={() => go('friends')}><Icon name="friends" size={16} /> Find friends</button>
+            </div>
+          )}
         </Empty>
       )}
       {posts?.map((p) => <PostCard key={p.id} post={p} me={me} onChange={update} onDelete={remove} notify={notify} openProfile={openProfile} />)}
